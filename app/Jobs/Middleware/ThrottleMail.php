@@ -44,6 +44,24 @@ class ThrottleMail
      */
     private const WINDOW = 86400;
 
+    /**
+     * Count a send against the budget without ever holding it back.
+     *
+     * For mail a stranger can ask for — the emailed sign-in link. It spends
+     * the same provider allowance as bulk mail, so it is counted here and
+     * bulk yields to it; but it is never RELEASED to tomorrow, because a
+     * sign-in link that arrives tomorrow has already expired. What stops a
+     * flood of those is the per-address and per-IP limit in SendSignInLink.
+     */
+    public static function count(): void
+    {
+        if ((int) config('cfb.mail_daily_budget') <= 0) {
+            return;
+        }
+
+        RateLimiter::hit(self::KEY, self::WINDOW);
+    }
+
     public function handle(object $job, Closure $next): mixed
     {
         $budget = (int) config('cfb.mail_daily_budget');

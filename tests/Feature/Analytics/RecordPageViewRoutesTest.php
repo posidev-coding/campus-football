@@ -47,6 +47,7 @@ it('does not call a route that cannot render a screen quiet', function (string $
     'email unsubscribe link' => 'newsletter.unsubscribe',
     'password reset link' => 'password.reset',
     'email verification link' => 'verification.verify',
+    'emailed sign-in link' => 'sign-in.link',
 ]);
 
 it('still calls a real screen with no views quiet', function () {

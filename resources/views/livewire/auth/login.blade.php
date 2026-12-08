@@ -1,5 +1,8 @@
 <?php
 
+use App\Actions\SendSignInLink;
+use App\Support\SignInLink;
+use App\Support\Voice;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -20,6 +23,9 @@ new #[Layout('components.layouts.auth')] class extends Component
 
     public bool $remember = false;
 
+    /** The emailed-link answer is showing — the same answer for every address. */
+    public bool $linkSent = false;
+
     public function login(): void
     {
         $this->validate();
@@ -38,6 +44,35 @@ new #[Layout('components.layouts.auth')] class extends Component
         Session::regenerate();
 
         $this->redirectIntended(default: route('home', absolute: false), navigate: true);
+    }
+
+    /**
+     * "Email me a sign-in link" — how an account with no password gets in on
+     * a new device, and an option for any account.
+     *
+     * Deliberately ungated: a passwordless account must be able to sign in in
+     * every season and with every flag off, or it is locked out of its own
+     * account. The answer is the same whether or not the address has an
+     * account; SendSignInLink says why and how.
+     */
+    public function sendLink(SendSignInLink $send): void
+    {
+        $this->linkSent = false;
+
+        $this->validateOnly('email');
+
+        $wait = $send->handle($this->email, request()->ip());
+
+        if ($wait !== null) {
+            throw ValidationException::withMessages([
+                'email' => __('auth.throttle', [
+                    'seconds' => $wait,
+                    'minutes' => ceil($wait / 60),
+                ]),
+            ]);
+        }
+
+        $this->linkSent = true;
     }
 
     protected function ensureIsNotRateLimited(): void
@@ -112,6 +147,24 @@ new #[Layout('components.layouts.auth')] class extends Component
             Log in
         </flux:button>
     </form>
+
+    {{-- No password needed: the link goes to the address typed above. The
+         status below is the one answer for every address, member or not. --}}
+    <div class="flex flex-col gap-3" data-sign-in-link-form>
+        <flux:separator text="or" />
+
+        <flux:button type="button" wire:click="sendLink" wire:loading.attr="disabled" wire:target="sendLink" class="w-full">
+            Email me a sign-in link
+        </flux:button>
+
+        @if ($linkSent)
+            <x-auth-session-status
+                class="text-center"
+                data-sign-in-link-sent
+                :status="Voice::line('auth.link.sent', ['minutes' => SignInLink::REQUESTED_MINUTES])"
+            />
+        @endif
+    </div>
 
     <div class="text-center text-sm text-zinc-600 dark:text-zinc-400">
         New here?

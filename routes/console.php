@@ -3,6 +3,7 @@
 use App\Models\ActivityEvent;
 use App\Models\ClientError;
 use App\Models\FeedRun;
+use App\Models\SignInLinkUse;
 use App\Models\StoredNotification;
 use App\Models\User;
 use App\Services\CfbCalendar;
@@ -496,14 +497,17 @@ Schedule::command('cfb:aggregate --year=results')
  * the reminder below has warned them — prunable() refuses anyone without a
  * three-day-old `verification_reminded_at`, so the weekly off-season cadence
  * can only ever delay past the promise, never beat it.
+ *
+ * Spent sign-in links go once the link they burned is past its own expiry —
+ * by then its signature refuses it with or without the row.
  */
-Schedule::command('model:prune', ['--model' => [ActivityEvent::class, ClientError::class, FeedRun::class, User::class, StoredNotification::class]])
+Schedule::command('model:prune', ['--model' => [ActivityEvent::class, ClientError::class, FeedRun::class, User::class, StoredNotification::class, SignInLinkUse::class]])
     ->dailyAt('04:50')
     ->timezone($tz)
     ->when($inSeason)
     ->withoutOverlapping(60);
 
-Schedule::command('model:prune', ['--model' => [ActivityEvent::class, ClientError::class, FeedRun::class, User::class, StoredNotification::class]])
+Schedule::command('model:prune', ['--model' => [ActivityEvent::class, ClientError::class, FeedRun::class, User::class, StoredNotification::class, SignInLinkUse::class]])
     ->weeklyOn(ScheduleClass::SUNDAY, '07:10')
     ->timezone($tz)
     ->when($offSeason)

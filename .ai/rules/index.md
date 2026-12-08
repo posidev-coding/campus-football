@@ -44,6 +44,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Actions/PostToConversation.php,app/Actions/DeleteConversationPost.php,resources/views/livewire/conversation.blade.php | .ai/rules/livewire.md |
 | app/Http/Middleware/**,bootstrap/app.php,app/Actions/RecordActivity.php | .ai/rules/middleware-actions.md |
 | app/Models/**, database/migrations/**, resources/views/** | .ai/rules/migrations-views.md |
+| app/Support/SignInLink.php,app/Http/Controllers/Auth/SignInLinkController.php,app/Models/User.php,app/Notifications/** | .ai/rules/models-notifications.md |
 | app/Services/Contests/ModeEngine.php,app/Actions/CrushTallboy.php,app/Actions/LockPick.php,app/Models/Pick.php | .ai/rules/models.md |
 | app/Actions/AutoPublishStandardSlate.php,app/Console/Commands/PublishSlatesCommand.php,app/Support/SlateFeasibility.php,app/Notifications/** | .ai/rules/notifications.md |
 | app/Support/Cadence.php,app/Actions/PublishSlate.php,app/Filament/Pages/PickemSettings.php,app/Models/Slate.php | .ai/rules/pages-models.md |
