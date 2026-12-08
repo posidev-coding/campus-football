@@ -358,6 +358,8 @@ class SyncSchedule
             str_starts_with($command, 'pickem:publish-slates') => 'publish-slates',
             str_starts_with($command, 'pickem:settle') => 'settle-slates',
             str_starts_with($command, 'pickem:open-lobbies') => 'open-lobbies',
+            // Bowl Pick'em's daily top-up (bowl-pickem.md, slice 4).
+            str_starts_with($command, 'pickem:bowl-slate') => 'bowl-slate',
             str_starts_with($command, 'cfb:workbook:reconcile') => 'workbook:reconcile',
             default => null,
         };
