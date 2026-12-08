@@ -37,7 +37,7 @@ Jan 2, and 11 playoff games, Dec 18 to Jan 25 — 47 games.** First kickoff is
 | Pick format | **Straight-up: pick the winner.** The spread is still SHOWN so people can see who is favored. This overrides "never straight-up" for this one mode only |
 | Scoring | Three tiers, as in [Tiers and scoring](#tiers-and-scoring) |
 | Sign-in | **Email, and no password needed.** A new person gives first name, last name and email and picks straight away; a sign-in link is emailed. Existing passwords keep working |
-| Confirmation | **An email must be confirmed within seven days of joining for the picks to count.** It never locks a game or closes the contest — see [The confirmation rule](#the-confirmation-rule) |
+| Confirmation | **An email must be confirmed within seven days of joining for the picks to count.** It never locks a game or closes the contest, and a late confirmation restores the whole entry — see [The confirmation rule](#the-confirmation-rule) |
 | Phone and text | **Dropped for this season.** No Twilio, no phone sign-in, no text reminders. Vonage failed validation, and a phone-only account could not be reminded at all |
 | Existing members | Recognized by their email, so they cannot end up with a second account |
 | Member mail | **Two messages:** a thank-you this week, the opening on Sunday — slice 7 |
@@ -57,8 +57,7 @@ that now, but do not block it — see [Next season](#next-season).
    them.
 2. **Two Bowl Groups on launch morning** — Friends & Family and UT Work —
    created on the bowl screen, so the opening message can offer both.
-3. **Answers to the open questions** at the end, the confirmation rule's
-   wording first.
+3. **Answers to the open questions** at the end.
 
 ## Things to know before starting
 
@@ -171,11 +170,10 @@ confirm. Nothing in this rule closes the contest or locks a game early.
 - **Past the deadline, still unconfirmed:** the entry is off every board, new
   picks are refused, and no reminder is sent. The screen says one thing:
   confirm to get back on.
-- **Confirmed, at any time:** the entry counts, whole. Somebody who confirms
-  late has already paid for it in the games that kicked off while they were
-  locked out. Nothing is voided and nothing is written on their behalf. *This
-  last point is a recommendation, not yet the founder's word — see the open
-  questions.*
+- **Confirmed, at any time:** the entry counts, whole — decided by the
+  founder, 2026-12-08. Somebody who confirms late has already paid for it in
+  the games that kicked off while they were locked out. Nothing is voided and
+  nothing is written on their behalf.
 - **At settlement** only a confirmed entry can place.
 - One question, asked in one place. A single predicate answers "does this
   entry count right now" for the pick action, every board and the reminder
@@ -485,16 +483,12 @@ numbers will overstate all of it.
 
 ## Open questions for the user
 
-1. **A late confirmation.** The plan restores the entry whole. The stricter
-   reading of the decision — picks made before confirming are void if the
-   deadline was missed — is possible and is not recommended: it punishes a
-   real person twice and produces the support mail.
-2. **Success, in numbers, written down before launch.** A suggestion to argue
+1. **Success, in numbers, written down before launch.** A suggestion to argue
    with: 40 players with a pick by Dec 20, 25 of them new accounts, and 60% of
    those still picking on Jan 1.
-3. **The advisor routine during bowl season:** pause it, or accept weekly
+2. **The advisor routine during bowl season:** pause it, or accept weekly
    preflight noise.
-4. **The thank-you's copy:** the draft in slice 7a, and whether it owns that
+3. **The thank-you's copy:** the draft in slice 7a, and whether it owns that
    championship week had no slate.
 
 ## Rules to record when the work lands
