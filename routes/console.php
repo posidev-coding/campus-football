@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\SeasonPhase;
 use App\Models\ActivityEvent;
 use App\Models\ClientError;
 use App\Models\FeedRun;
@@ -229,37 +228,41 @@ Schedule::command('cfb:games --tier=season --year=current')
     ->withoutOverlapping(60);
 
 /*
- * Bowls and the playoff, daily while the calendar says postseason. Every
- * tier above resolves the REGULAR season, so before this a bowl date was
- * fetched only by Tuesday's season pass — selection Sunday's matchups sat
- * as TBD vs TBD in production for days (2026-12-07, all 47 games). It is
- * also what makes a bowl line daily instead of weekly: the odds ride the
- * same payload.
+ * Bowls and the playoff, daily from the regular season's final week through
+ * the title game — CfbCalendar::postseasonInView(). Every tier above
+ * resolves the REGULAR season, so before this a bowl date was fetched only
+ * by Tuesday's season pass, and selection Sunday's matchups sat as TBD vs
+ * TBD in production for days (2026-12-07, all 47 games). The final regular
+ * week is Army–Navy week, after selections, while phase() still reads
+ * Regular — a phase gate alone kept this dark the week the matchups were
+ * published. It is also what makes a bowl line daily instead of weekly:
+ * the odds ride the same payload.
  *
  * Cost: one request per ET day from yesterday on that still holds an
  * unfinished postseason game — 18 measured on 2026-12-07 (47 games),
- * falling as the days are played, to 1 for the title game; ~36 a day at
- * the start, well under the weekly season pass's ~213. Twice a day: 04:10 rides the `recent` tier's 04:00 wake,
- * and 23:45 sits inside the live window, so a playoff round decided that
- * evening shows its next matchup the same night without a wake of its own.
+ * falling as the days are played, to 1 for the title game: ~36 a day at
+ * the start, against ~213 for one weekly season pass. 04:10 rides the
+ * `recent` tier's 04:00 wake, and 23:45 sits inside the live window, so a
+ * playoff round decided that evening shows its next matchup the same night
+ * without a wake of its own.
  *
- * The month guard goes first so the phase question — a database read — is
- * only asked in the months it can be true.
+ * The month guard goes first so the calendar question — a database read —
+ * is only asked in the months it can be true.
  */
-$inPostseason = fn () => app(CfbCalendar::class)->phase() === SeasonPhase::Postseason;
+$postseasonInView = fn () => app(CfbCalendar::class)->postseasonInView();
 
 Schedule::command('cfb:games --tier=postseason --year=current')
     ->dailyAt('04:10')
     ->timezone($tz)
     ->when($inSeason)
-    ->when($inPostseason)
+    ->when($postseasonInView)
     ->withoutOverlapping(60);
 
 Schedule::command('cfb:games --tier=postseason --year=current')
     ->dailyAt('23:45')
     ->timezone($tz)
     ->when($inSeason)
-    ->when($inPostseason)
+    ->when($postseasonInView)
     ->withoutOverlapping(60);
 
 /*

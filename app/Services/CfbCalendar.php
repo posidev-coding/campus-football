@@ -114,6 +114,37 @@ class CfbCalendar
     }
 
     /**
+     * Whether the postseason's games are worth fetching daily: the postseason
+     * itself, or the regular season's FINAL week.
+     *
+     * ESPN files the last regular week after the conference championships
+     * (Army–Navy week), so it opens once selections are made — and the phase
+     * reads Regular all through it. In 2026 that kept a postseason sync gated
+     * on phase() dark from selection Sunday (Dec 6) to Dec 13, the very week
+     * the matchups had just been published. Read off the week rows, never a
+     * date: the final week is the season's highest-numbered one.
+     */
+    public function postseasonInView(?CarbonImmutable $at = null): bool
+    {
+        $at ??= $this->now();
+
+        $phase = $this->phase($at);
+
+        if ($phase === SeasonPhase::Postseason) {
+            return true;
+        }
+
+        if ($phase !== SeasonPhase::Regular) {
+            return false;
+        }
+
+        $week = $this->uncachedWeek($at);
+
+        return $week !== null
+            && $week->number === (int) Week::where('season_id', $week->season_id)->max('number');
+    }
+
+    /**
      * ESPN's type 1 spans February to kickoff. Only its tail is a preseason in
      * any meaningful sense.
      */
