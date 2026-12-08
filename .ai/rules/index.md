@@ -35,6 +35,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | routes/**,app/Http/** | .ai/rules/http.md |
 | app/Console/Commands/PublishSlatesCommand.php,app/Console/Commands/OpenLobbiesCommand.php,app/Jobs/SpawnSuccessorRoom.php,app/Support/PickemPreflight.php,app/Support/Bowl.php,tests/PickemFixtures.php | .ai/rules/jobs-support-support.md |
 | app/Enums/UxSignal.php,app/Actions/RecordUxEvent.php,app/Listeners/**,resources/views/livewire/** | .ai/rules/listeners-views-livewire.md |
+| app/Support/SlateFeasibility.php,app/Support/PickemPulse.php,resources/views/livewire/slate-builder.blade.php,resources/views/components/group-card.blade.php,resources/views/livewire/group.blade.php,resources/views/livewire/pickem-home.blade.php,app/Actions/AutoPublishStandardSlate.php | .ai/rules/livewire-actions.md |
 | app/Livewire/**, resources/views/livewire/**, resources/views/components/** | .ai/rules/livewire-alpine.md |
 | resources/views/livewire/**,app/Livewire/** | .ai/rules/livewire-livewire.md |
 | app/Support/WeekTrends.php,resources/views/livewire/group.blade.php,app/Models/Slate.php | .ai/rules/livewire-models.md |
