@@ -33,7 +33,7 @@ use NotificationChannels\WebPush\HasPushSubscriptions;
     'avatar', 'timezone', 'content_rating', 'newsletter_opt_in',
     'pickem_notify_opt_in', 'phone', 'sms_opt_in',
 ])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'session_epoch'])]
 class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
@@ -210,6 +210,22 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     public function sendEmailVerificationNotification(): void
     {
         $this->notify(new VerifyEmailNotification);
+    }
+
+    /**
+     * Whether the account has a password at all.
+     *
+     * A NULL password is a real state, not a missing value: the account
+     * signs in by emailed link (App\Support\SignInLink) and has never set
+     * one. Every confirmation link mailed to such an account must sign the
+     * reader in, because `verification.verify` sits behind `auth` and a
+     * passwordless reader in a signed-out browser has no way past it — so
+     * VerifyEmailNotification and VerificationReminderNotification branch on
+     * this, and the account still gets exactly one mail.
+     */
+    public function hasPassword(): bool
+    {
+        return $this->getAuthPassword() !== null;
     }
 
     /**

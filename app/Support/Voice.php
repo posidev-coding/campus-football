@@ -879,6 +879,38 @@ class Voice
             'r' => 'One tap keeps it and pays out a Tallboy. Ignoring it is choosing the void.',
         ],
 
+        /*
+         * THE EMAILED SIGN-IN LINK (App\Support\SignInLink). `mail.link.intro`
+         * is rendered in a queued job, so it takes `for:` like the lines above.
+         *
+         * `auth.link.sent` is the ONE answer the login screen gives, whether
+         * or not the address has an account — it must never read as a
+         * confirmation that somebody is a member, in any register.
+         */
+        'mail.link.intro' => [
+            'pg' => "Here's the sign-in link you asked for. No password needed.",
+            'pg13' => "Here's your way back in. No password, no reset, no drama.",
+            'r' => "Here's your way back in. No password to forget, no reset to sit through.",
+        ],
+
+        'auth.link.sent' => [
+            'pg' => 'If that address has an account, a sign-in link is on its way. It works once, for :minutes minutes.',
+            'pg13' => 'If that address is one of ours, a sign-in link just left the building. One use, good for :minutes minutes.',
+            'r' => "If that address is on the roster, a sign-in link is already in the mail. One use, :minutes minutes, and it won't wait around.",
+        ],
+
+        'auth.link.expired' => [
+            'pg' => 'That sign-in link has expired. Send yourself a fresh one below.',
+            'pg13' => 'That link went stale. Send yourself a fresh one below.',
+            'r' => "That link is past its expiration date. A fresh one's a tap away below.",
+        ],
+
+        'auth.link.confirm' => [
+            'pg' => "Signing in as :name. One tap and you're in.",
+            'pg13' => "Signing in as :name. One tap and you're back on the clock.",
+            'r' => 'Signing in as :name. One tap, no password, no excuses.',
+        ],
+
         'mail.newsletter.subject' => [
             'pg' => 'Your week in college football',
             'pg13' => 'Your week, and how your teams did',

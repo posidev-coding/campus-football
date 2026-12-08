@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\User;
 use App\Support\Brand;
+use App\Support\SignInLink;
 use App\Support\Voice;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -56,6 +57,16 @@ class VerificationReminderNotification extends Notification implements ShouldQue
      */
     private function verificationUrl(object $notifiable): string
     {
+        /*
+         * An account with no password gets an emailed sign-in link instead:
+         * `verification.verify` sits behind `auth`, and a passwordless reader
+         * in a signed-out browser could never get past it. Opening the link
+         * confirms the address and signs them in. Same mail, one mail.
+         */
+        if (! $notifiable->hasPassword()) {
+            return SignInLink::mailed($notifiable);
+        }
+
         return URL::temporarySignedRoute(
             'verification.verify',
             Carbon::now()->addMinutes(Config::get('auth.verification.expire', 60)),

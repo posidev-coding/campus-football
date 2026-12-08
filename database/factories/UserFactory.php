@@ -85,6 +85,17 @@ class UserFactory extends Factory
     }
 
     /**
+     * An account with no password — it signs in by emailed link. NULL, never
+     * a random hash: null is how the app knows there is no password.
+     */
+    public function passwordless(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'password' => null,
+        ]);
+    }
+
+    /**
      * `admin` is not fillable, so this state is the only supported way to make
      * one — including in tests.
      */

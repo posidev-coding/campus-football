@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\SignInLinkController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Livewire\Actions\Logout;
 use Illuminate\Support\Facades\Route;
@@ -10,6 +11,24 @@ Route::middleware('guest')->group(function () {
     Route::livewire('forgot-password', 'auth.forgot-password')->name('password.request');
     Route::livewire('reset-password/{token}', 'auth.reset-password')->name('password.reset');
 });
+
+/*
+ * The emailed sign-in link (App\Support\SignInLink). Neither guest nor auth:
+ * a signed-out reader is who it is for, and a reader already signed in —
+ * to the same account or another — must still be able to use it. GET shows
+ * one button and spends nothing; the POST to the SAME signed URL spends it.
+ * The controller checks the signature itself, because an expired link is
+ * answered differently from a forged one.
+ */
+Route::get('sign-in/{user}/{nonce}', [SignInLinkController::class, 'show'])
+    ->middleware('throttle:20,1')
+    ->where(['user' => '[0-9]+', 'nonce' => '[A-Za-z0-9]{40}'])
+    ->name('sign-in.link');
+
+Route::post('sign-in/{user}/{nonce}', [SignInLinkController::class, 'store'])
+    ->middleware('throttle:20,1')
+    ->where(['user' => '[0-9]+', 'nonce' => '[A-Za-z0-9]{40}'])
+    ->name('sign-in.link.use');
 
 Route::middleware('auth')->group(function () {
     Route::livewire('verify-email', 'auth.verify-email')->name('verification.notice');
