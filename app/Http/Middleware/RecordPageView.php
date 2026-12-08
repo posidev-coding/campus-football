@@ -78,6 +78,7 @@ class RecordPageView
         'brand.invite-card', 'brand.splash',
         'picks.groups', 'picks.group', 'picks.build', 'pickem.talk',
         'newsletter.unsubscribe', 'password.reset', 'verification.verify',
+        'sign-in.link', 'sign-in.link.use',
     ];
 
     /**

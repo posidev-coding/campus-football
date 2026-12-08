@@ -74,6 +74,14 @@ class SignInLinkController
      * whoever typed the address in somewhere else is not left signed in to it.
      * The session is then started fresh for the link's account, whoever was
      * signed in to this browser before.
+     *
+     * Ending the sessions is not enough on its own: a password set on an
+     * unconfirmed account was set by somebody who never proved the inbox. If
+     * it survived, whoever registered somebody else's address could let the
+     * real owner confirm it, move in, and then sign straight back in with that
+     * password. So the first confirmation by link clears it — the inbox owner
+     * signs in by link from then on, and can set a password with a reset. A
+     * CONFIRMED account's password is never touched here.
      */
     private function signIn(Request $request, User $user, string $nonce, SignInDestination $to): RedirectResponse
     {
@@ -89,6 +97,8 @@ class SignInLinkController
             $user->markEmailAsVerified();
 
             event(new Verified($user));
+
+            $user->forceFill(['password' => null]);
 
             SignInLink::endSessions($user);
         }

@@ -249,15 +249,38 @@ describe('the first use confirms the address', function () {
             ->and($pat->fresh()->session_epoch)->not->toBeNull();
     });
 
-    it('ends nothing when the account was already confirmed', function () {
+    it('ends nothing, and keeps the password, when the account was already confirmed', function () {
         $pat = User::factory()->create();
 
         $this->post(SignInLink::requested($pat));
 
-        expect($pat->fresh()->session_epoch)->toBeNull();
+        expect($pat->fresh()->session_epoch)->toBeNull()
+            ->and($pat->fresh()->hasPassword())->toBeTrue();
 
         freshBrowser();
         $this->actingAs($pat)->get(route('account'))->assertOk();
+    });
+
+    it('clears a password nobody proved the inbox for, so whoever registered the address cannot sign back in', function () {
+        // Somebody registers the owner's address with a password of their own...
+        $pat = User::factory()->unverified()->create(['email' => 'pat@example.com']);
+
+        // ...the real owner gets in by link, which confirms the address...
+        $this->post(SignInLink::requested($pat));
+        $this->assertAuthenticatedAs($pat);
+        expect($pat->fresh()->hasVerifiedEmail())->toBeTrue();
+
+        // ...and the password the registrant chose no longer opens it.
+        freshBrowser();
+
+        Livewire::test('auth.login')
+            ->set('email', 'pat@example.com')
+            ->set('password', 'password')
+            ->call('login')
+            ->assertHasErrors(['email' => __('auth.failed')]);
+
+        $this->assertGuest();
+        expect($pat->fresh()->hasPassword())->toBeFalse();
     });
 
     it('keeps a later password sign-in signed in after sessions were ended', function () {
@@ -266,9 +289,13 @@ describe('the first use confirms the address', function () {
         $this->post(SignInLink::mailed($pat));
         freshBrowser();
 
+        // A password set AFTER the confirmation — by the inbox owner, through
+        // a reset — signs in and is stamped with the new epoch.
+        $pat->fresh()->forceFill(['password' => 'a-fresh-password'])->save();
+
         Livewire::test('auth.login')
             ->set('email', $pat->email)
-            ->set('password', 'password')
+            ->set('password', 'a-fresh-password')
             ->call('login')
             ->assertHasNoErrors();
 

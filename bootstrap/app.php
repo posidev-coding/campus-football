@@ -30,6 +30,16 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         /*
+         * Ends a session its account has ended — the half of an emailed
+         * sign-in link's "sign out everywhere else" that runs on every
+         * request. See EndStaleSessions: it does nothing for an account a
+         * link has never confirmed, so no existing account is affected.
+         * Ahead of the page-view sensor, so a signed-out session is signed
+         * out before anything of ours reads the request.
+         */
+        $middleware->web(append: [EndStaleSessions::class]);
+
+        /*
          * The page-view sensor, on every web route by default. Appended
          * rather than aliased because a route added next month that nobody
          * remembers to tag would silently stop being counted, and a screen
@@ -38,14 +48,6 @@ return Application::configure(basePath: dirname(__DIR__))
          * the response has gone.
          */
         $middleware->web(append: [RecordPageView::class]);
-
-        /*
-         * Ends a session its account has ended — the half of an emailed
-         * sign-in link's "sign out everywhere else" that runs on every
-         * request. See EndStaleSessions: it does nothing for an account a
-         * link has never confirmed, so no existing account is affected.
-         */
-        $middleware->web(append: [EndStaleSessions::class]);
 
         /*
          * The client cookie is written by JavaScript before first paint, so
