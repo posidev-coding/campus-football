@@ -830,3 +830,67 @@ describe('a run that does different work gets its own ledger key', function () {
             ->and($tasks['cfb:activity-rollup']['run']?->command)->toBe('activity:rollup');
     });
 });
+
+describe('the postseason games tier', function () {
+    /*
+     * Daily from the regular season's final week through the postseason, and
+     * not otherwise. Gated on CfbCalendar::postseasonInView(), never on a
+     * date: both edges are whatever ESPN's season and week rows say.
+     */
+    $entries = fn () => collect(app(Schedule::class)->events())
+        ->filter(fn (Event $event) => str_contains($event->command ?? '', '--tier=postseason'))
+        ->values();
+
+    beforeEach(function () {
+        $regular = Season::factory()->create([
+            'year' => 2026,
+            'type' => Season::REGULAR,
+            'start_date' => '2026-08-22 07:00:00',
+            'end_date' => '2026-12-13 07:59:00',
+        ]);
+        // Production's last two regular weeks: championships, then Army–Navy.
+        Week::create(['season_id' => $regular->id, 'number' => 14, 'name' => 'Week 14',
+            'start_date' => '2026-11-30 08:00:00', 'end_date' => '2026-12-07 07:59:00']);
+        Week::create(['season_id' => $regular->id, 'number' => 15, 'name' => 'Week 15',
+            'start_date' => '2026-12-07 08:00:00', 'end_date' => '2026-12-13 07:59:00']);
+        Season::factory()->create([
+            'year' => 2026,
+            'type' => Season::POSTSEASON,
+            'start_date' => '2026-12-13 08:00:00',
+            'end_date' => '2027-01-28 07:59:00',
+        ]);
+    });
+
+    it('runs early morning and late evening, naming the season', function () use ($entries) {
+        expect($entries()->map(fn (Event $event) => $event->expression)->all())
+            ->toBe(['10 4 * * *', '45 23 * * *']);
+
+        $entries()->each(fn (Event $event) => expect($event->command)->toContain('--year=current'));
+    });
+
+    it('runs while the calendar says postseason', function () use ($entries) {
+        $this->travelTo(CarbonImmutable::parse('2026-12-20 04:10', config('cfb.timezone')));
+
+        expect($entries()->filter(fn (Event $event) => $event->filtersPass(app())))->toHaveCount(2);
+    });
+
+    it('runs in the regular season\'s final week, once selections are made', function () use ($entries) {
+        // Tue Dec 8 2026: phase() reads Regular until Dec 13, and the
+        // matchups were published on the 6th.
+        $this->travelTo(CarbonImmutable::parse('2026-12-08 04:10', config('cfb.timezone')));
+
+        expect($entries()->filter(fn (Event $event) => $event->filtersPass(app())))->toHaveCount(2);
+    });
+
+    it('stays off earlier in the regular season, even in December', function () use ($entries) {
+        $this->travelTo(CarbonImmutable::parse('2026-12-02 04:10', config('cfb.timezone')));
+
+        expect($entries()->filter(fn (Event $event) => $event->filtersPass(app())))->toBeEmpty();
+    });
+
+    it('stays off once the postseason is over', function () use ($entries) {
+        $this->travelTo(CarbonImmutable::parse('2027-01-29 04:10', config('cfb.timezone')));
+
+        expect($entries()->filter(fn (Event $event) => $event->filtersPass(app())))->toBeEmpty();
+    });
+});

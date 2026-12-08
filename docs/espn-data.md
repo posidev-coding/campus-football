@@ -151,6 +151,11 @@ pick'em scoring needs. Respect the tiers in `SyncGames` and
     live 0-1 · today 1 · current 1 · recent 2 · season 9      (ESPN serving ranges)
     live 0-1 · today 1 · current 8 · recent 16 · season ~213  (ranges refused, since Sep 2026)
 
+`postseason` is one request per ET day, from yesterday on, still holding an
+unfinished bowl or playoff game — 18 on 2026-12-07, falling to 1 — whether
+or not ESPN serves ranges. Run at 04:10 and 23:45 ET while the phase is
+postseason, because every tier above resolves the regular season.
+
 While ESPN refuses multi-day `dates` (400 "Failed to get events endpoint.",
 measured 2026-09-23), every window is fetched one ET day at a time; the
 refusal is cached for 12h so runs do not re-pay it. The live tier never sends

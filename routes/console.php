@@ -228,6 +228,44 @@ Schedule::command('cfb:games --tier=season --year=current')
     ->withoutOverlapping(60);
 
 /*
+ * Bowls and the playoff, daily from the regular season's final week through
+ * the title game — CfbCalendar::postseasonInView(). Every tier above
+ * resolves the REGULAR season, so before this a bowl date was fetched only
+ * by Tuesday's season pass, and selection Sunday's matchups sat as TBD vs
+ * TBD in production for days (2026-12-07, all 47 games). The final regular
+ * week is Army–Navy week, after selections, while phase() still reads
+ * Regular — a phase gate alone kept this dark the week the matchups were
+ * published. It is also what makes a bowl line daily instead of weekly:
+ * the odds ride the same payload.
+ *
+ * Cost: one request per ET day from yesterday on that still holds an
+ * unfinished postseason game — 18 measured on 2026-12-07 (47 games),
+ * falling as the days are played, to 1 for the title game: ~36 a day at
+ * the start, against ~213 for one weekly season pass. 04:10 rides the
+ * `recent` tier's 04:00 wake, and 23:45 sits inside the live window, so a
+ * playoff round decided that evening shows its next matchup the same night
+ * without a wake of its own.
+ *
+ * The month guard goes first so the calendar question — a database read —
+ * is only asked in the months it can be true.
+ */
+$postseasonInView = fn () => app(CfbCalendar::class)->postseasonInView();
+
+Schedule::command('cfb:games --tier=postseason --year=current')
+    ->dailyAt('04:10')
+    ->timezone($tz)
+    ->when($inSeason)
+    ->when($postseasonInView)
+    ->withoutOverlapping(60);
+
+Schedule::command('cfb:games --tier=postseason --year=current')
+    ->dailyAt('23:45')
+    ->timezone($tz)
+    ->when($inSeason)
+    ->when($postseasonInView)
+    ->withoutOverlapping(60);
+
+/*
  * The player layer. Rosters change slowly and cost one request per team, so
  * weekly is ample; nothing here is ever on a live path. Recruiting is capped
  * (see SyncRecruiting) and matters most through the signing periods.

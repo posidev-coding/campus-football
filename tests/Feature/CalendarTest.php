@@ -101,6 +101,39 @@ it('has no week during the postseason, without blowing up', function () {
         ->and($this->calendar->label())->toBe('Postseason');
 });
 
+describe('whether the postseason is in view', function () {
+    /*
+     * The postseason sync's gate. ESPN's final regular week (16 here,
+     * Dec 6-13 2025) is Army–Navy week, AFTER selections, and phase() reads
+     * Regular through it — a phase gate kept 2026's bowl sync dark from
+     * selection Sunday to Dec 13, the week the matchups were published.
+     */
+    it('opens in the regular season\'s final week', function () {
+        $this->travelTo('2025-12-09 12:00');
+
+        expect($this->calendar->phase())->toBe(SeasonPhase::Regular)
+            ->and($this->calendar->postseasonInView())->toBeTrue();
+    });
+
+    it('stays closed the week before', function () {
+        $this->travelTo('2025-12-02 12:00');
+
+        expect($this->calendar->postseasonInView())->toBeFalse();
+    });
+
+    it('stays open through the postseason', function () {
+        $this->travelTo('2026-01-05');
+
+        expect($this->calendar->postseasonInView())->toBeTrue();
+    });
+
+    it('closes once the postseason is over', function () {
+        $this->travelTo('2026-01-25');
+
+        expect($this->calendar->postseasonInView())->toBeFalse();
+    });
+});
+
 it('reports preseason in the run-up to kickoff', function () {
     $this->travelTo('2026-08-04');
 

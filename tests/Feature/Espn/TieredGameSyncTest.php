@@ -6,6 +6,7 @@ use App\Models\Season;
 use App\Models\Team;
 use App\Models\Week;
 use App\Services\Espn\Sync\SyncGames;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -804,5 +805,194 @@ describe('starting and holding the live window', function () {
 
         Http::assertSentCount(2);
         expect(scoreboardDatesSent())->toBe(['20250927', '20250928']);
+    });
+});
+
+describe('the postseason tier', function () {
+    /*
+     * Production, 2026-12-07, a day after selections: all 47 bowl and
+     * playoff games read TBD vs TBD. Every scheduled games tier resolved the
+     * REGULAR season, so the only fetch of a bowl date ahead of game day was
+     * Tuesday's season pass. This tier fetches the postseason itself, one
+     * request per ET day that still has a game to play.
+     */
+    beforeEach(function () {
+        Queue::fake();
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 12:00', 'America/New_York'));
+
+        $regular = Season::factory()->create([
+            'year' => 2026,
+            'type' => Season::REGULAR,
+            'start_date' => '2026-08-22 07:00:00',
+            'end_date' => '2026-12-13 07:59:00',
+        ]);
+        $this->weekFifteen = Week::create([
+            'season_id' => $regular->id,
+            'number' => 15,
+            'name' => 'Week 15',
+            'start_date' => '2026-12-07 08:00:00',
+            'end_date' => '2026-12-13 07:59:00',
+        ]);
+
+        $this->postseason = Season::factory()->create([
+            'year' => 2026,
+            'type' => Season::POSTSEASON,
+            'start_date' => '2026-12-13 08:00:00',
+            'end_date' => '2027-01-28 07:59:00',
+        ]);
+        $this->bowls = Week::create([
+            'season_id' => $this->postseason->id,
+            'number' => 1,
+            'name' => 'Bowls',
+            'start_date' => '2026-12-13 08:00:00',
+            'end_date' => '2027-01-28 07:59:00',
+        ]);
+    });
+
+    /** A stored postseason game, TBD vs TBD unless teams are given. */
+    function storedBowl(int $id, string $kickoffUtc, bool $completed = false): Game
+    {
+        return Game::factory()->create([
+            'id' => $id,
+            'season_id' => test()->postseason->id,
+            'week_id' => test()->bowls->id,
+            'kickoff_at' => $kickoffUtc,
+            'home_team_id' => null,
+            'away_team_id' => null,
+            'completed' => $completed,
+            'status' => $completed ? 'post' : 'pre',
+        ]);
+    }
+
+    /** A postseason scoreboard event with both teams named. */
+    function bowlEvent(int $id, string $kickoffUtc): array
+    {
+        $event = scoreboardEvent($id, $kickoffUtc, 0, 0, completed: false, state: 'pre');
+        $event['season'] = ['year' => 2026, 'type' => 3];
+        $event['competitions'][0]['notes'] = [['headline' => 'Boca Raton Bowl']];
+
+        return $event;
+    }
+
+    /** @return list<string> the `dates` of every scoreboard request sent */
+    function postseasonDatesSent(): array
+    {
+        $dates = [];
+
+        Http::assertSent(function (Request $request) use (&$dates): bool {
+            $dates[] = (string) ($request->data()['dates'] ?? '');
+
+            return true;
+        });
+
+        return $dates;
+    }
+
+    it('fetches only the ET days still holding a postseason game, never a regular week', function () {
+        storedBowl(1, '2026-12-15 22:30:00');
+        storedBowl(2, '2026-12-15 23:59:00');
+        // 7:30pm ET on Saturday the 19th is 00:30 UTC on the 20th — ESPN files
+        // it under the 19th, and asking for the 20th would find nothing.
+        storedBowl(3, '2026-12-20 00:30:00');
+        // A played day cannot change; it is not asked for again.
+        storedBowl(4, '2026-12-13 17:00:00', completed: true);
+        // Nor is an older day whose game the feed never finished — the FCS
+        // Celebration Bowl, which never reaches `completed` under groups=80.
+        // 9pm ET on the 12th is 02:00 UTC on the 13th — inside the five
+        // hours an unconverted ET floor would wrongly let through.
+        storedBowl(5, '2026-12-13 02:00:00');
+        // An unfinished REGULAR-season game is not this tier's business.
+        Game::factory()->create([
+            'season_id' => $this->weekFifteen->season_id,
+            'week_id' => $this->weekFifteen->id,
+            'kickoff_at' => '2026-12-12 20:00:00',
+            'completed' => false,
+        ]);
+
+        fakeScoreboard([]);
+
+        $this->artisan('cfb:games', ['--tier' => 'postseason', '--year' => 'current'])
+            ->expectsOutputToContain('2 postseason days with a game still to play')
+            ->expectsOutputToContain('2 requests')
+            ->assertSuccessful();
+
+        expect(postseasonDatesSent())->toBe(['20261215', '20261219']);
+    });
+
+    it('still asks for yesterday, where the late finals are', function () {
+        // 9:30pm ET on the 13th: after midnight UTC, so an ET floor bound
+        // into the query unconverted would drop it.
+        storedBowl(1, '2026-12-14 02:30:00');
+
+        fakeScoreboard([]);
+
+        $this->artisan('cfb:games', ['--tier' => 'postseason', '--year' => 'current'])->assertSuccessful();
+
+        expect(postseasonDatesSent())->toBe(['20261213']);
+    });
+
+    it('turns a TBD slot into the real matchup', function () {
+        storedBowl(401874421, '2026-12-15 22:30:00');
+
+        fakeScoreboard([bowlEvent(401874421, '2026-12-15T22:30Z')]);
+
+        $this->artisan('cfb:games', ['--tier' => 'postseason', '--year' => 'current'])->assertSuccessful();
+
+        $game = Game::find(401874421);
+
+        expect($game->home_team_id)->toBe(61)
+            ->and($game->away_team_id)->toBe(333)
+            ->and($game->week_id)->toBe($this->bowls->id);
+    });
+
+    it('fetches the postseason whole when none of its games is stored yet', function () {
+        fakeScoreboard([bowlEvent(700, '2026-12-15T22:30Z')]);
+
+        $this->artisan('cfb:games', ['--tier' => 'postseason', '--year' => 'current'])
+            ->expectsOutputToContain('fetched the whole postseason')
+            ->assertSuccessful();
+
+        expect(Game::find(700)?->home_team_id)->toBe(61);
+        expect(postseasonDatesSent()[0])->toStartWith('20261213');
+    });
+
+    it('spends nothing once every postseason game is final', function () {
+        storedBowl(1, '2026-12-15 22:30:00', completed: true);
+
+        fakeScoreboard([]);
+
+        $this->artisan('cfb:games', ['--tier' => 'postseason', '--year' => 'current'])
+            ->expectsOutputToContain('0 postseason days')
+            ->assertSuccessful();
+
+        Http::assertNothingSent();
+    });
+
+    it('says so and spends nothing when the year has no postseason on record', function () {
+        $this->postseason->weeks()->delete();
+        $this->postseason->delete();
+        $this->travelTo(CarbonImmutable::parse('2026-12-08 12:00', 'America/New_York'));
+
+        Http::fake();
+
+        $this->artisan('cfb:games', ['--tier' => 'postseason', '--year' => 'current'])
+            ->expectsOutputToContain('No 2026 postseason on record')
+            ->assertSuccessful();
+
+        Http::assertNothingSent();
+    });
+
+    it('stores every day that answered before failing over the one that did not', function () {
+        storedBowl(1, '2026-12-15 22:30:00');
+        storedBowl(2, '2026-12-19 17:00:00');
+
+        Http::fake(fn (Request $request) => ($request->data()['dates'] ?? '') === '20261215'
+            ? Http::response(['error' => 'Failed to get events endpoint.'], 400)
+            : Http::response(['events' => [bowlEvent(2, '2026-12-19T17:00Z')]]));
+
+        expect(fn () => app(SyncGames::class)->postseason($this->postseason))
+            ->toThrow(RuntimeException::class, '20261215');
+
+        expect(Game::find(2)->home_team_id)->toBe(61);
     });
 });
