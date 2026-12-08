@@ -912,7 +912,7 @@ new class extends Component
             return collect();
         }
 
-        return collect(ContestMode::cases())
+        return collect(ContestMode::offered())
             ->filter(fn (ContestMode $mode) => $mode->available() && $mode !== $this->contest->mode)
             ->values();
     }

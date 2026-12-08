@@ -15,6 +15,7 @@ use App\Models\SlateGame;
 use App\Models\User;
 use App\Models\Week;
 use App\Services\Contests\PickGrader;
+use Carbon\CarbonImmutable;
 
 /*
  * Shared pick'em fixtures, loaded from Pest.php so every Pickem*Test file
@@ -217,4 +218,94 @@ function pickemStocked(?User $user = null, int $credits = 1): User
     }
 
     return $user;
+}
+
+/*
+ * ------------------------------------------------------------ Bowl Pick'em
+ *
+ * The postseason as ESPN files it: one POSTSEASON season row and ONE week
+ * (number 1, "Bowls") holding every bowl and playoff game, Dec 13 to Jan 26.
+ * Built beside the shared regular season, never instead of it.
+ */
+
+/** @return array{0: Season, 1: Week} */
+function bowlPostseason(): array
+{
+    pickemSeasonWeek();
+
+    $season = Season::query()->where(['year' => 2026, 'type' => Season::POSTSEASON])->first()
+        ?? Season::factory()->create([
+            'year' => 2026, 'type' => Season::POSTSEASON, 'name' => 'Postseason',
+            'start_date' => '2026-12-13', 'end_date' => '2027-01-26',
+        ]);
+
+    $week = Week::query()->where(['season_id' => $season->id, 'number' => 1])->first()
+        ?? Week::factory()->create([
+            'season_id' => $season->id, 'number' => 1, 'name' => 'Bowls',
+            'start_date' => '2026-12-13 00:00:00', 'end_date' => '2027-01-26 23:59:59',
+        ]);
+
+    return [$season, $week];
+}
+
+/**
+ * A postseason game. Defaults to an Undercard-shaped bowl on a TUESDAY
+ * night — a weekday kickoff, which no weekly reader would ever seat.
+ */
+function bowlGame(array $overrides = []): Game
+{
+    [$season, $week] = bowlPostseason();
+
+    return Game::factory()->create(array_merge([
+        'season_id' => $season->id,
+        'week_id' => $week->id,
+        'kickoff_at' => '2026-12-15 22:30:00',
+        'note' => 'Myrtle Beach Bowl',
+    ], $overrides));
+}
+
+/** @return array{0: Group, 1: Contest} the house group and its bowl contest */
+function bowlHouse(): array
+{
+    $group = Group::query()->where('kind', Group::KIND_BOWL)->first()
+        ?? Group::factory()->bowl()->create();
+    $contest = Contest::query()->where('group_id', $group->id)->first()
+        ?? Contest::factory()->create(['group_id' => $group->id, 'season_year' => 2026, 'mode' => ContestMode::Bowl]);
+
+    return [$group, $contest];
+}
+
+/**
+ * The bowl slate, PUBLISHED through the one publish door, with one game per
+ * given tier. Each game carries the frozen line pickem:bowl-slate would
+ * write (home favored) unless `$lined` is false.
+ *
+ * @param  list<int>  $tiers
+ */
+function bowlSlate(array $tiers = [6], bool $lined = true): Slate
+{
+    [, $week] = bowlPostseason();
+    [, $contest] = bowlHouse();
+
+    $slate = Slate::factory()->bowl()->create(['contest_id' => $contest->id, 'week_id' => $week->id]);
+
+    foreach ($tiers as $i => $tier) {
+        $game = bowlGame(['kickoff_at' => CarbonImmutable::parse('2026-12-15 22:30:00')->addDays($i)]);
+
+        SlateGame::factory()->create([
+            'slate_id' => $slate->id,
+            'game_id' => $game->id,
+            'tier' => $tier,
+            'position' => $i + 1,
+            'spread' => $lined ? -6.5 : null,
+            'market_spread' => $lined ? -6.5 : null,
+            'favorite_team_id' => $lined ? $game->home_team_id : null,
+            'odds_provider' => $lined ? 'ESPN BET' : null,
+            'odds_captured_at' => $lined ? '2026-12-08 09:00:00' : null,
+        ]);
+    }
+
+    expect(app(PublishSlate::class)->force($slate->fresh()))->toBe([]);
+
+    return $slate->fresh();
 }

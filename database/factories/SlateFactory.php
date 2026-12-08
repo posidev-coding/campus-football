@@ -36,6 +36,12 @@ class SlateFactory extends Factory
         ];
     }
 
+    /** The bowl slate: no Saturday, which is what every weekly reader skips. */
+    public function bowl(): static
+    {
+        return $this->state(['saturday' => null]);
+    }
+
     /** A practice slate: graded and paid, never counted. */
     public function exhibition(): static
     {

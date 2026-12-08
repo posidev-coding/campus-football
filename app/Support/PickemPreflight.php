@@ -178,11 +178,11 @@ class PickemPreflight
          * opening card holds eight usable games, and failing the fifteen-
          * game shelves all week would teach the reader to ignore red.
          */
-        $exempt = collect(ContestMode::cases())
+        $exempt = collect(ContestMode::offered())
             ->reject(fn (ContestMode $mode) => $stocked->contains($mode))
             ->filter(fn (ContestMode $mode) => LobbyCatalog::resolve($mode, null, $week, $saturday) === null);
 
-        $missing = collect(ContestMode::cases())
+        $missing = collect(ContestMode::offered())
             ->reject(fn (ContestMode $mode) => $stocked->contains($mode))
             ->reject(fn (ContestMode $mode) => $exempt->contains($mode))
             ->map(fn (ContestMode $mode) => $mode->label());
@@ -198,7 +198,7 @@ class PickemPreflight
          * needed to see it (CFB-99, Sat Sep 26 on four lined games). The
          * exemption stays; an empty shelf is what it says instead.
          */
-        if ($exempt->count() === count(ContestMode::cases())) {
+        if ($exempt->count() === count(ContestMode::offered())) {
             return $this->row(
                 'rooms',
                 'Open public rooms',
@@ -222,7 +222,7 @@ class PickemPreflight
             'rooms',
             'Open public rooms',
             self::OK,
-            $stocked->count().' of '.(count(ContestMode::cases()) - $exempt->count()).' possible modes stocked.'.$exemptNote,
+            $stocked->count().' of '.(count(ContestMode::offered()) - $exempt->count()).' possible modes stocked.'.$exemptNote,
         );
     }
 
@@ -348,7 +348,7 @@ class PickemPreflight
 
         // Can this Saturday seat any standard room at all? The catalog owns
         // that rule; asking it here is what keeps the two rows agreeing.
-        $seatable = collect(ContestMode::cases())
+        $seatable = collect(ContestMode::offered())
             ->contains(fn (ContestMode $mode) => LobbyCatalog::resolve($mode, null, $week, $saturday) !== null);
 
         if ($seatable) {
@@ -637,7 +637,9 @@ class PickemPreflight
 
         $waiting = Contest::query()
             ->where('season_year', $year)
-            ->whereHas('group', fn ($g) => $g->where('kind', '!=', Group::KIND_LOBBY))
+            // The groups the deadline sweep publishes for — never a room,
+            // never the bowl house group (PublishSlatesCommand's own filter).
+            ->whereHas('group', fn ($g) => $g->whereNotIn('kind', [Group::KIND_LOBBY, Group::KIND_BOWL]))
             ->whereDoesntHave('slates', fn ($s) => $s
                 ->where('saturday', $saturday->toDateString())
                 ->whereNot('status', Slate::DRAFT))

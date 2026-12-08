@@ -19,8 +19,6 @@ use App\Models\SlateGame;
  */
 class PickGrader
 {
-    public function __construct(private SpreadGrader $spreads) {}
-
     /**
      * @return int picks whose standing changed
      */
@@ -43,11 +41,17 @@ class PickGrader
         $changed = 0;
 
         foreach ($slateGame->picks as $pick) {
-            $result = $this->spreads->resultFor($slateGame, $game, $pick->picked_team_id);
+            // The engine answers the result question: against the frozen line
+            // for every weekly mode (SpreadGrader, the default), straight up
+            // for Bowl Pick'em. Null is "not gradeable yet" — a level score
+            // in a straight-up game — and leaves the pick ungraded, both
+            // columns null, never zero: an ungraded pick and one graded to
+            // nothing are different facts.
+            $result = $engine->resultFor($slateGame, $game, $pick->picked_team_id);
 
             $pick->fill([
                 'result' => $result,
-                'points' => $engine->pointsForPick($slateGame, $pick, $result),
+                'points' => $result === null ? null : $engine->pointsForPick($slateGame, $pick, $result),
             ]);
 
             if ($pick->isDirty()) {

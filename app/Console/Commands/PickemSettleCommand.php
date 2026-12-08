@@ -68,6 +68,17 @@ class PickemSettleCommand extends Command
             $settled = 0;
 
             foreach ($open as $slate) {
+                /*
+                 * The bowl slate is graded above with everything else — a
+                 * bowl imported already-final needs the rescue too — but it
+                 * is never settled here: it has no Saturday, so no week of
+                 * this cadence turns it official. Its settlement is one run
+                 * after the title game (bowl-pickem.md, "After launch").
+                 */
+                if ($slate->isBowl()) {
+                    continue;
+                }
+
                 // The slate's OWN Saturday, not its week's — a split ESPN week
                 // holds two, and settling the second against the first's clock
                 // would call a week official a fortnight early.

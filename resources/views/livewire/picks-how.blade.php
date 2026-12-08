@@ -282,7 +282,7 @@ new class extends Component
         {{-- The SAME card the Lobby uses, reading the SAME ruleLines(): the
              mode is never described two ways, and a second explainer would
              be a second answer waiting to drift. --}}
-        @foreach (ContestMode::cases() as $mode)
+        @foreach (ContestMode::offered() as $mode)
             <x-mode-rules wire:key="how-rules-{{ $mode->value }}" :mode="$mode" />
         @endforeach
 

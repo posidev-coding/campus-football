@@ -1169,6 +1169,23 @@ class Voice
         ],
 
         /*
+         * Bowl Pick'em's own two (BowlMode::validateCadence). Its slate is
+         * every bowl day, not one Saturday, and it holds postseason games
+         * only — the rest of the weekly keys above never reach it.
+         */
+        'picks.publish.bowl_saturday' => [
+            'pg' => 'The bowl slate covers every bowl day, not one Saturday. Clear the date off it.',
+            'pg13' => 'Bowl season doesn\'t keep a Saturday schedule. Clear the date off the slate.',
+            'r' => 'Bowls kick on a Tuesday if TV says so. A Saturday on this slate is a lie — clear it.',
+        ],
+
+        'picks.publish.not_postseason' => [
+            'pg' => 'Only bowl and playoff games go on the bowl slate. Remove the regular-season game.',
+            'pg13' => 'A regular-season game snuck onto the bowl slate. Walk it out.',
+            'r' => 'That game already had its season. Bowls and playoff only — out.',
+        ],
+
+        /*
          * The clubhouse — one group's home, rebuilt around THE SLATE (the
          * word "board" is retired product-wide, including internals; these
          * are the first keys written for the new vocabulary).

@@ -123,8 +123,11 @@ class PublishSlatesCommand extends Command
                  * would stamp a fresh slate into every dead room weekly, and
                  * a flavored contest's frozen settings (a Week 0 seven, a
                  * ranked card's size) would mis-size every one of them.
+                 * Nor the bowl house group: its one slate has no Saturday,
+                 * and a standard card stamped onto it would be a weekly
+                 * slate in a contest that grades straight up.
                  */
-                ->whereHas('group', fn ($g) => $g->where('kind', '!=', Group::KIND_LOBBY))
+                ->whereHas('group', fn ($g) => $g->whereNotIn('kind', [Group::KIND_LOBBY, Group::KIND_BOWL]))
                 ->whereNotExists(fn ($q) => $q->selectRaw(1)
                     ->from('slates')
                     ->whereColumn('slates.contest_id', 'contests.id')

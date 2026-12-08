@@ -1,8 +1,9 @@
 ---
 paths:
-  - app/Models/**
-  - database/migrations/**
-  - database/factories/**
+  - 'app/Models/**'
+  - 'database/migrations/**'
+  - 'database/factories/**'
+  - app/Models/Slate.php
 ---
 
 # Models, schema and factories
@@ -67,3 +68,6 @@ Use `unsignedMediumInteger('team_id')` / `unsignedInteger('game_id')` plus an ex
 `games.kickoff_day` is written by `SyncGames` from the ET kickoff, and exists so `slateEligible()` can ask "Saturday?" in SQL, where the timezone conversion cannot go. `Game::inSlateWindow()` used to read the COLUMN for the weekday and `kickoff_at` for the hour — two sources for one question. When a kickoff MOVES and the column does not follow, the game answers yes to "Saturday game": publishable onto a Saturday slate, and counted by `Cadence::saturdaysIn()` as one of the week's Saturdays. That is how a clubhouse came to look for its slate on a Saturday nobody played, and how main went red on 2026-08-29 — with a time-of-day tell, because the hour check only lets the mismatch through after noon ET.
 
 Both halves read the converted timestamp now; the column stays the SQL pre-filter, which can only over-select a row the PHP check then rejects. A fixture that changes only `kickoff_day` is claiming a weekday it does not have — move `kickoff_at` too.
+
+## A bowl slate has a null saturday; every weekly reader leaves it alone
+Since bowl slice 4 (2026-12-08) slates.saturday is nullable and NULL means exactly one thing: Bowl Pick'em's house slate (Slate::isBowl(), scopeWeekly()). Never give it a made-up Saturday. Weekly sweeps that act on slates read through ->weekly() or skip isBowl(): pickem:remind (PickReminders::dueSlates), pickem:settle (grades it in the rescue pass, never settles it), pickem:announce (refuses it). Sweeps that walk contests exclude the house group by kind (Group::KIND_BOWL) as well as rooms: PublishSlatesCommand and PickemPreflight's groups row; MergeGroups refuses it. BowlWallTest runs every pickem:* command over a published bowl slate with postseasonInView() on and off, and its first test pins the command list, so a new pickem:* command has to join the wall.

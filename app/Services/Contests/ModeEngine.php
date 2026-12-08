@@ -3,6 +3,7 @@
 namespace App\Services\Contests;
 
 use App\Enums\SlateFilter;
+use App\Models\Game;
 use App\Models\Pick;
 use App\Models\Slate;
 use App\Models\SlateGame;
@@ -16,7 +17,12 @@ use App\Models\SlateGame;
  * validateForPublish() is FINAL, so the shared invariants — a line frozen
  * on every game, Saturday only, the right week, nothing started, a
  * tiebreaker designated — cannot be forgotten or half-reimplemented by a
- * mode. A mode contributes its own rules through the small hooks below.
+ * weekly mode. A mode contributes its own rules through the small hooks
+ * below. The one exception is a mode with a different SHAPE altogether:
+ * Bowl Pick'em replaces the weekly cadence wholesale through
+ * validateCadence() and answers its own result question through
+ * resultFor(). Both hooks default to the weekly rules exactly, and no
+ * weekly mode overrides either.
  *
  * `$settings` is the contest's knob column: null means "this mode's
  * defaults", and engines read it lazily so The Woodshed's rules can arrive
@@ -122,6 +128,24 @@ abstract class ModeEngine
         return $result === Pick::WIN
             ? $this->pointsFor($slateGame) + $this->kickerBonus($slateGame, $pick)
             : 0;
+    }
+
+    /**
+     * The RESULT question: did this pick win, lose or push on the game's
+     * CURRENT score? The other half of the one grading loop PickGrader runs,
+     * asked of the engine so a mode with a different pick meaning answers it
+     * without forking the loop.
+     *
+     * Default: against the frozen line, through SpreadGrader — exactly what
+     * every weekly mode has always graded by, and none of them override it.
+     * Bowl Pick'em picks the winner and answers by score. Null means "not
+     * gradeable yet": the pick stays ungraded (result and points both null).
+     *
+     * @return string|null one of Pick::WIN | Pick::LOSS | Pick::PUSH, or null
+     */
+    public function resultFor(SlateGame $slateGame, Game $game, int $pickedTeamId): ?string
+    {
+        return app(SpreadGrader::class)->resultFor($slateGame, $game, $pickedTeamId);
     }
 
     /**
@@ -278,6 +302,24 @@ abstract class ModeEngine
     {
         $slate->loadMissing('games.game');
 
+        return array_values(array_unique([...$this->validateCadence($slate), ...$this->validateModeRules($slate)]));
+    }
+
+    /**
+     * THE CADENCE INVARIANTS — what makes a slate a weekly card: the exact
+     * size, a frozen half-point line on every game, the Saturday window, one
+     * Saturday, nothing started, a tiebreaker designated, the tier spec.
+     *
+     * The one seam a mode with a different SHAPE occupies (Bowl Pick'em: no
+     * Saturday, no fixed size, straight up), so validateForPublish() can stay
+     * final and the weekly modes never re-implement any of this. The default
+     * is the weekly rules exactly; Classic, Tiered and the Woodshed do not
+     * override it, and a mode that does replaces all of it, consciously.
+     *
+     * @return list<string>
+     */
+    protected function validateCadence(Slate $slate): array
+    {
         $problems = [];
         $games = $slate->games;
 
@@ -328,7 +370,7 @@ abstract class ModeEngine
             $problems[] = 'picks.publish.tiers';
         }
 
-        return array_values(array_unique([...$problems, ...$this->validateModeRules($slate)]));
+        return $problems;
     }
 
     /**

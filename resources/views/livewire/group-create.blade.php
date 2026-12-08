@@ -174,7 +174,7 @@ new class extends Component
     @elseif ($step === 2)
         <div wire:key="create-step-mode" class="flex flex-col gap-3">
             <div class="flex flex-col gap-2" role="radiogroup" aria-label="Contest mode">
-                @foreach (App\Enums\ContestMode::cases() as $option)
+                @foreach (App\Enums\ContestMode::offered() as $option)
                     <x-mode-card
                         wire:key="mode-{{ $option->value }}"
                         wire:click="choose('{{ $option->value }}')"
