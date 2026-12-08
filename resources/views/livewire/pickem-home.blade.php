@@ -415,8 +415,13 @@ new class extends Component
              * card says so to every member — not "your commissioner is on
              * the clock" — and a commissioner loses the build door with
              * it, on the same gate the sweeps and SlateFeasibility read.
+             *
+             * Never a bowl-kind group: it was never weekly. The house
+             * group's one slate has no Saturday, so onCard() never finds
+             * it and the card reads "waiting" while that slate is open for
+             * picks; the weekly sweeps leave the kind out the same way.
              */
-            if ($state === 'waiting' && $contest !== null && ! $group->isRoom()) {
+            if ($state === 'waiting' && $contest !== null && ! $group->isRoom() && ! $group->isBowl()) {
                 $postseason ??= SlateFeasibility::postseason();
                 $dark = $postseason;
                 $buildable = ! $dark;

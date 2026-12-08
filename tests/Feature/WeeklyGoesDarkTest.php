@@ -10,6 +10,7 @@ use App\Models\Season;
 use App\Models\Slate;
 use App\Models\User;
 use App\Models\Week;
+use App\Services\CfbCalendar;
 use App\Support\Bowl;
 use App\Support\Cadence;
 use App\Support\PickemPreflight;
@@ -401,6 +402,25 @@ describe('the weekly build door', function () {
             ->assertOk()
             ->assertSeeHtml('data-postseason-dark')
             ->assertDontSee('Build the slate');
+    });
+
+    it('never calls the bowl house group dark on My Picks: it was never weekly', function () {
+        // Published while its games are ahead, then a Sunday inside the
+        // postseason: the house slate is open for picks.
+        bowlSlate([6]);
+        [$house] = bowlHouse();
+        $this->travelTo('2026-12-20 12:00:00');
+        config(['cfb.pickem_open' => true]);
+
+        $member = User::factory()->create();
+        GroupMember::factory()->create(['group_id' => $house->id, 'user_id' => $member->id]);
+
+        expect(app(CfbCalendar::class)->postseasonInView())->toBeTrue();
+
+        $this->actingAs($member)->get(route('pickem.home'))
+            ->assertOk()
+            ->assertSee($house->name)
+            ->assertDontSeeHtml('data-postseason-dark');
     });
 
     it('keeps the My Picks build door in an ordinary week', function () {
