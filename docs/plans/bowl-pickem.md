@@ -35,6 +35,7 @@ Jan 2, and 11 playoff games, Dec 18 to Jan 25 — 47 games.** First kickoff is
 | Sign-in | **Passwordless through Twilio Verify, identity is the mobile number** (SMS code). App-wide direction, not a bowl-only door |
 | Rollout | **Staged.** Codes before launch; passwords removed in January. Existing password sign-in and the admin panel keep working until then |
 | Existing members | **Must not end up with duplicate accounts.** They are invited separately, by personal link — see slice 7 |
+| Before launch | **Thank existing members for the season, announce the bowl pick'em, and ask for their mobile number** — slice 7a, sent ahead of the opening |
 | Weekly pick'em | **Dark for this postseason.** The Picks tab is the bowl pick'em and nothing else |
 | Groups | **New Bowl Groups.** The existing unified group is not split, moved or touched |
 | Who can start a Bowl Group | **Any player** |
@@ -51,10 +52,15 @@ that now, but do not block it — see [Next season](#next-season).
    the Cloud environment. In the Twilio console, limit the Verify service's SMS
    geo permissions to the US and Canada. Without these the door stays shut — it
    fails closed, it never lets anyone through unverified.
-2. **Vonage:** whether the production sending number is carrier-approved (A2P
-   10DLC). Reminder texts ride the Vonage channel that is wired and switched
-   off (`PICKEM_REMINDER_SMS`). If it is not approved, text reminders stay off
-   and approval should be started today; it is not a same-week process.
+2. **Vonage:** whether production can deliver a text today. The one-minute
+   test: open Account on a phone, add a mobile number, and see whether the
+   code arrives (`account.blade.php` `sendPhoneCode()` sends it through
+   Vonage). Two things hang on the answer. If the code arrives, the season
+   wrap message (slice 7a) can go out as soon as it is built; if it does not,
+   7a waits for slice 3. And reminder texts ride the same channel, wired and
+   switched off (`PICKEM_REMINDER_SMS`): if the sending number is not
+   carrier-approved (A2P 10DLC), they stay off, and approval should be
+   started today because it is not a same-week process.
 3. **The board:** CFB-170, CFB-153, CFB-154, CFB-162 and CFB-169 sit in Inbox
    with `ready_at` null. Move them to ready in the panel so `/work` can take
    them.
@@ -338,28 +344,79 @@ their password tests is January's work and needs the user's approval then.
 - Verify with `/__device?path=/bowl&w=390,768&h=800` in light and dark, and
   assert end states rather than animations.
 
-### Slice 7 — existing members come in by personal link
+### Slice 7 — existing members: a season wrap now, a personal link at launch
 
 This is the answer to the duplicate-account risk. An existing member has an
 email account and usually no phone on file. If they meet the phone door signed
-out, they will make a second account.
+out, they will make a second account. The fix is to have their number on their
+account **before the door opens**, so the door recognizes them, and to never
+send them to the door at all.
 
-- `pickem:bowl-invite {--dry}` mails every existing verified account a signed
-  link, valid seven days, that signs them in to **their own** account and
-  lands on `/bowl`. Refuse the link for admins; they use the panel.
-- On arrival, one skippable prompt: add your mobile number so next time is a
-  text. That links the phone to the existing account and is how these accounts
-  become passwordless before passwords are removed.
+There is no broadcast tool in the app: every notification is purpose-built.
+`GroupsMerged` is the precedent to copy — one announcement, `database` always,
+`mail` for a verified email, push where a subscription exists.
+
+**The signed link, built first because both sends need it.** A route that
+signs a person in to **their own** account from a signed URL valid seven days,
+then lands on one of a fixed list of destinations (the phone prompt, `/bowl`).
+Refuse it for admins; they use the panel. An emailed link opens a browser
+where the member is usually signed out, and without this the first thing the
+message does is ask for the password it is announcing the end of.
+
+**7a — the season wrap, ahead of launch.** `pickem:season-wrap {--dry}
+{--user=}`, sent to every existing verified account. One message, one ask:
+
+- Thank you for the season.
+- Bowl Pick'em opens Sunday: every bowl, one slate, pick the winner.
+- **The one button: add your mobile number.** One sentence of why — sign-in is
+  moving to a texted code — and no more. The full explanation belongs on the
+  login screen when it is real, not in a message a week early.
+- Push and the inbox carry it to the installed app, where the member is
+  already signed in. Mail carries the signed link.
+- It does not switch on text reminders. `sms_opt_in` is its own consent and
+  stays whatever the member set.
+
+Where the button lands depends on what can verify a phone that day. Before
+slice 3 is merged it is Account's existing phone section, which sends its code
+through Vonage — usable only if the test in "What the user has to provide"
+passed. After slice 3 it is the new link-your-phone prompt on Twilio Verify.
+Both write the same `phone` and `phone_verified_at`, so nothing collected
+early is thrown away. **If Vonage does not deliver in production, do not send
+7a until slice 3 is merged:** a button that dead-ends is worse than a message
+two days later.
+
+A draft of the Medium register, for the founder to edit; Mild and Spicy are
+written with it, through `Voice`:
+
+> **Thanks for the season. Bowls are next.**
+> Thanks for playing this year. Bowl Pick'em opens Sunday: every bowl, one
+> slate, pick the winner. No spreads to sweat.
+> One favor first — add your mobile number. Passwords are on their way out,
+> and soon you will sign in with a texted code instead.
+> **[Add my number]**
+
+Whether it also says that championship week never got a slate is the
+founder's call. The recommendation is one plain sentence owning it: these are
+people who noticed.
+
+**7b — the opening, at launch.** `pickem:bowl-invite {--dry}` sends the same
+audience "Bowl Pick'em is open" with the signed link to `/bowl`. A member who
+still has no phone on file gets one skippable prompt on arrival.
+
+**Two sends, not a drip.** After the opening, the only thing these members
+hear is slice 8's game-day reminder, and only on a day they have open picks.
+
+Also in this slice:
+
 - A signed-in user never sees the door, on any bowl route.
 - The door carries one quiet line for anyone who slips through: "Played this
   season? Sign in with your email." It leads to the existing login.
 - If a duplicate happens anyway, repair it by hand before it holds picks. No
   merge tool is being built for nineteen people.
-- The mail's copy is the founder's call, including whether it acknowledges
-  that Dec 5 had no slate. Write all three registers.
 - Tests: the link signs in the right account and no other; it expires; it is
-  refused for an admin; linking a phone already held by another account is
-  refused.
+  refused for an admin; an unknown destination is refused; `--dry` sends
+  nothing; a second run does not send twice; linking a phone already held by
+  another account is refused.
 
 ### Slice 8 — game-day reminders
 
@@ -392,12 +449,12 @@ Account merging. A new `UxSignal`.
 
 | Day | Work |
 |---|---|
-| Tue Dec 8 | Confirm matchups landed. Slice 0. Slice 1 |
-| Wed Dec 9 | Slice 3. Slice 2 |
-| Thu Dec 10 | Slice 4. Dry-run the builder on real data |
+| Tue Dec 8 | Confirm matchups landed. Test a Vonage code on Account. Slice 0. Slice 1 |
+| Wed Dec 9 | The signed link and slice 7a. Slice 3. Slice 2 |
+| Thu Dec 10 | Send the season wrap (as soon as a phone can be verified in production). Slice 4. Dry-run the builder on real data |
 | Fri Dec 11 | Slices 5 and 6 |
-| Sat Dec 12 | Slices 7 and 8. Device pass. Rehearse in production with `BOWL_OPEN` off, as an admin |
-| Sun Dec 13 | Open it. Send the personal links. The founder texts the group links |
+| Sat Dec 12 | Slices 7b and 8. Device pass. Rehearse in production with `BOWL_OPEN` off, as an admin |
+| Sun Dec 13 | Open it. Send the opening. The founder texts the group links |
 | Tue Dec 15 | First kickoff, 5:30pm ET |
 
 This is a full week and the sign-in change is the largest risk in it. **If
@@ -425,8 +482,8 @@ overstate all of it.
    those still picking on Jan 1.
 4. **The advisor routine during bowl season:** pause it, or accept weekly
    preflight noise.
-5. **The announcement to existing members:** its copy, and whether it mentions
-   Dec 5.
+5. **The season wrap's copy:** the draft in slice 7a, and whether it owns
+   that championship week had no slate.
 
 ## Rules to record when the work lands
 
