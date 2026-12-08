@@ -830,3 +830,54 @@ describe('a run that does different work gets its own ledger key', function () {
             ->and($tasks['cfb:activity-rollup']['run']?->command)->toBe('activity:rollup');
     });
 });
+
+describe('the postseason games tier', function () {
+    /*
+     * Daily while the calendar says postseason, and not otherwise. Gated on
+     * CfbCalendar::phase(), never on a date: the postseason is whatever ESPN's
+     * season rows say it is.
+     */
+    $entries = fn () => collect(app(Schedule::class)->events())
+        ->filter(fn (Event $event) => str_contains($event->command ?? '', '--tier=postseason'))
+        ->values();
+
+    beforeEach(function () {
+        Season::factory()->create([
+            'year' => 2026,
+            'type' => Season::REGULAR,
+            'start_date' => '2026-08-22 07:00:00',
+            'end_date' => '2026-12-13 07:59:00',
+        ]);
+        Season::factory()->create([
+            'year' => 2026,
+            'type' => Season::POSTSEASON,
+            'start_date' => '2026-12-13 08:00:00',
+            'end_date' => '2027-01-28 07:59:00',
+        ]);
+    });
+
+    it('runs early morning and late evening, naming the season', function () use ($entries) {
+        expect($entries()->map(fn (Event $event) => $event->expression)->all())
+            ->toBe(['10 4 * * *', '45 23 * * *']);
+
+        $entries()->each(fn (Event $event) => expect($event->command)->toContain('--year=current'));
+    });
+
+    it('runs while the calendar says postseason', function () use ($entries) {
+        $this->travelTo(CarbonImmutable::parse('2026-12-20 04:10', config('cfb.timezone')));
+
+        expect($entries()->filter(fn (Event $event) => $event->filtersPass(app())))->toHaveCount(2);
+    });
+
+    it('stays off in the regular season, even in December', function () use ($entries) {
+        $this->travelTo(CarbonImmutable::parse('2026-12-08 04:10', config('cfb.timezone')));
+
+        expect($entries()->filter(fn (Event $event) => $event->filtersPass(app())))->toBeEmpty();
+    });
+
+    it('stays off once the postseason is over', function () use ($entries) {
+        $this->travelTo(CarbonImmutable::parse('2027-01-29 04:10', config('cfb.timezone')));
+
+        expect($entries()->filter(fn (Event $event) => $event->filtersPass(app())))->toBeEmpty();
+    });
+});

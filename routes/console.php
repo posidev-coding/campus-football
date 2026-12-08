@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\SeasonPhase;
 use App\Models\ActivityEvent;
 use App\Models\ClientError;
 use App\Models\FeedRun;
@@ -225,6 +226,39 @@ Schedule::command('cfb:games --tier=season --year=current')
     ->monthlyOn(1, '05:00')
     ->timezone($tz)
     ->when($offSeason)
+    ->withoutOverlapping(60);
+
+/*
+ * Bowls and the playoff, daily while the calendar says postseason. Every
+ * tier above resolves the REGULAR season, so before this a bowl date was
+ * fetched only by Tuesday's season pass — selection Sunday's matchups sat
+ * as TBD vs TBD in production for days (2026-12-07, all 47 games). It is
+ * also what makes a bowl line daily instead of weekly: the odds ride the
+ * same payload.
+ *
+ * Cost: one request per ET day that still holds an unfinished postseason
+ * game — ~17 on selection week, falling as the days are played, to 1 for
+ * the title game. Twice a day: 04:10 rides the `recent` tier's 04:00 wake,
+ * and 23:45 sits inside the live window, so a playoff round decided that
+ * evening shows its next matchup the same night without a wake of its own.
+ *
+ * The month guard goes first so the phase question — a database read — is
+ * only asked in the months it can be true.
+ */
+$inPostseason = fn () => app(CfbCalendar::class)->phase() === SeasonPhase::Postseason;
+
+Schedule::command('cfb:games --tier=postseason --year=current')
+    ->dailyAt('04:10')
+    ->timezone($tz)
+    ->when($inSeason)
+    ->when($inPostseason)
+    ->withoutOverlapping(60);
+
+Schedule::command('cfb:games --tier=postseason --year=current')
+    ->dailyAt('23:45')
+    ->timezone($tz)
+    ->when($inSeason)
+    ->when($inPostseason)
     ->withoutOverlapping(60);
 
 /*

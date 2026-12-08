@@ -25,7 +25,7 @@ class SyncGamesCommand extends Command
     use TracksFeedRun;
 
     protected $signature = 'cfb:games
-        {--tier=current : live|today|current|recent|week|season}
+        {--tier=current : live|today|current|recent|week|postseason|season}
         {--year= : Season year, or current|results resolved at run time (defaults to current)}
         {--week= : Week number, with --tier=week}
         {--date= : A specific date (Y-m-d), with --tier=today}';
@@ -45,7 +45,7 @@ class SyncGamesCommand extends Command
         $tier = $this->option('tier');
 
         // Checked BEFORE the run is recorded — a typo is not a feed run.
-        if (! in_array($tier, ['live', 'today', 'current', 'recent', 'week', 'season'], true)) {
+        if (! in_array($tier, ['live', 'today', 'current', 'recent', 'week', 'postseason', 'season'], true)) {
             $this->error("Unknown tier [{$tier}].");
 
             return self::FAILURE;
@@ -71,6 +71,12 @@ class SyncGamesCommand extends Command
             'recent' => $this->recentTier($games, $year),
 
             'week' => $this->syncWeek($games, $year, (int) $this->option('week')),
+
+            // Bowls and the playoff — one request per ET day that still has
+            // an unfinished game. Every tier above resolves the REGULAR
+            // season, so without this a bowl date was fetched only by the
+            // weekly season pass.
+            'postseason' => $this->postseasonTier($games, $year),
 
             'season' => $games->season($year),
         });
@@ -129,6 +135,30 @@ class SyncGamesCommand extends Command
         }
 
         return $changed;
+    }
+
+    /**
+     * The postseason of the year being played — the `Season::POSTSEASON`
+     * row, never a hardcoded week id. No row means ESPN has not published
+     * one: nothing is fetched and the run says so.
+     */
+    private function postseasonTier(SyncGames $games, int $year): int
+    {
+        $season = Season::where('year', $year)->where('type', Season::POSTSEASON)->first();
+
+        if ($season === null) {
+            $this->line("  <fg=yellow>!</> No {$year} postseason on record — nothing to fetch");
+
+            return 0;
+        }
+
+        $pass = $games->postseason($season);
+
+        $this->line($pass['days'] === null
+            ? "  <fg=gray>No {$year} postseason games stored yet — fetched the whole postseason</>"
+            : "  <fg=gray>{$pass['days']} postseason days with a game still to play</>");
+
+        return $pass['changed'];
     }
 
     private function refreshStaleOdds(int $year): int

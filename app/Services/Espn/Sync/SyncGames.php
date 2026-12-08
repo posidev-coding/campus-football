@@ -143,6 +143,73 @@ class SyncGames
     }
 
     /**
+     * The postseason — bowls and the playoff — one request per ET day that
+     * still has a game to learn about.
+     *
+     * The weekly tiers all resolve the REGULAR season, so before this the
+     * only fetch of a bowl date ahead of game day was Tuesday's season pass:
+     * the matchups ESPN publishes on selection Sunday sat as TBD vs TBD for
+     * up to nine days (production, 2026-12-07, all 47 games).
+     *
+     * `week()` over the postseason week would be one request per day of a
+     * six-week window, most of it empty, every run. Instead only the ET
+     * dates holding an UNFINISHED game are asked for — a day already played
+     * cannot change — so a pass costs one request per bowl day left, falling
+     * to one by the title game. The date is the game's own kickoff in ET,
+     * the bucket ESPN files the event under.
+     *
+     * A postseason holding no games at all has nothing to read dates from,
+     * so it is fetched whole through its weeks — the one way to find games
+     * nobody has stored yet.
+     *
+     * Every day is attempted; one refused day fails the run after the rest
+     * are stored, the way season() does.
+     *
+     * @return array{changed: int, days: int|null} `days` is null when the
+     *                                             postseason was fetched whole
+     */
+    public function postseason(Season $season, int $group = 80): array
+    {
+        $kickoffs = Game::query()
+            ->where('season_id', $season->id)
+            ->where('completed', false)
+            ->pluck('kickoff_at');
+
+        if ($kickoffs->isEmpty() && ! Game::query()->where('season_id', $season->id)->exists()) {
+            $changed = 0;
+
+            foreach ($season->weeks()->get() as $week) {
+                $changed += $this->week($week, $group);
+            }
+
+            return ['changed' => $changed, 'days' => null];
+        }
+
+        $days = $kickoffs
+            ->map(fn (CarbonInterface $kickoff) => $kickoff->copy()->setTimezone(config('cfb.timezone'))->format('Ymd'))
+            ->unique()
+            ->sort()
+            ->values();
+
+        $changed = 0;
+        $failures = [];
+
+        foreach ($days as $day) {
+            try {
+                $changed += $this->range($day, null, $group);
+            } catch (RuntimeException $e) {
+                $failures[] = $e->getMessage();
+            }
+        }
+
+        if ($failures !== []) {
+            throw new RuntimeException(implode('; ', $failures)." ({$changed} games changed in total)");
+        }
+
+        return ['changed' => $changed, 'days' => $days->count()];
+    }
+
+    /**
      * Tier 2 — one day, one request.
      */
     public function day(?CarbonImmutable $date = null, int $group = 80): int
