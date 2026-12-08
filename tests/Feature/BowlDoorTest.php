@@ -301,6 +301,10 @@ describe('the door\'s limits', function () {
 
         foreach (range(1, EnterBowlDoor::PER_ADDRESS) as $attempt) {
             expect($door->handle('A', 'B', 'held@example.com', '10.0.0.'.$attempt)['outcome'])->toBe(EnterBowlDoor::LINK_SENT);
+
+            // SendSignInLink keeps its own per-address count; clear it so
+            // the refusal below can only be the DOOR's limit.
+            RateLimiter::clear('sign-in-link:address:'.hash('sha256', 'held@example.com'));
         }
 
         $refused = $door->handle('A', 'B', 'HELD@example.com', '10.0.0.99');

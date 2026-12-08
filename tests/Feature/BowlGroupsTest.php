@@ -3,6 +3,8 @@
 use App\Actions\BuildBowlSlate;
 use App\Actions\CreateBowlGroup;
 use App\Actions\JoinBowl;
+use App\Actions\SpawnPublicContest;
+use App\Enums\ContestMode;
 use App\Exceptions\BowlNotOpen;
 use App\Models\Contest;
 use App\Models\Group;
@@ -13,6 +15,7 @@ use App\Models\SlateEntry;
 use App\Models\User;
 use App\Support\Bowl;
 use App\Support\BowlBoard;
+use App\Support\Cadence;
 use App\Support\PickemPulse;
 use App\Support\Seats;
 use Livewire\Livewire;
@@ -124,13 +127,28 @@ describe('a bowl seat is never a weekly group', function () {
             ->assertDontSeeHtml('wire:key="play-'.$bowlGroup->id.'"');
     });
 
-    it('gives PickemPulse no weekly group from a bowl seat', function () {
+    it('still shows a bowl-only member the way into a weekly room', function () {
+        // Rung 8 of the ladder is for a reader with no WEEKLY seat. A bowl
+        // seat is not one, so it must not silence the door to open rooms.
         config(['cfb.pickem_open' => true]);
         [$house] = bowlHouse();
-        $user = User::factory()->create();
-        GroupMember::factory()->create(['group_id' => $house->id, 'user_id' => $user->id, 'role' => GroupMember::COMMISSIONER]);
+        $member = User::factory()->create();
+        GroupMember::factory()->create(['group_id' => $house->id, 'user_id' => $member->id, 'role' => GroupMember::COMMISSIONER]);
 
-        expect(PickemPulse::cards($user))->toBeEmpty();
+        Cadence::flush();
+        [$season, $week] = pickemSeasonWeek();
+
+        foreach (range(1, 16) as $i) {
+            $game = pickemGame($season, $week);
+            pickemOdd($game);
+            $game->predictor()->create(['matchup_quality' => 95 - $i]);
+        }
+
+        app(SpawnPublicContest::class)->handle(ContestMode::Classic, $week);
+        PickemPulse::flush();
+
+        expect(PickemPulse::nudge($member)['key'] ?? null)->toBe('picks.next.join')
+            ->and(PickemPulse::cards($member))->toBeEmpty();
     });
 
     it('sends a Bowl Group member from the clubhouse to the bowl screen', function () {
