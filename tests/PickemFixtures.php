@@ -32,6 +32,12 @@ function pickemAdmin(): User
  * One pinned 2026 regular season and its week 1 — REUSED within a test,
  * because seasons carry a (year, type) unique and a test building several
  * slates would otherwise collide with itself.
+ *
+ * The season also gets its LAST week, Army–Navy week, far from the one under
+ * test. SeasonFactory dates the season Aug 23 to Dec 13, so a season holding
+ * week 1 alone made week 1 its final week — and the final regular week is
+ * where CfbCalendar::postseasonInView() opens and the weekly pick'em goes
+ * dark. Without it, every pick'em test ran in the postseason by accident.
  */
 function pickemSeasonWeek(): array
 {
@@ -39,6 +45,12 @@ function pickemSeasonWeek(): array
         ?? Season::factory()->create(['year' => 2026, 'type' => Season::REGULAR]);
     $week = Week::query()->where(['season_id' => $season->id, 'number' => 1])->first()
         ?? Week::factory()->create(['season_id' => $season->id]);
+
+    Week::query()->firstOrCreate(['season_id' => $season->id, 'number' => 15], [
+        'name' => 'Week 15',
+        'start_date' => '2026-12-06 00:00:00',
+        'end_date' => '2026-12-12 23:59:59',
+    ]);
 
     return [$season, $week];
 }

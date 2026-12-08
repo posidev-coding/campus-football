@@ -2,6 +2,7 @@
 
 use App\Models\Game;
 use App\Models\Season;
+use App\Services\CfbCalendar;
 
 /*
  * Guarantees about the factories themselves, because a factory that derives
@@ -86,4 +87,23 @@ it('lets an explicit travelTo win over the pinned default', function () {
     $this->travelTo('2026-09-06 16:01:00');
 
     expect(now()->toDateTimeString())->toBe('2026-09-06 16:01:00');
+});
+
+it('keeps the shared pick\'em week out of the postseason\'s view', function () {
+    /*
+     * SeasonFactory dates the season, so a season holding week 1 alone made
+     * it the FINAL regular week — Army–Navy week to the calendar — and every
+     * sweep under test went dark with the weekly cadence. The shared fixture
+     * carries the season's real last week for that reason; this is the
+     * relation it exists to keep, asked at the suite's now and at the
+     * deadline-sweep tests' Thursday.
+     */
+    pickemSeasonWeek();
+    $calendar = app(CfbCalendar::class);
+
+    expect($calendar->postseasonInView())->toBeFalse();
+
+    $this->travelTo('2026-09-03 17:00:00');
+
+    expect($calendar->postseasonInView())->toBeFalse();
 });

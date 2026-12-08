@@ -11,6 +11,7 @@ use App\Models\Slate;
 use App\Models\User;
 use App\Models\Week;
 use App\Support\Bowl;
+use App\Support\PickemPreflight;
 use App\Support\Voice;
 use Livewire\Livewire;
 
@@ -22,13 +23,15 @@ use Livewire\Livewire;
  * through App\Support\Bowl. The fixtures turn the REAL predicate on rather
  * than mocking it: week 1 becomes the regular season's final week —
  * Army–Navy week, where phase() still reads Regular and the gate is already
- * open — and the control adds a week 2 behind it, which is an ordinary
- * regular-season week and must behave exactly as before.
+ * open — and the control is the shared fixture as it stands, an ordinary
+ * week with the season's last one still ahead, which must behave exactly
+ * as before.
  */
 
 /**
- * The shared pick'em season, dated so the calendar can place "now" in it,
- * with week 1 its final week ($final) or followed by a week 2 (not).
+ * The shared pick'em season, with week 1 its final week ($final) — Army–Navy
+ * week, where postseasonInView() opens while phase() still reads Regular —
+ * or the fixture as it stands, with Army–Navy week months away (not).
  *
  * @return array{0: Season, 1: Week}
  */
@@ -36,16 +39,10 @@ function armyNavyWeek(bool $final = true): array
 {
     [$season, $week] = pickemSeasonWeek();
 
-    $season->update(['start_date' => '2026-08-22', 'end_date' => '2026-12-13']);
+    expect($season->start_date)->not->toBeNull();
 
-    if (! $final) {
-        Week::factory()->create([
-            'season_id' => $season->id,
-            'number' => 2,
-            'name' => 'Week 2',
-            'start_date' => '2026-09-08 00:00:00',
-            'end_date' => '2026-09-14 23:59:59',
-        ]);
+    if ($final) {
+        Week::query()->where('season_id', $season->id)->where('number', '>', $week->number)->delete();
     }
 
     return [$season, $week];
@@ -268,5 +265,41 @@ describe('the clubhouse', function () {
         Livewire::actingAs($player)->test('group', ['group' => $room])
             ->assertOk()
             ->assertDontSeeHtml('data-bowl-door');
+    });
+});
+
+describe('the preflight', function () {
+    /** @return array<string, array{key: string, status: string, detail: string}> */
+    function darkPreflight(): array
+    {
+        return collect(app(PickemPreflight::class)->checks())->keyBy('key')->all();
+    }
+
+    it('says the weekly rows are dark while the postseason is in view, instead of filing them red', function () {
+        [$season, $week] = armyNavyWeek();
+        stockDarkWeek($season, $week);
+        pickemContest();
+
+        $rows = darkPreflight();
+
+        foreach (['rooms', 'flavors', 'groups', 'lines'] as $key) {
+            expect($rows[$key]['status'])->toBe(PickemPreflight::OK, $key)
+                ->and($rows[$key]['detail'])->toContain('Dark for the postseason');
+        }
+
+        // The rows that do not measure the weekly cadence still measure.
+        expect($rows['calendar']['detail'])->not->toContain('Dark')
+            ->and($rows['schedule']['detail'])->not->toContain('Dark');
+    });
+
+    it('still fails an unstocked shelf in an ordinary week', function () {
+        [$season, $week] = armyNavyWeek(final: false);
+        stockDarkWeek($season, $week);
+        pickemContest();
+
+        $rows = darkPreflight();
+
+        expect($rows['rooms']['status'])->toBe(PickemPreflight::FAIL)
+            ->and($rows['rooms']['detail'])->not->toContain('Dark');
     });
 });
