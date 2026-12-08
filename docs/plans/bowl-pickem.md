@@ -1,4 +1,4 @@
-# Bowl Pick'em — one open slate, a passwordless door, and Bowl Groups
+# Bowl Pick'em — one open slate, an email door, and Bowl Groups
 
 Planned 2026-12-08 in a cloud session that could read the code and the
 production board but could not run the suite. Written to be handed to a local
@@ -18,9 +18,13 @@ the production telemetry snapshot on 2026-12-07:
   3,697 of 3,728 guest visitors viewed exactly one page (crawlers).
 
 So this is not a funnel to tune. It is a new, smaller game that a person can be
-texted into: **every bowl, one shared slate, pick the winner, join with a phone
-number.** It spreads only through links people send each other, which is why
-self-serve Bowl Groups are in the first cut and the lobby is not.
+sent a link to: **every bowl, one shared slate, pick the winner, join with a
+name and an email.** It spreads only through links people pass along, which is
+why self-serve Bowl Groups are in the first cut and the lobby is not.
+
+The founder does not have most members' phone numbers — they arrived through
+work and friends of friends — so the app's own mail, push and inbox are the
+main channel to them, not a backstop.
 
 The postseason as production holds it (week id 109): **36 bowls, Dec 15 to
 Jan 2, and 11 playoff games, Dec 18 to Jan 25 — 47 games.** First kickoff is
@@ -32,38 +36,29 @@ Jan 2, and 11 playoff games, Dec 18 to Jan 25 — 47 games.** First kickoff is
 |---|---|
 | Pick format | **Straight-up: pick the winner.** The spread is still SHOWN so people can see who is favored. This overrides "never straight-up" for this one mode only |
 | Scoring | Three tiers, as in [Tiers and scoring](#tiers-and-scoring) |
-| Sign-in | **Passwordless through Twilio Verify, identity is the mobile number** (SMS code). App-wide direction, not a bowl-only door |
-| Rollout | **Staged.** Codes before launch; passwords removed in January. Existing password sign-in and the admin panel keep working until then |
-| Existing members | **Must not end up with duplicate accounts.** They are invited separately, by personal link — see slice 7 |
-| Before launch | **Thank existing members for the season, announce the bowl pick'em, and ask for their mobile number** — slice 7a, sent ahead of the opening |
+| Sign-in | **Email, and no password needed.** A new person gives first name, last name and email and picks straight away; a sign-in link is emailed. Existing passwords keep working |
+| Confirmation | **An email must be confirmed by a deadline for the picks to count** — see [The confirmation rule](#the-confirmation-rule) |
+| Phone and text | **Dropped for this season.** No Twilio, no phone sign-in, no text reminders. Vonage failed validation, and a phone-only account could not be reminded at all |
+| Existing members | Recognized by their email, so they cannot end up with a second account |
+| Member mail | **Two messages:** a thank-you this week, the opening on Sunday — slice 7 |
 | Weekly pick'em | **Dark for this postseason.** The Picks tab is the bowl pick'em and nothing else |
 | Groups | **New Bowl Groups.** The existing unified group is not split, moved or touched |
 | Who can start a Bowl Group | **Any player** |
-| Reminders | **Both:** a text opt-in box at the door, and an optional email ask after first picks |
+| Reminders | Mail, push and the inbox. Mail only to a confirmed address |
 
 **Next season is a different shape, and it is not this plan:** groups persist
 year-round and a regular-season group gets a "bowl finale". Build nothing for
 that now, but do not block it — see [Next season](#next-season).
 
-## What the user has to provide before the door can open
+## What the user has to provide
 
-1. **Twilio:** an account, a Verify service, and `TWILIO_ACCOUNT_SID`,
-   `TWILIO_AUTH_TOKEN` (or an API key pair) and `TWILIO_VERIFY_SERVICE_SID` in
-   the Cloud environment. In the Twilio console, limit the Verify service's SMS
-   geo permissions to the US and Canada. Without these the door stays shut — it
-   fails closed, it never lets anyone through unverified.
-2. **Vonage:** whether production can deliver a text today. The one-minute
-   test: open Account on a phone, add a mobile number, and see whether the
-   code arrives (`account.blade.php` `sendPhoneCode()` sends it through
-   Vonage). Two things hang on the answer. If the code arrives, the season
-   wrap message (slice 7a) can go out as soon as it is built; if it does not,
-   7a waits for slice 3. And reminder texts ride the same channel, wired and
-   switched off (`PICKEM_REMINDER_SMS`): if the sending number is not
-   carrier-approved (A2P 10DLC), they stay off, and approval should be
-   started today because it is not a same-week process.
-3. **The board:** CFB-170, CFB-153, CFB-154, CFB-162 and CFB-169 sit in Inbox
+1. **The board:** CFB-170, CFB-153, CFB-154, CFB-162 and CFB-169 sit in Inbox
    with `ready_at` null. Move them to ready in the panel so `/work` can take
    them.
+2. **Two Bowl Groups on launch morning** — Friends & Family and UT Work —
+   created on the bowl screen, so the opening message can offer both.
+3. **Answers to the open questions** at the end, the confirmation rule's
+   wording first.
 
 ## Things to know before starting
 
@@ -91,27 +86,35 @@ ET or later), every kickoff on `slates.saturday`, and a designated tiebreaker.
 line. `slates.saturday` is `NOT NULL` with `unique(contest_id, saturday)`. A
 game with a TBD team cannot be published at all today.
 
-**4. Unverified accounts are deleted.** `User::prunable()` removes any account
-with a null `email_verified_at` after 14 days once the day-11 reminder has gone
-out. A phone-only account has no email to verify. Left alone, somebody who
-joins Dec 13 is deleted around Dec 27 with their picks.
+**4. Every verification mail assumes a password.** `verification.verify` sits
+inside the `auth` group (`routes/auth.php`), so a link opened in a browser with
+no session asks the reader to log in first, and its link is short-lived
+(`auth.verification.expire`). An account with no password cannot do that. Any
+confirmation link sent to a passwordless account — at sign-up, on resend, in
+the day-11 reminder — has to be the kind that signs the reader in.
 
-**5. The reminder stamps are per slate, once.** `picks_reminded_at` and
+**5. Unconfirmed accounts are deleted, and that now agrees with the rule.**
+`User::prunable()` removes a never-confirmed account after 14 days, once the
+day-11 warning has gone out. Leave it alone: a person who ignores the sign-up
+mail, the deadline nudge and the warning has an entry that does not count
+anyway. Do make sure the day-11 mail works for a passwordless account (item 4).
+
+**6. The reminder stamps are per slate, once.** `picks_reminded_at` and
 `last_call_sent_at` give a slate one reminder wave ever. A 47-game slate over
 six weeks needs its own daily cadence, not this machinery.
 
-**6. Do not add a `UxSignal` case.** The enum is bounded on purpose
+**7. Do not add a `UxSignal` case.** The enum is bounded on purpose
 (`docs/plans/app-invites.md`, `.ai/rules/enums.md`). Fire `Registered` from the
 new door so `CountRegistration` counts it; read everything else from tables.
 
-**7. Voice still applies.** Pick'em is a LOUD surface: every new string gets
+**8. Voice still applies.** Pick'em is a LOUD surface: every new string gets
 all three `ContentRating` registers through `Voice`. Keep the string count
 small rather than skipping registers.
 
-**8. Tooling.** This plan was written without Boost (it failed to connect) and
+**9. Tooling.** This plan was written without Boost (it failed to connect) and
 without a vendor directory. The local session has both: `search-docs` before
-the Livewire, Pennant and notification work, `database-schema` before each
-migration, and `record-rule` for the durable decisions listed at the end.
+the Livewire and notification work, `database-schema` before each migration,
+and `record-rule` for the durable decisions listed at the end.
 
 ## Tiers and scoring
 
@@ -145,11 +148,39 @@ decides the Undercard bonus, so the "+2 upset" chip can never flip after
 somebody has picked. A game with no line shows no line and pays no bonus — it
 is skipped, never guessed.
 
+## The confirmation rule
+
+A person picks the moment they join. Their email has to be confirmed for those
+picks to count.
+
+- **The deadline** is the first playoff kickoff on the slate, or 72 hours
+  after joining, whichever is later. The first is read from the slate's own
+  games, never typed in; if that kickoff is unknown, only the 72 hours apply.
+  Today that is Fri Dec 18, 8:00pm ET.
+- **Inside the window, unconfirmed:** picks are accepted and graded, and the
+  entry is on every board, marked unconfirmed.
+- **Past the deadline, still unconfirmed:** the entry is off every board, new
+  picks are refused, and no reminder is sent. The screen says one thing:
+  confirm to get back on.
+- **Confirmed, at any time:** the entry counts, whole. Somebody who confirms
+  late has already paid for it in the games that kicked off while they were
+  locked out. Nothing is voided and nothing is written on their behalf. *This
+  last point is a recommendation, not yet the founder's word — see the open
+  questions.*
+- **At settlement** only a confirmed entry can place.
+- One question, asked in one place. A single predicate answers "does this
+  entry count right now" for the pick action, every board and the reminder
+  audience, so the three can never disagree.
+
+An existing member's email is already confirmed, so none of this touches them.
+
 ## Build order
 
 Each slice is its own branch and pull request off `main`, lands green, and is
-invisible until `BOWL_OPEN` is set. Read `CLAUDE.md` and match
-`.ai/rules/index.md` against the paths before each one.
+invisible until `BOWL_OPEN` is set — a plain config flag, read directly, so a
+guest and a member always get the same answer (`.ai/rules/partials.md` is what
+goes wrong when a guest's answer rides Pennant). Read `CLAUDE.md` and match
+`.ai/rules/index.md` against the paths before each slice.
 
 ### Slice 0 — four board cards, through `/work`
 
@@ -159,7 +190,7 @@ at production or the commands read an empty local table.
 | Card | Why it is in this plan |
 |---|---|
 | CFB-170 | The publish sweep creates a draft before asking whether the Saturday can seat the mode. It will recur on every bowl Saturday until slice 2 lands, and its fix is the half of slice 2 that already has a brief |
-| CFB-153 + CFB-154 | A Redis connect stall 500s any throttled route, and it threw again on Dec 7. The code-send and code-check endpoints are throttled routes. Same root cause; size them together |
+| CFB-153 + CFB-154 | A Redis connect stall 500s any throttled route, and it threw again on Dec 7. The door and the sign-in link are throttled routes. Same root cause; size them together |
 | CFB-162 | The grader moves `picks.updated_at`, so every entrant is counted active on every scoring drive. Unfixed, 47 graded games make this contest read as a success whatever happens |
 | CFB-169 | `FeedRun::begin()` runs outside the guard, so a sweep can die before doing any work. Every new command here uses that trait |
 
@@ -196,55 +227,42 @@ The other 22 open cards wait until after Jan 25.
 - Tests: a sweep run in the postseason creates no slate row and no room; the
   same run in the regular season is unchanged.
 
-### Slice 3 — passwordless sign-in, stage one
+### Slice 3 — sign in by emailed link
 
-**The service.** One class under `app/Services` wrapping Twilio Verify with
-Laravel's `Http` client — two calls, start a verification and check a code. No
-new Composer dependency. Confirm the endpoint and field names against Twilio's
-current Verify documentation before coding; do not work from memory. Config
-under `services.twilio`; unset config means the door reports that sign-in is
-unavailable. Every test uses `Http::fake()`.
+Small on purpose. Email stays the identity, nothing about existing accounts
+changes, and no vendor is added.
 
-**The schema.** `users.email` and `users.password` become nullable. A null
-password means the account has none — never a random hash standing in for one.
-Phone is already stored E.164 with `phone_verified_at`; `App\Support\PhoneNumber`
-normalizes and refuses to guess, and stays the only normalizer.
+**The schema.** `users.password` becomes nullable. Null means the account has
+no password — never a random hash standing in for one. Confirm the password
+login form answers a passwordless account with its ordinary "those credentials
+do not match", not an error.
 
-**The door.** One Livewire screen: mobile number, then the six-digit code
-(`autocomplete="one-time-code"` so phones fill it). After an approved code:
+**The link.** One signed route that signs a person in to **their own** account
+and then lands on one of a fixed list of destinations. Opening it confirms the
+email when it was not confirmed yet — the reader has just proved they own the
+inbox. On that first confirmation, end every other session of the account, so
+whoever typed the address in is not left signed in to it. Refuse the link for
+admins; they use the panel. Lifetimes: short for a link somebody just asked
+for, seven days for the two member messages in slice 7.
 
-| Who | What happens |
-|---|---|
-| Signed in already | The number is linked to THIS account. If another account holds it, refuse with a sentence; never merge silently |
-| Guest, number matches a verified phone | Signed in to that account |
-| Guest, unknown number | Asked for first and last name, then the account is created, `Registered` fires, and they are signed in with `remember` |
+**One mail, not two.** `Registered` triggers the framework's verification
+mail. A passwordless account must get the sign-in-and-confirm mail instead of
+it, not in addition. The same goes for "resend" and the day-11 warning.
 
-**One seam for "verified".** Add `User::isVerified()`: a verified phone OR a
-verified email. The bowl actions use it. The weekly actions keep
-`hasVerifiedEmail()` until January — they are dark, and their gates are pinned
-by rules and tests that should move in one deliberate pass.
+**The login screen** gains "Email me a sign-in link" beneath the existing
+form. Without it a passwordless person on a new device has no way in.
+`/register`, the Home sign-up wizard and the Filament login are untouched.
 
-**Everything that assumed an email.** Sweep every reader of `$user->email`:
-the verification mail on `Registered` (skip when there is no email), mail
-routing, the newsletter and digest, the unsubscribe link, the verification
-reminder command, the Filament user table. `prunable()` and the reminder must
-both treat a verified phone as verified.
+**Abuse.** A public form that sends mail to any address is a way to spam
+strangers. Named rate limits per address and per IP on both send endpoints,
+and they count against the existing daily mail budget.
 
-**Abuse.** A public endpoint that sends texts is a way to spend the owner's
-money. Named rate limits per number and per IP on both send and check; accept
-+1 numbers only; answer the same way whether or not the number has an account;
-regenerate the session on sign-in.
-
-**What stays for now.** The email and password form remains on the login
-screen underneath "Text me a code", for existing accounts. The Filament login
-is untouched. `/register` and the header "Sign up" go to the new door.
-
-Tests: all three rows of the table above; a wrong and an expired code; the
-rate limits; a phone-only account survives `model:prune`; a null-email account
-receives no mail and breaks no mail job; Twilio unset fails closed. The
-existing suites in `tests/Feature/Auth` and `tests/Feature/Onboarding` stay
-green and stay whole in this stage — the password paths still exist. Deleting
-their password tests is January's work and needs the user's approval then.
+Tests: the link signs in the right account and no other; it expires; a
+tampered or unknown destination is refused; it is refused for an admin; first
+use confirms the email and ends other sessions; a passwordless account gets
+exactly one mail on sign-up; the rate limits hold. The suites in
+`tests/Feature/Auth` and `tests/Feature/Onboarding` stay green and whole —
+nothing they cover is being removed.
 
 ### Slice 4 — the bowl contest engine
 
@@ -291,19 +309,29 @@ their password tests is January's work and needs the user's approval then.
   - `--dry` prints every game, its tier, its points, its line and any
     placeholder kickoff. Run it against real data and read it before `--force`.
 - **`MakeBowlPick`** — a new action with its own gates, leaving `MakePick`
-  alone: signed in, `isVerified()`, seated in the house group, slate published,
-  both teams known, not kicked off, team is in the game. No handle. No XP this
-  year. `Pick::visibleTo()` keeps picks private until kickoff.
+  alone: signed in, the entry counts under the confirmation rule, seated in
+  the house group, slate published, both teams known, not kicked off, team is
+  in the game. No handle. No XP this year. `Pick::visibleTo()` keeps picks
+  private until kickoff.
 - Tests: every tier's payoff; the upset bonus's four conditions, each broken
   back; a tie mid-game; a TBD game refuses a pick and accepts one once teams
   land; the builder's idempotence; a weekday bowl grades live off
-  `GameScoreChanged`.
+  `GameScoreChanged`; and the confirmation rule at each of its four states.
 
 ### Slice 5 — Bowl Groups and joining
 
 - A Bowl Group is a `groups` row of kind `bowl` with a name, a code and
   members, and **no contest of its own**. Its leaderboard is the house slate's
   entries filtered to its members. A person in two groups picks once.
+- **The door:** first name, last name, email, one button.
+  - An email nobody holds: the account is created with no password,
+    `Registered` fires, they are signed in with `remember`, seated, and
+    picking. The sign-in-and-confirm mail goes out behind them.
+  - An email somebody holds: nobody is signed in at the door. A sign-in link
+    goes to that inbox and the screen says to check it, with "use your
+    password instead" beside it. This is what makes a second account
+    impossible for an existing member.
+  - Signed in already: there is no door. They are seated.
 - `JoinBowl` seats a person in the house group, and in the Bowl Group when a
   code came with them. `CreateBowlGroup` takes one field, a name, and seats
   the creator. Neither goes through `CreateGroup` or `JoinGroup`, whose gates
@@ -313,9 +341,8 @@ their password tests is January's work and needs the user's approval then.
   page; it is never a 404. The existing `/join` machinery is not touched.
 - The share affordance reuses what exists: `navigator.share()`,
   `InviteTemplates`, `QrCode`.
-- Tests: joining by code seats both; a signed-in member opening a code never
-  sees the door; a group's board shows only its members; creating a group
-  needs only a name.
+- Tests: all three door cases; joining by code seats both; a group's board
+  shows only its members; creating a group needs only a name.
 
 ### Slice 6 — the one screen
 
@@ -332,58 +359,37 @@ their password tests is January's work and needs the user's approval then.
   of picks made out of games available.
 - **Standings:** Overall and each of my Bowl Groups. Rank, name (first name
   and last initial; handles are not required here), points, correct of
-  played.
+  played. Entries that count, and only those; an unconfirmed one inside its
+  window carries a mark.
 - **Groups:** my groups with their share links, and "Start a group".
-- **After the first picks,** one dismissible card asks for an email for
-  game-day reminders and runs the existing verification mail.
-- The text opt-in box on the door is unchecked by default and writes
-  `sms_opt_in` and `sms_opted_in_at`. Consent stays three separate claims
-  (`docs/operations.md`).
+- **Unconfirmed:** one band that cannot be dismissed, naming the deadline and
+  offering a resend. `verify-callout` already polls for the confirmation and
+  is the component to reuse.
 - Chrome rules hold: no `<flux:select>`, nothing scrolls horizontally,
   Bootstrap Icons as children, every loop child keyed.
 - Verify with `/__device?path=/bowl&w=390,768&h=800` in light and dark, and
   assert end states rather than animations.
 
-### Slice 7 — existing members: a season wrap now, a personal link at launch
-
-This is the answer to the duplicate-account risk. An existing member has an
-email account and usually no phone on file. If they meet the phone door signed
-out, they will make a second account. The fix is to have their number on their
-account **before the door opens**, so the door recognizes them, and to never
-send them to the door at all.
+### Slice 7 — two messages to existing members
 
 There is no broadcast tool in the app: every notification is purpose-built.
-`GroupsMerged` is the precedent to copy — one announcement, `database` always,
-`mail` for a verified email, push where a subscription exists.
+`GroupsMerged` is the precedent to copy — `database` always, `mail` for a
+confirmed email, push where a subscription exists. Both messages respect the
+pick'em mail consent and carry the one-click unsubscribe. Both mails use slice
+3's signed link, because a mailed link opens a browser where the member is
+usually signed out.
 
-**The signed link, built first because both sends need it.** A route that
-signs a person in to **their own** account from a signed URL valid seven days,
-then lands on one of a fixed list of destinations (the phone prompt, `/bowl`).
-Refuse it for admins; they use the panel. An emailed link opens a browser
-where the member is usually signed out, and without this the first thing the
-message does is ask for the password it is announcing the end of.
-
-**7a — the season wrap, ahead of launch.** `pickem:season-wrap {--dry}
-{--user=}`, sent to every existing verified account. One message, one ask:
+**7a — the thank-you, this week.** `pickem:season-wrap {--dry} {--user=}`, to
+every existing confirmed account.
 
 - Thank you for the season.
 - Bowl Pick'em opens Sunday: every bowl, one slate, pick the winner.
-- **The one button: add your mobile number.** One sentence of why — sign-in is
-  moving to a texted code — and no more. The full explanation belongs on the
-  login screen when it is real, not in a message a week early.
-- Push and the inbox carry it to the installed app, where the member is
-  already signed in. Mail carries the signed link.
-- It does not switch on text reminders. `sms_opt_in` is its own consent and
-  stays whatever the member set.
-
-Where the button lands depends on what can verify a phone that day. Before
-slice 3 is merged it is Account's existing phone section, which sends its code
-through Vonage — usable only if the test in "What the user has to provide"
-passed. After slice 3 it is the new link-your-phone prompt on Twilio Verify.
-Both write the same `phone` and `phone_verified_at`, so nothing collected
-early is thrown away. **If Vonage does not deliver in production, do not send
-7a until slice 3 is merged:** a button that dead-ends is worse than a message
-two days later.
+- One sentence on sign-in: no password needed anymore, the link in a message
+  signs you in. Their password still works.
+- One button, "See how the season finished", signing them in to their
+  group's final standings. It gives the message something to do, and it puts
+  the signed link in front of nineteen friendly people three days before the
+  opening depends on it.
 
 A draft of the Medium register, for the founder to edit; Mild and Spicy are
 written with it, through `Voice`:
@@ -391,44 +397,40 @@ written with it, through `Voice`:
 > **Thanks for the season. Bowls are next.**
 > Thanks for playing this year. Bowl Pick'em opens Sunday: every bowl, one
 > slate, pick the winner. No spreads to sweat.
-> One favor first — add your mobile number. Passwords are on their way out,
-> and soon you will sign in with a texted code instead.
-> **[Add my number]**
+> One change you will like: no more passwords. A link like the one below
+> signs you in.
+> **[See how the season finished]**
 
 Whether it also says that championship week never got a slate is the
 founder's call. The recommendation is one plain sentence owning it: these are
 people who noticed.
 
-**7b — the opening, at launch.** `pickem:bowl-invite {--dry}` sends the same
-audience "Bowl Pick'em is open" with the signed link to `/bowl`. A member who
-still has no phone on file gets one skippable prompt on arrival.
+**7b — the opening, on launch day.** `pickem:bowl-invite {--dry}
+{--groups=}`: "Bowl Pick'em is open", signing them in to `/bowl`. The merge
+deleted the old groups, so the app does not know who was Friends & Family and
+who was UT Work. Name the founder's two Bowl Groups with `--groups` and the
+message offers a button for each; people sort themselves.
 
-**Two sends, not a drip.** After the opening, the only thing these members
+**Two sends, then quiet.** After the opening, the only thing these members
 hear is slice 8's game-day reminder, and only on a day they have open picks.
 
-Also in this slice:
-
-- A signed-in user never sees the door, on any bowl route.
-- The door carries one quiet line for anyone who slips through: "Played this
-  season? Sign in with your email." It leads to the existing login.
-- If a duplicate happens anyway, repair it by hand before it holds picks. No
-  merge tool is being built for nineteen people.
-- Tests: the link signs in the right account and no other; it expires; it is
-  refused for an admin; an unknown destination is refused; `--dry` sends
-  nothing; a second run does not send twice; linking a phone already held by
-  another account is refused.
+Tests: `--dry` sends nothing; a second run does not send twice; an
+unsubscribed member gets no mail and still gets the inbox row; each button
+signs in the right account and lands where it says.
 
 ### Slice 8 — game-day reminders
 
 - `pickem:bowl-remind`, each morning ET on a day with a bowl kickoff. The
-  audience is house-group **members** with a pickable, unpicked game today —
-  memberships, never entries, or it reminds only people who already played.
+  audience is house-group **members** whose entry counts and who have a
+  pickable, unpicked game today — memberships, never entries, or it reminds
+  only people who already played.
 - One per person per day, enforced by a key, not by the slate's stamps.
-- Channels: text through the existing Vonage channel for a verified phone with
-  consent; mail for a verified email on the pick'em list; push where
-  subscribed; the inbox always. Twilio Verify sends sign-in codes only.
+- Channels: mail for a confirmed email on the pick'em list; push where
+  subscribed; the inbox always.
+- **The deadline nudge:** one mail to each unconfirmed entrant the day before
+  their window closes, carrying the sign-in-and-confirm link. Once, by key.
 - Tests: a member with every game picked hears nothing; a second run the same
-  day sends nothing; no consent means no text.
+  day sends nothing; an unconfirmed address gets the nudge and no reminder.
 
 ## After launch, by the date it is needed
 
@@ -436,54 +438,58 @@ Also in this slice:
 |---|---|
 | Dec 19 | Confirm the evening sync puts quarterfinal teams on the slate the night the first round ends |
 | Jan 15 | The tiebreaker: combined points in the title game, asked when that game becomes pickable. `EnterTiebreaker` gates on a handle; this needs its own action |
-| Jan 26 | Settlement: one run after the title game is final, then the announcement |
-| January | Stage two of passwordless: move every gate to `isVerified()`, convert the Home sign-up wizard and the Filament login, delete the password, reset and confirm screens |
+| Jan 26 | Settlement: one run after the title game is final, confirmed entries only, then the announcement |
 
 ## Not building
 
-Tallboys, the Lock and the Bear. XP or currency for bowl picks. Talk for Bowl
-Groups. Tours, the team picker and the handle claim on any bowl path. A lobby.
-Account merging. A new `UxSignal`.
+Phone sign-in, Twilio and text reminders. Removing passwords. Tallboys, the
+Lock and the Bear. XP or currency for bowl picks. Talk for Bowl Groups. Tours,
+the team picker and the handle claim on any bowl path. A lobby. Account
+merging. A new `UxSignal`.
 
 ## Schedule
 
 | Day | Work |
 |---|---|
-| Tue Dec 8 | Confirm matchups landed. Test a Vonage code on Account. Slice 0. Slice 1 |
-| Wed Dec 9 | The signed link and slice 7a. Slice 3. Slice 2 |
-| Thu Dec 10 | Send the season wrap (as soon as a phone can be verified in production). Slice 4. Dry-run the builder on real data |
+| Tue Dec 8 | Confirm matchups landed. Slice 0. Slice 1 |
+| Wed Dec 9 | Slice 3. Slice 7a. Slice 2 |
+| Thu Dec 10 | Send the thank-you. Slice 4. Dry-run the builder on real data |
 | Fri Dec 11 | Slices 5 and 6 |
 | Sat Dec 12 | Slices 7b and 8. Device pass. Rehearse in production with `BOWL_OPEN` off, as an admin |
-| Sun Dec 13 | Open it. Send the opening. The founder texts the group links |
+| Sun Dec 13 | The founder creates the two Bowl Groups. Open it. Send the opening. Share the group links wherever those groups already talk |
 | Tue Dec 15 | First kickoff, 5:30pm ET |
 
-This is a full week and the sign-in change is the largest risk in it. **If
-slice 3 is not merged by the end of Thursday, stop and say so** rather than
-compressing the contest slices behind it. If something has to go, cut in this
-order: the upset bonus, the email ask, text reminders. Self-serve groups go
-last; they are the only way this reaches anyone the founder does not text.
+It is a full week, and the engine (slice 4) is now the largest piece. **If
+slice 4 is not merged by the end of Friday, stop and say so** rather than
+shipping a screen on an engine nobody has dry-run. If something has to go, cut
+in this order: the upset bonus, the deadline nudge, the daily reminder.
+Self-serve groups go last; they are the only way this reaches anyone the
+founder cannot reach himself.
 
 ## How we will know
 
 No new instruments. A `pickem:bowl-status` command reading tables, zero
-requests: house-group seats per day, accounts created through the phone door,
-players with one pick and with ten, picks per game day, Bowl Groups and their
-sizes. CFB-162 has to be fixed first or the existing activity numbers will
-overstate all of it.
+requests: house-group seats per day, accounts created through the door and how
+many confirmed, players with one pick and with ten, picks per game day, Bowl
+Groups and their sizes. CFB-162 has to be fixed first or the existing activity
+numbers will overstate all of it.
 
 ## Open questions for the user
 
-1. **The Home sign-up wizard.** It collects a password as its last step and is
-   pinned by `GuidedSetupTest` and the wire-key rules. Recommendation: leave it
-   until January and point the header "Sign up" at the new door now.
-2. **Is the Vonage number carrier-approved in production?**
+1. **A late confirmation.** The plan restores the entry whole. The stricter
+   reading of the decision — picks made before confirming are void if the
+   deadline was missed — is possible and is not recommended: it punishes a
+   real person twice and produces the support mail.
+2. **The deadline itself.** The plan uses the first playoff kickoff (Fri
+   Dec 18, 8:00pm ET) or 72 hours after joining, whichever is later. Name a
+   different date or window if you want one.
 3. **Success, in numbers, written down before launch.** A suggestion to argue
    with: 40 players with a pick by Dec 20, 25 of them new accounts, and 60% of
    those still picking on Jan 1.
 4. **The advisor routine during bowl season:** pause it, or accept weekly
    preflight noise.
-5. **The season wrap's copy:** the draft in slice 7a, and whether it owns
-   that championship week had no slate.
+5. **The thank-you's copy:** the draft in slice 7a, and whether it owns that
+   championship week had no slate.
 
 ## Rules to record when the work lands
 
@@ -493,13 +499,14 @@ With Boost's `record-rule`, not by hand:
 - A bowl slate has a null `saturday`; every weekly reader must leave it alone.
 - The bowl line is frozen once and is information plus the upset bonus, never
   a grading line.
-- `isVerified()` is a verified phone or a verified email; a phone-only account
-  is never pruned.
-- Twilio Verify is sign-in only; reminder texts are Vonage.
+- A null password means the account has none, and any confirmation link sent
+  to such an account must sign the reader in.
+- Whether a bowl entry counts is one predicate, asked by the pick action, the
+  boards and the reminder audience alike.
 
 `docs/game-modes.md`, `docs/roadmap.md` and `docs/product.md` each state
 something this plan overrides (against-the-spread only, the postseason left in
-2016, verification and the handle before a pick). Update them with the user's
+2016, confirmation and the handle before a pick). Update them with the user's
 go-ahead once the slices are merged.
 
 ## Next season
