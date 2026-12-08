@@ -197,7 +197,10 @@ daily-login rewards, no timers, no FOMO.
   admin-configurable on the Pick'em Settings panel page) to publish; past
   it, `pickem:publish-slates` publishes the STANDARD slate — best quality
   games, auto-designated combined-points tiebreaker — so a group is never
-  hung out to dry by a commissioner who lost track of Tuesday. Results go
+  hung out to dry by a commissioner who lost track of Tuesday. A Saturday
+  that cannot seat the group's mode gets nothing — no draft, and a
+  commissioner's partial draft left as it was — and a played card is never
+  swept (CFB-170). Results go
   final in TWO PHASES: preliminary when the last game finals, OFFICIAL at
   Sunday noon ET (also configurable) — the stat-settling window that lets
   ESPN's occasional day-after corrections land before a stat-based

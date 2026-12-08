@@ -10,6 +10,8 @@ use App\Models\Slate;
 use App\Models\Week;
 use App\Services\CfbCalendar;
 use App\Support\Cadence;
+use App\Support\SlateFeasibility;
+use Carbon\CarbonInterface;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
@@ -82,6 +84,20 @@ class PublishSlatesCommand extends Command
                 return 0;
             }
 
+            /*
+             * A PLAYED CARD has nothing left to publish. Sunday and Monday
+             * still point activeSaturday() at it, and without this the sweep
+             * kept building against it hourly until Tuesday's turnover —
+             * every pass a suggestion over a card with no upcoming game
+             * (CFB-170). Cadence::played() is the same answer the
+             * preflight's stocking rows read, so the two cannot disagree.
+             */
+            if (Cadence::played($week, $saturday)) {
+                $this->info("Sat {$saturday->format('M j')} is played; nothing left to publish for it.");
+
+                return 0;
+            }
+
             $due = Contest::query()
                 ->where('season_year', $year)
                 /*
@@ -97,6 +113,7 @@ class PublishSlatesCommand extends Command
                     ->whereColumn('slates.contest_id', 'contests.id')
                     ->where('slates.saturday', $saturday->toDateString())
                     ->whereNot('slates.status', Slate::DRAFT))
+                ->with('group:id,name')
                 ->get();
 
             $published = 0;
@@ -108,7 +125,7 @@ class PublishSlatesCommand extends Command
                     if ($auto->handle($contest, $week, $saturday) !== null) {
                         $published++;
                     } else {
-                        Log::warning("Standard slate for contest {$contest->id} failed validation; left as draft.");
+                        $this->reportUnpublished($contest, $week, $saturday);
                     }
                 } catch (\Throwable $e) {
                     Log::warning("Standard slate for contest {$contest->id} failed: {$e->getMessage()}");
@@ -117,12 +134,40 @@ class PublishSlatesCommand extends Command
 
             $this->info("Published {$published} standard slate(s) of {$due->count()} due.");
 
-            // The slates this pass actually wrote. A contest whose standard
-            // card failed validation is counted by nobody: it is still a
-            // draft, and the warning above is where it is reported.
+            // The slates this pass actually wrote. A contest that got no
+            // slate is counted by nobody — never a substituted number. Its
+            // standing is reported above, and pickem:preflight's `groups`
+            // row is where an operator sees it after this run has scrolled
+            // away.
             return $published;
         });
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Say WHY a due contest got no slate, with both numbers.
+     *
+     * The action refuses a Saturday that cannot seat the mode before writing
+     * anything, so "no slate" is now usually that — and it reads differently
+     * from a card that was buildable and still failed validation, which is a
+     * bug. Asked again here rather than threaded out of the action because
+     * it is only ever paid on the failure path.
+     */
+    private function reportUnpublished(Contest $contest, Week $week, CarbonInterface $saturday): void
+    {
+        $window = SlateFeasibility::for($contest, $week, $saturday);
+        $group = $contest->group?->name ?? "contest {$contest->id}";
+        $on = 'Sat '.$saturday->format('M j');
+
+        if ($window['ok']) {
+            $line = "{$group} (contest {$contest->id}): the standard card for {$on} failed validation; nothing published.";
+        } else {
+            $reason = $window['awaitingLines'] ? 'waiting on lines' : 'not enough games';
+            $line = "{$group} (contest {$contest->id}) has no slate for {$on} and cannot have one — {$window['viable']} of {$window['needed']} games viable, {$reason}.";
+        }
+
+        $this->warn($line);
+        Log::warning($line);
     }
 }

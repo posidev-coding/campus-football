@@ -9,6 +9,7 @@ use App\Models\SlateGame;
 use App\Models\Week;
 use App\Services\Contests\SuggestSlate;
 use App\Support\Cadence;
+use App\Support\SlateFeasibility;
 use Carbon\CarbonInterface;
 
 /**
@@ -26,9 +27,17 @@ use Carbon\CarbonInterface;
  * plus half a suggestion is nobody's slate, and the commissioner had until
  * the deadline to finish theirs. A published slate is never touched.
  *
- * Returns the published slate, or null when the week could not support a
- * valid slate (a thin week failing validation stays a loud draft rather
- * than publishing garbage).
+ * A SATURDAY THAT CANNOT SEAT THE MODE is refused before anything is
+ * written — the same contract the builder holds. A group never downsizes
+ * (its mode is a season-long promise), so a thin card has no standard
+ * slate to publish, and creating the draft first left the group holding a
+ * row nobody could ever enter while the hourly sweep wiped and refilled it
+ * for days (CFB-170). A commissioner's partial draft is likewise left
+ * exactly as it was: it is only replaced by a card that can publish.
+ *
+ * Returns the published slate, or null when nothing was published — a
+ * Saturday that cannot seat the mode, a slate already beyond the draft, or
+ * a card that still failed validation.
  */
 class AutoPublishStandardSlate
 {
@@ -51,6 +60,15 @@ class AutoPublishStandardSlate
         $saturday ??= Cadence::saturdayOf($week);
 
         if ($saturday === null) {
+            return null;
+        }
+
+        /*
+         * BEFORE firstOrCreate, never after. `ok` is a measured count against
+         * the engine's own slateSize(), so false is a verdict, not a missing
+         * value — and a no here touches nothing: no row, no games deleted.
+         */
+        if (! SlateFeasibility::for($contest, $week, $saturday)['ok']) {
             return null;
         }
 

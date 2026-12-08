@@ -603,6 +603,56 @@ it('calls a played Saturday closed rather than warning that it cannot be seated'
     'Monday' => '2026-09-07 16:00:00',
 ]);
 
+it('names a private group that has no slate and cannot have one', function () {
+    /*
+     * CFB-170: the Woodshed had no Dec 5 slate and could not have one, and
+     * the only trace was a log line. A group never downsizes, so the sweep
+     * is right to publish nothing — but the operator has to be able to see
+     * it without reading logs.
+     */
+    [, $thin, $stranded] = pickemContest(ContestMode::Woodshed);
+    [, , $fits] = pickemContest(ContestMode::Classic);
+    [$season, $week] = pickemSeasonWeek();
+
+    $woodshed = $stranded->mode->engine($stranded->settings)->slateSize();
+    $classic = $fits->mode->engine($fits->settings)->slateSize();
+
+    // Enough for the smaller mode, not the larger one.
+    expect($classic)->toBeLessThan($woodshed);
+
+    foreach (range(1, $classic) as $i) {
+        $game = pickemGame($season, $week);
+        pickemOdd($game);
+        $game->predictor()->create(['matchup_quality' => 90 - $i]);
+    }
+
+    $groups = preflight()['groups'];
+
+    expect($groups['status'])->toBe(PickemPreflight::WARN)
+        ->and($groups['detail'])->toBe("{$thin->name} cannot field Sat Sep 5 — {$classic} of {$woodshed} games.")
+        ->and($groups['remedy'])->toBeNull();
+
+    // Once the Woodshed is no longer waiting, nobody is named.
+    Slate::factory()->create([
+        'contest_id' => $stranded->id, 'week_id' => $week->id, 'status' => Slate::PUBLISHED,
+    ]);
+
+    $groups = preflight()['groups'];
+
+    expect($groups['status'])->toBe(PickemPreflight::OK)
+        ->and($groups['detail'])->toBe('1 group still building Sat Sep 5; every one can.');
+});
+
+it('closes the group row on a played Saturday', function () {
+    preflightPlayedCard();
+    pickemContest(ContestMode::Woodshed);
+
+    $this->travelTo('2026-09-06 16:00:00');
+
+    expect(preflight()['groups']['status'])->toBe(PickemPreflight::OK)
+        ->and(preflight()['groups']['detail'])->toBe('Sat Sep 5 is played; the shelf turns over Tue Sep 8.');
+});
+
 it('keeps a Saturday open while any of its games is still to kick', function () {
     /*
      * Played means EVERY kickoff has passed. Mid-afternoon on the Saturday

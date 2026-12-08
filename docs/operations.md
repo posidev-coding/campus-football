@@ -917,6 +917,13 @@ the league clock, and the three sweeps — `pickem:publish-slates`,
 over an unstocked lobby lands a new user in an empty room, which is the one
 first impression that cannot be taken back.
 
+The `Group slates` row is the one that looks past the lobby: every private
+group with no slate for the active Saturday that CANNOT have one, named, with
+its viable count against its mode's size. A group never downsizes, so on a
+thin card the deadline sweep correctly publishes nothing and leaves no draft
+behind (CFB-170); this row is where an operator sees that, because the
+sweep's own console line scrolls off with the run.
+
 It never writes, never stocks anything, and never flips the flag.
 
 ## The practice window
