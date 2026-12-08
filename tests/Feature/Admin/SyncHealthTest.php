@@ -19,7 +19,9 @@ use App\Models\TeamSeasonStat;
 use App\Models\User;
 use App\Models\Week;
 use App\Support\CoverageReport;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Console\QueuedCommand;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 
@@ -64,6 +66,76 @@ describe('the feed-run ledger', function () {
         expect($run->status)->toBe(FeedRun::FAILED)
             ->and($run->error)->toBe('the feed fell over')
             ->and($run->season_year)->toBe(2025);
+    });
+
+    /*
+     * CFB-169: the ledger insert used to sit outside the guard, so a sweep
+     * whose own feed_runs row could not be written died before its work ran
+     * and left no row saying it tried. Bookkeeping is never a gate.
+     */
+    describe('when the ledger row cannot be written', function () {
+        beforeEach(function () {
+            Log::spy();
+
+            // The insert is what measured 2015ms; a lock wait timeout is
+            // the realistic way it fails rather than merely crawls.
+            FeedRun::creating(fn () => throw new QueryException(
+                'mysql',
+                'insert into `feed_runs` (`command`, `season_year`, `status`, `started_at`, `updated_at`, `created_at`) values (?, ?, ?, ?, ?, ?)',
+                [],
+                new PDOException('SQLSTATE[HY000]: General error: 1205 Lock wait timeout exceeded'),
+            ));
+
+            $this->command = new class
+            {
+                use TracksFeedRun;
+
+                public bool $worked = false;
+
+                public function run(Closure $work): int
+                {
+                    return $this->trackRun('games:test', 2025, $work);
+                }
+            };
+        });
+
+        it('still runs the work and returns what it wrote', function () {
+            $records = $this->command->run(function (): int {
+                $this->command->worked = true;
+
+                return 7;
+            });
+
+            expect($this->command->worked)->toBeTrue()
+                ->and($records)->toBe(7)
+                // No row is fabricated for a pass the ledger never saw.
+                ->and(FeedRun::count())->toBe(0);
+        });
+
+        it('says so loudly, because the log is the only trace left', function () {
+            $this->command->run(fn (): int => 0);
+
+            Log::shouldHaveReceived('error')
+                ->withArgs(fn (string $message, array $context): bool => $context['command'] === 'games:test'
+                    && $context['season_year'] === 2025
+                    && $context['exception'] instanceof QueryException)
+                ->once();
+        });
+
+        it('still fails on the work\'s own terms, not the ledger\'s', function () {
+            expect(fn () => $this->command->run(function (): int {
+                throw new RuntimeException('the feed fell over');
+            }))->toThrow(RuntimeException::class, 'the feed fell over');
+
+            expect(FeedRun::count())->toBe(0);
+        });
+
+        it('lets a real scheduled sweep finish successfully', function () {
+            $this->artisan('cfb:summaries:live')->assertSuccessful();
+
+            expect(FeedRun::count())->toBe(0);
+            Log::shouldHaveReceived('error')->once();
+        });
     });
 
     it('prunes rows older than a fortnight', function () {
