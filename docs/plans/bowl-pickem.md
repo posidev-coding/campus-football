@@ -52,9 +52,12 @@ that now, but do not block it — see [Next season](#next-season).
 
 ## What the user has to provide
 
-1. **The board:** CFB-170, CFB-153, CFB-154, CFB-162 and CFB-169 sit in Inbox
-   with `ready_at` null. Move them to ready in the panel so `/work` can take
-   them.
+1. **Merges, and nothing in the panel.** Every session stops at an open pull
+   request; the user merges, and every merge to `main` releases and deploys.
+   CFB-169, CFB-170, CFB-153, CFB-154 and CFB-162 sit in Inbox and can stay
+   there — `/work CFB-n` starts a named card whatever its status. Do not click
+   "Mark ready" on them: a ready card is one a cloud routine may claim on its
+   own schedule.
 2. **Two Bowl Groups on launch morning** — Friends & Family and UT Work —
    created on the bowl screen, so the opening message can offer both.
 3. **Answers to the open questions** at the end.
@@ -68,7 +71,13 @@ production read TBD vs TBD. The cause is in `SyncGamesCommand`: `syncWeek()`,
 `Season::REGULAR`, so the hourly `current` tier and the nightly `recent` tier
 never fetch a bowl date. The only scheduled fetch of bowl dates before game day
 is the Tuesday 05:00 `season` tier (`routes/console.php`). Confirm that Tuesday
-Dec 8's run filled the matchups before writing a line of contest code.
+Dec 8's run filled the matchups before writing a line of contest code. Read
+again at 8:37pm ET on Dec 7: unchanged, which is what that schedule predicts.
+
+**If they are still TBD after that run, slice 1 moves ahead of every board card
+but CFB-169**, and its first job is to find out which it is: ESPN has not
+published the matchups, or the `season` tier is not reading them. There is no
+slate to build without teams.
 
 **2. Three quarterfinals showed a 12:00am kickoff on Jan 1.** That is a
 placeholder, not a time. Picks lock on `Game::hasKickedOff()`, which is a clock
@@ -189,17 +198,31 @@ guest and a member always get the same answer (`.ai/rules/partials.md` is what
 goes wrong when a guest's answer rides Pennant). Read `CLAUDE.md` and match
 `.ai/rules/index.md` against the paths before each slice.
 
-### Slice 0 — four board cards, through `/work`
+### Slice 0 — four fixes on five board cards, fitted around the slices
 
-One card per branch, as the `work` skill requires. `CFB_BOARD_URL` must point
-at production or the commands read an empty local table.
+**This slice is not a gate.** Only CFB-169 has to land before the bowl work
+starts. Each of the others has its own deadline, and they are worked in the
+gaps — while a slice's pull request waits to be merged, not instead of the
+slice.
 
-| Card | Why it is in this plan |
-|---|---|
-| CFB-170 | The publish sweep creates a draft before asking whether the Saturday can seat the mode. It will recur on every bowl Saturday until slice 2 lands, and its fix is the half of slice 2 that already has a brief |
-| CFB-153 + CFB-154 | A Redis connect stall 500s any throttled route, and it threw again on Dec 7. The door and the sign-in link are throttled routes. Same root cause; size them together |
-| CFB-162 | The grader moves `picks.updated_at`, so every entrant is counted active on every scoring drive. Unfixed, 47 graded games make this contest read as a success whatever happens |
-| CFB-169 | `FeedRun::begin()` runs outside the guard, so a sweep can die before doing any work. Every new command here uses that trait |
+| Order | Card | Merged before | Why it is in this plan |
+|---|---|---|---|
+| 1 | CFB-169 | Slice 1 starts | `FeedRun::begin()` runs outside the guard, so a sweep can die before doing any work. Every new command here uses that trait |
+| 2 | CFB-170 | Slice 2 starts | The publish sweep creates a draft before asking whether the Saturday can seat the mode. It will recur on every bowl Saturday until slice 2 lands, and its fix is the half of slice 2 that already has a brief |
+| 3 | CFB-153, then CFB-154 | The opening, Sun Dec 13 | A Redis connect stall 500s any throttled route, and it threw again on Dec 7. The door and the sign-in link are throttled routes. Same root cause: merge 153 first, and 154 should then be mostly verification |
+| 4 | CFB-162 | The first graded game, Tue Dec 15 | The grader moves `picks.updated_at`, so every entrant is counted active on every scoring drive. Unfixed, 47 graded games make this contest read as a success whatever happens |
+
+- **A card never displaces a slice.** If one grows past its brief, it slips
+  down this table and the slices keep moving. CFB-162 can wait longest.
+- Aim to have all five merged by Saturday's rehearsal, so the opening runs on
+  code that has been rehearsed and nothing but the flag changes on Sunday.
+- One card per session and per branch, as the `work` skill requires:
+  `/work CFB-169` in a fresh session on an up-to-date `main` with nothing
+  uncommitted.
+- `CFB_BOARD_URL` must point at production or the commands read an empty local
+  table. `cfb:issues --ready` will list nothing and that is not a fault: the
+  ready queue is cards that are Planned *and* marked ready, and these five are
+  neither. A named card does not need the queue.
 
 The other 22 open cards wait until after Jan 25.
 
@@ -458,13 +481,19 @@ merging. A new `UxSignal`.
 
 | Day | Work |
 |---|---|
-| Tue Dec 8 | Confirm matchups landed. Slice 0. Slice 1 |
-| Wed Dec 9 | Slice 3. Slice 7a. Slice 2 |
+| Tue Dec 8 | Confirm matchups landed. CFB-169, then Slice 1. CFB-170 |
+| Wed Dec 9 | Slice 3. Slice 7a. Slice 2, once CFB-170 is merged |
 | Thu Dec 10 | Send the thank-you. Slice 4. Dry-run the builder on real data |
 | Fri Dec 11 | Slices 5 and 6 |
 | Sat Dec 12 | Slices 7b and 8. Device pass. Rehearse in production with `BOWL_OPEN` off, as an admin |
 | Sun Dec 13 | The founder creates the two Bowl Groups. Open it. Send the opening. Share the group links wherever those groups already talk |
 | Tue Dec 15 | First kickoff, 5:30pm ET |
+
+CFB-153, CFB-154 and CFB-162 have no day of their own. They go in the gaps
+while a slice waits on a merge, by the deadlines in
+[Slice 0](#slice-0--four-fixes-on-five-board-cards-fitted-around-the-slices).
+If the matchups are still TBD on Tuesday morning, slice 1 goes straight after
+CFB-169 and CFB-170 moves to Wednesday.
 
 It is a full week, and the engine (slice 4) is now the largest piece. **If
 slice 4 is not merged by the end of Friday, stop and say so** rather than
@@ -478,8 +507,8 @@ founder cannot reach himself.
 No new instruments. A `pickem:bowl-status` command reading tables, zero
 requests: house-group seats per day, accounts created through the door and how
 many confirmed, players with one pick and with ten, picks per game day, Bowl
-Groups and their sizes. CFB-162 has to be fixed first or the existing activity
-numbers will overstate all of it.
+Groups and their sizes. CFB-162 has to be merged before the first graded game
+on Dec 15 or the existing activity numbers will overstate all of it.
 
 ## Open questions for the user
 
