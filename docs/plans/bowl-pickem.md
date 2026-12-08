@@ -153,6 +153,12 @@ is skipped, never guessed.
 A person picks the moment they join. Their email has to be confirmed for those
 picks to count.
 
+**This deadline is about the email address and nothing else.** Joining stays
+open through the title game, and every game locks at its own kickoff, exactly
+as in the regular season. Somebody who joins on Dec 28 has missed the early
+games, picks everything still to be played, and has their own 72 hours to
+confirm. Nothing in this rule closes the contest or locks a game early.
+
 - **The deadline** is the first playoff kickoff on the slate, or 72 hours
   after joining, whichever is later. The first is read from the slate's own
   games, never typed in; if that kickoff is unknown, only the 72 hours apply.
@@ -481,8 +487,10 @@ numbers will overstate all of it.
    deadline was missed — is possible and is not recommended: it punishes a
    real person twice and produces the support mail.
 2. **The deadline itself.** The plan uses the first playoff kickoff (Fri
-   Dec 18, 8:00pm ET) or 72 hours after joining, whichever is later. Name a
-   different date or window if you want one.
+   Dec 18, 8:00pm ET) or 72 hours after joining, whichever is later. The
+   fixed date only ever extends an early joiner's window, and it read as a
+   contest lock when the founder first saw it. Recommendation: drop it and
+   say one thing — confirm within 72 hours of joining.
 3. **Success, in numbers, written down before launch.** A suggestion to argue
    with: 40 players with a pick by Dec 20, 25 of them new accounts, and 60% of
    those still picking on Jan 1.
