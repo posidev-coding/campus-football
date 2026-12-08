@@ -236,9 +236,10 @@ Schedule::command('cfb:games --tier=season --year=current')
  * also what makes a bowl line daily instead of weekly: the odds ride the
  * same payload.
  *
- * Cost: one request per ET day that still holds an unfinished postseason
- * game — ~17 on selection week, falling as the days are played, to 1 for
- * the title game. Twice a day: 04:10 rides the `recent` tier's 04:00 wake,
+ * Cost: one request per ET day from yesterday on that still holds an
+ * unfinished postseason game — 18 measured on 2026-12-07 (47 games),
+ * falling as the days are played, to 1 for the title game; ~36 a day at
+ * the start, well under the weekly season pass's ~213. Twice a day: 04:10 rides the `recent` tier's 04:00 wake,
  * and 23:45 sits inside the live window, so a playoff round decided that
  * evening shows its next matchup the same night without a wake of its own.
  *

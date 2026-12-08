@@ -896,6 +896,11 @@ describe('the postseason tier', function () {
         storedBowl(3, '2026-12-20 00:30:00');
         // A played day cannot change; it is not asked for again.
         storedBowl(4, '2026-12-13 17:00:00', completed: true);
+        // Nor is an older day whose game the feed never finished — the FCS
+        // Celebration Bowl, which never reaches `completed` under groups=80.
+        // 9pm ET on the 12th is 02:00 UTC on the 13th — inside the five
+        // hours an unconverted ET floor would wrongly let through.
+        storedBowl(5, '2026-12-13 02:00:00');
         // An unfinished REGULAR-season game is not this tier's business.
         Game::factory()->create([
             'season_id' => $this->weekFifteen->season_id,
@@ -912,6 +917,18 @@ describe('the postseason tier', function () {
             ->assertSuccessful();
 
         expect(postseasonDatesSent())->toBe(['20261215', '20261219']);
+    });
+
+    it('still asks for yesterday, where the late finals are', function () {
+        // 9:30pm ET on the 13th: after midnight UTC, so an ET floor bound
+        // into the query unconverted would drop it.
+        storedBowl(1, '2026-12-14 02:30:00');
+
+        fakeScoreboard([]);
+
+        $this->artisan('cfb:games', ['--tier' => 'postseason', '--year' => 'current'])->assertSuccessful();
+
+        expect(postseasonDatesSent())->toBe(['20261213']);
     });
 
     it('turns a TBD slot into the real matchup', function () {

@@ -158,6 +158,12 @@ class SyncGames
      * to one by the title game. The date is the game's own kickoff in ET,
      * the bucket ESPN files the event under.
      *
+     * Nothing before yesterday (ET), unfinished or not: yesterday is there
+     * for the late finals, and anything older is a game this FBS-filtered
+     * feed will not finish. The Celebration Bowl is FCS against FCS, never
+     * reaches `completed` here, and would otherwise cost a request every
+     * pass until the title game (measured 2026-12-07).
+     *
      * A postseason holding no games at all has nothing to read dates from,
      * so it is fetched whole through its weeks — the one way to find games
      * nobody has stored yet.
@@ -173,6 +179,8 @@ class SyncGames
         $kickoffs = Game::query()
             ->where('season_id', $season->id)
             ->where('completed', false)
+            // Converted: the column is UTC, and a bound ET instant is not.
+            ->where('kickoff_at', '>=', CarbonImmutable::now(config('cfb.timezone'))->subDay()->startOfDay()->utc())
             ->pluck('kickoff_at');
 
         if ($kickoffs->isEmpty() && ! Game::query()->where('season_id', $season->id)->exists()) {
