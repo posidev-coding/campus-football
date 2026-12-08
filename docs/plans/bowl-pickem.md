@@ -37,7 +37,7 @@ Jan 2, and 11 playoff games, Dec 18 to Jan 25 — 47 games.** First kickoff is
 | Pick format | **Straight-up: pick the winner.** The spread is still SHOWN so people can see who is favored. This overrides "never straight-up" for this one mode only |
 | Scoring | Three tiers, as in [Tiers and scoring](#tiers-and-scoring) |
 | Sign-in | **Email, and no password needed.** A new person gives first name, last name and email and picks straight away; a sign-in link is emailed. Existing passwords keep working |
-| Confirmation | **An email must be confirmed by a deadline for the picks to count** — see [The confirmation rule](#the-confirmation-rule) |
+| Confirmation | **An email must be confirmed within seven days of joining for the picks to count.** It never locks a game or closes the contest — see [The confirmation rule](#the-confirmation-rule) |
 | Phone and text | **Dropped for this season.** No Twilio, no phone sign-in, no text reminders. Vonage failed validation, and a phone-only account could not be reminded at all |
 | Existing members | Recognized by their email, so they cannot end up with a second account |
 | Member mail | **Two messages:** a thank-you this week, the opening on Sunday — slice 7 |
@@ -156,13 +156,16 @@ picks to count.
 **This deadline is about the email address and nothing else.** Joining stays
 open through the title game, and every game locks at its own kickoff, exactly
 as in the regular season. Somebody who joins on Dec 28 has missed the early
-games, picks everything still to be played, and has their own 72 hours to
+games, picks everything still to be played, and has their own seven days to
 confirm. Nothing in this rule closes the contest or locks a game early.
 
-- **The deadline** is the first playoff kickoff on the slate, or 72 hours
-  after joining, whichever is later. The first is read from the slate's own
-  games, never typed in; if that kickoff is unknown, only the 72 hours apply.
-  Today that is Fri Dec 18, 8:00pm ET.
+- **The deadline is seven days after joining.** One rule, the same for
+  everybody, with no calendar date in it — a fixed date reads as the contest
+  closing, and it would lock out anyone who joined after it. Seven because it
+  is easy to say, it spans a weekend for somebody who rarely opens that
+  inbox, and it sits ahead of the account's own clock: the nudge on day 6,
+  off the boards on day 7, the existing warning on day 11, the existing
+  deletion on day 14. The window is one constant; do not scatter the number.
 - **Inside the window, unconfirmed:** picks are accepted and graded, and the
   entry is on every board, marked unconfirmed.
 - **Past the deadline, still unconfirmed:** the entry is off every board, new
@@ -486,17 +489,12 @@ numbers will overstate all of it.
    reading of the decision — picks made before confirming are void if the
    deadline was missed — is possible and is not recommended: it punishes a
    real person twice and produces the support mail.
-2. **The deadline itself.** The plan uses the first playoff kickoff (Fri
-   Dec 18, 8:00pm ET) or 72 hours after joining, whichever is later. The
-   fixed date only ever extends an early joiner's window, and it read as a
-   contest lock when the founder first saw it. Recommendation: drop it and
-   say one thing — confirm within 72 hours of joining.
-3. **Success, in numbers, written down before launch.** A suggestion to argue
+2. **Success, in numbers, written down before launch.** A suggestion to argue
    with: 40 players with a pick by Dec 20, 25 of them new accounts, and 60% of
    those still picking on Jan 1.
-4. **The advisor routine during bowl season:** pause it, or accept weekly
+3. **The advisor routine during bowl season:** pause it, or accept weekly
    preflight noise.
-5. **The thank-you's copy:** the draft in slice 7a, and whether it owns that
+4. **The thank-you's copy:** the draft in slice 7a, and whether it owns that
    championship week had no slate.
 
 ## Rules to record when the work lands
