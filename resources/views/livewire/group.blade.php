@@ -486,6 +486,21 @@ new class extends Component
     }
 
     /**
+     * Whether the weekly pick'em is dark here for the postseason: a private
+     * group with a contest, while SlateFeasibility's postseason gate holds —
+     * the same CfbCalendar::postseasonInView() the sweeps read. It replaces
+     * the whole "not yet" block for every member, so it is asked apart from
+     * slateWindow, which only a commissioner pays for.
+     */
+    #[Computed]
+    public function weeklyDark(): bool
+    {
+        return $this->contest !== null
+            && ! $this->group->isLobby()
+            && SlateFeasibility::postseason();
+    }
+
+    /**
      * Where the week's surface stands, for the badge and the standings
      * table: null while nothing is published, then upcoming → live →
      * prelim → final. Matches the partial's own derivation.
@@ -1865,7 +1880,15 @@ new class extends Component
         @else
             {{-- Dashed border = "not yet", the house grammar for a promise. --}}
             <div class="flex flex-col gap-2 rounded-xl border border-dashed border-zinc-300 px-4 py-4 dark:border-zinc-700">
-                @if ($this->isCommissioner && $this->contest !== null)
+                @if ($this->weeklyDark)
+                    {{-- THE POSTSEASON: the weekly pick'em is dark, so this
+                         is neither a wait nor a thin Saturday — there is no
+                         build door and no "next slate" date, for the
+                         commissioner or anybody else. The season above and
+                         on Standings is untouched. --}}
+                    <p class="text-sm font-medium" data-postseason-dark>No weekly slate in the postseason.</p>
+                    <p class="text-sm text-zinc-500 dark:text-zinc-400">{{ Voice::line('group.slate.postseason') }}</p>
+                @elseif ($this->isCommissioner && $this->contest !== null)
                     @php $window = $this->slateWindow; @endphp
 
                     {{-- A SATURDAY THAT CANNOT SEAT THE MODE. The lobby

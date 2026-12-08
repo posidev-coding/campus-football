@@ -481,10 +481,14 @@ class PickemPulse
             fn () => app(SuggestSlate::class)->viableCount($first['contest'], $state['week'], $state['saturday']),
         );
 
+        // The weekly pick'em is dark while the postseason is in view: asked
+        // once, beside the count, and it closes every row's door.
+        $postseason = SlateFeasibility::postseason();
+
         foreach ($state['awaiting'] as $row) {
             // NULL/unknown feasibility means leave the door alone — never
             // read "cannot tell" as "no".
-            $window = SlateFeasibility::fromCount($viable, $row['contest'], $state['saturday']);
+            $window = SlateFeasibility::fromCount($viable, $row['contest'], $state['saturday'], postseason: $postseason);
 
             if (($window['ok'] ?? false) === true) {
                 return self::entry(

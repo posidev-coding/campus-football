@@ -113,6 +113,12 @@
                      this states the room's condition and points at the
                      Lobby, where the rooms with games in them are. --}}
                 <span class="min-w-0 truncate text-zinc-500 dark:text-zinc-400">{{ App\Support\Voice::line('group.room.no_card') }}</span>
+            @elseif ($card['postseason'] ?? false)
+                {{-- THE POSTSEASON: the weekly pick'em is dark, so there is
+                     no slate to build and none to wait for. Every member
+                     reads the same fact — a commissioner is not on the
+                     clock and must not be shown a door or a deadline. --}}
+                <span class="min-w-0 truncate text-zinc-500 dark:text-zinc-400" data-postseason-dark>No weekly slate in the postseason</span>
             @elseif ($card['commissioner'] && $card['contest'] && ! $card['buildable'])
                 {{-- A Saturday too thin to seat this mode. The blue call
                      to action would send the commissioner to a wizard
