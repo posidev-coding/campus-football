@@ -70,21 +70,32 @@ production read TBD vs TBD. The cause is in `SyncGamesCommand`: `syncWeek()`,
 `recentTier()`, `refreshStaleOdds()` and `currentWeekNumber()` all resolve
 `Season::REGULAR`, so the hourly `current` tier and the nightly `recent` tier
 never fetch a bowl date. The only scheduled fetch of bowl dates before game day
-is the Tuesday 05:00 `season` tier (`routes/console.php`). Confirm that Tuesday
-Dec 8's run filled the matchups before writing a line of contest code. Read
-again at 8:37pm ET on Dec 7: unchanged, which is what that schedule predicts.
+is the Tuesday 05:00 `season` tier (`routes/console.php`).
 
-**If they are still TBD after that run, slice 1 moves ahead of every board card
-but CFB-169**, and its first job is to find out which it is: ESPN has not
-published the matchups, or the `season` tier is not reading them. There is no
-slate to build without teams.
+Slice 1 (#256) fixed the cause, and its local run on Dec 7 answered the open
+half: ESPN has the matchups. 47 postseason games stored for 18 requests, 39
+with both teams. The 8 without are expected:
+
+- four quarterfinals waiting on first-round winners (the seeded team is set),
+  two semifinals and the title game;
+- the Celebration Bowl, whose teams are FCS and never arrive in the FBS feed.
+  It can never be picked, so **the slate tops out at 46 games, 39 of them
+  pickable on opening day.**
+
+**Production was still TBD at 9:57pm ET on Dec 7**, fifteen minutes after that
+merge and before its first scheduled run (23:45 and 04:10 ET daily). Confirm
+production shows teams on Tuesday morning before slice 4. If it does not after
+the 04:10 run and the 05:00 `season` pass, stop: the schedule or its gate is
+not running in production, and that is the first thing to fix.
 
 **2. Three quarterfinals showed a 12:00am kickoff on Jan 1.** That is a
 placeholder, not a time. Picks lock on `Game::hasKickedOff()`, which is a clock
 check, so a placeholder locks a game half a day early and invites the grader to
 read scores that do not exist. Find out whether the sync stores ESPN's
 time-valid flag. If it does not, the slate builder must name every game whose
-kickoff is exactly midnight ET in its dry run so a person sees it.
+kickoff is exactly midnight ET in its dry run so a person sees it. After
+slice 1's local sync none of the three carries a midnight kickoff. Keep the
+dry-run check all the same: a placeholder can return when a round is decided.
 
 **3. The engine is against-the-spread and one-Saturday all the way down.**
 `ModeEngine::validateForPublish()` is `final` and requires an exact slate size,
@@ -123,6 +134,15 @@ small rather than skipping registers.
 without a vendor directory. The local session has both: `search-docs` before
 the Livewire and notification work, `database-schema` before each migration,
 and `record-rule` for the durable decisions listed at the end.
+
+**10. `CfbCalendar::phase()` reads Regular until 3:00am ET on Sun Dec 13.**
+ESPN's regular season runs through Army–Navy week, a week after selections. A
+gate on the phase alone therefore stays off all of this week — including
+Saturday's rehearsal — and flips in the small hours of opening day. Slice 1
+hit this and added `CfbCalendar::postseasonInView()`: true in the postseason
+and in the regular season's final week, read off the week rows. **Wherever
+this plan gates on the postseason, that is the method.** It is still never a
+date.
 
 ## Tiers and scoring
 
@@ -207,8 +227,8 @@ slice.
 
 | Order | Card | Merged before | Why it is in this plan |
 |---|---|---|---|
-| 1 | CFB-169 | Slice 1 starts | `FeedRun::begin()` runs outside the guard, so a sweep can die before doing any work. Every new command here uses that trait |
-| 2 | CFB-170 | Slice 2 starts | The publish sweep creates a draft before asking whether the Saturday can seat the mode. It will recur on every bowl Saturday until slice 2 lands, and its fix is the half of slice 2 that already has a brief |
+| 1 | CFB-169 | **Merged Dec 7, #254** | `FeedRun::begin()` runs outside the guard, so a sweep can die before doing any work. Every new command here uses that trait |
+| 2 | CFB-170 | **Merged Dec 7, #257** | The publish sweep creates a draft before asking whether the Saturday can seat the mode. It will recur on every bowl Saturday until slice 2 lands, and its fix is the half of slice 2 that already has a brief |
 | 3 | CFB-153, then CFB-154 | The opening, Sun Dec 13 | A Redis connect stall 500s any throttled route, and it threw again on Dec 7. The door and the sign-in link are throttled routes. Same root cause: merge 153 first, and 154 should then be mostly verification |
 | 4 | CFB-162 | The first graded game, Tue Dec 15 | The grader moves `picks.updated_at`, so every entrant is counted active on every scoring drive. Unfixed, 47 graded games make this contest read as a success whatever happens |
 
@@ -228,32 +248,36 @@ The other 22 open cards wait until after Jan 25.
 
 ### Slice 1 — a daily postseason sync
 
-- A `postseason` tier on `cfb:games` that syncs the postseason week through
-  `SyncGames::week()`. Resolve the week from the `Season::POSTSEASON` row for
-  the year `CfbCalendar` reports — never a hardcoded id or year.
-- Schedule it daily in the early morning ET while `CfbCalendar::phase()` is
-  postseason, and once more late evening so a decided playoff round's next
-  matchup appears the same night.
-- **State the request cost in the command output and the schedule comment.**
-  The `season` tier is documented at about 213 requests while ESPN refuses date
-  ranges, one per ET day. Measure what one postseason-week pass costs and keep
-  it inside the sync cost tiers; skip days already played.
-- Lines ride the same payload (`SyncOdds::fromCompetition()`), so this is also
-  what makes bowl lines daily instead of weekly.
-- Tests: the tier fetches the postseason week and no regular week; a TBD slot
-  becoming a real team updates the row; the schedule entry is gated on phase.
+**Merged Dec 7, #256.** What it built, and where it differs from what this
+plan first asked for:
+
+- `cfb:games --tier=postseason`, resolving the `Season::POSTSEASON` row for the
+  year `CfbCalendar` reports. Scheduled at 04:10 and 23:45 ET, so a playoff
+  round decided in the evening shows its next matchup the same night.
+- **One request per open ET day, not `SyncGames::week()`.** The postseason
+  "week" is 47 days long; a pass asks only for days from yesterday on that
+  still hold an unfinished game. 18 requests measured on Dec 7, falling to 1.
+- **Gated on `postseasonInView()`, not on the phase** — see item 10 above.
+- Bowl lines ride the same payload, so they now move twice a day. The core
+  odds fallback (`SyncOdds::refreshStale()`) still covers regular-week Saturday
+  games only; a bowl has no second source for a line.
 
 ### Slice 2 — the weekly cadence goes dark in the postseason
 
 - `pickem:publish-slates` and the lobby spawn and stocking sweeps no-op, with
-  a line saying so, while the phase is postseason. Gate on
-  `CfbCalendar::phase()`, never on a date.
-- `/picks` and `/lobby` send people to `/bowl` while `BOWL_OPEN` is on and the
-  phase is postseason. Group 52's clubhouse keeps its season and gains one
+  a line saying so, while `CfbCalendar::postseasonInView()` is true. **One
+  gate for the sweeps and the redirect**, never `phase()` alone and never a
+  date: two gates would disagree until Sunday, and the redirect could not be
+  rehearsed on Saturday. Going dark in Army–Navy week costs nothing — CFB-170
+  (#257) already refuses a one-game Saturday before a draft is written.
+- `/picks` and `/lobby` send people to `/bowl` while `BOWL_OPEN` is on and
+  that same gate is true. Group 52's clubhouse keeps its season and gains one
   card pointing at the bowl pick'em. Nothing about that group's data changes.
 - `PickemPreflight` will read red all postseason (it wants 15 lined Saturday
-  games). Either teach its rows the postseason or pause the advisor routine
-  until Jan 26, or it will file that red row weekly.
+  games). CFB-170 also added a "Group slates" row naming every private group
+  that has no slate and cannot have one; once the sweeps go dark that is every
+  group, every week. Either teach both rows the postseason or pause the
+  advisor routine until Jan 26, or it will file them weekly.
 - Tests: a sweep run in the postseason creates no slate row and no room; the
   same run in the regular season is unchanged.
 
@@ -481,9 +505,10 @@ merging. A new `UxSignal`.
 
 | Day | Work |
 |---|---|
-| Tue Dec 8 | Confirm matchups landed. CFB-169, then Slice 1. CFB-170 |
-| Wed Dec 9 | Slice 3. Slice 7a. Slice 2, once CFB-170 is merged |
-| Thu Dec 10 | Send the thank-you. Slice 4. Dry-run the builder on real data |
+| Mon Dec 7 | **Done:** CFB-169, Slice 1, CFB-170 |
+| Tue Dec 8 | Confirm production shows the matchups. Slice 2. Slice 3 |
+| Wed Dec 9 | Slice 7a. Slice 4 starts |
+| Thu Dec 10 | Send the thank-you. Slice 4 merged. Dry-run the builder on real data |
 | Fri Dec 11 | Slices 5 and 6 |
 | Sat Dec 12 | Slices 7b and 8. Device pass. Rehearse in production with `BOWL_OPEN` off, as an admin |
 | Sun Dec 13 | The founder creates the two Bowl Groups. Open it. Send the opening. Share the group links wherever those groups already talk |
@@ -492,8 +517,11 @@ merging. A new `UxSignal`.
 CFB-153, CFB-154 and CFB-162 have no day of their own. They go in the gaps
 while a slice waits on a merge, by the deadlines in
 [Slice 0](#slice-0--four-fixes-on-five-board-cards-fitted-around-the-slices).
-If the matchups are still TBD on Tuesday morning, slice 1 goes straight after
-CFB-169 and CFB-170 moves to Wednesday.
+
+Monday's work landed a day early. **The day goes to slice 4, not to an earlier
+opening**: the engine now has Wednesday and Thursday instead of Thursday
+alone. Slice 3 is the one pull request here that is a way into somebody's
+account, so it gets a security review before it is merged, not after.
 
 It is a full week, and the engine (slice 4) is now the largest piece. **If
 slice 4 is not merged by the end of Friday, stop and say so** rather than
