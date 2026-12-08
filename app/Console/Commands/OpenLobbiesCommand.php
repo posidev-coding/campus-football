@@ -60,6 +60,19 @@ class OpenLobbiesCommand extends Command
          * every row it writes, correctly.
          */
         $this->trackRun('open-lobbies', $year, function () use ($calendar, $spawn, $year): int {
+            /*
+             * DARK WHILE THE POSTSEASON IS IN VIEW: a public room is a
+             * one-Saturday contest of the weekly cadence, and that cadence
+             * stops for the bowls. The same gate as pickem:publish-slates and
+             * spawn-on-fill (SpawnSuccessorRoom) — postseasonInView(), never
+             * phase() alone and never a date — so the three go dark together.
+             */
+            if ($calendar->postseasonInView()) {
+                $this->info('The postseason is in view; no public rooms until next season.');
+
+                return 0;
+            }
+
             $weekId = $calendar->defaultWeekId($year);
 
             if ($weekId === null || ($week = Week::find($weekId)) === null) {

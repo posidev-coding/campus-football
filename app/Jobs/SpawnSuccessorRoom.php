@@ -5,9 +5,11 @@ namespace App\Jobs;
 use App\Actions\SpawnPublicContest;
 use App\Models\Group;
 use App\Models\Slate;
+use App\Services\CfbCalendar;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Provision the successor to a room that just FILLED.
@@ -32,8 +34,20 @@ class SpawnSuccessorRoom implements ShouldQueue
 
     public function __construct(public int $roomId) {}
 
-    public function handle(SpawnPublicContest $spawn): void
+    public function handle(SpawnPublicContest $spawn, CfbCalendar $calendar): void
     {
+        /*
+         * No successor while the postseason is in view: the stocking sweep
+         * is dark then too, and a room filling in Army–Navy week must not
+         * restock a shelf the weekly cadence has closed. One gate for all
+         * three — postseasonInView(), never phase() alone, never a date.
+         */
+        if ($calendar->postseasonInView()) {
+            Log::info('Postseason in view; no successor room spawned.', ['room_id' => $this->roomId]);
+
+            return;
+        }
+
         $room = Group::query()->find($this->roomId);
 
         if ($room === null) {
