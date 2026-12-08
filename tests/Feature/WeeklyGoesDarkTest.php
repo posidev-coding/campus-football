@@ -11,7 +11,9 @@ use App\Models\Slate;
 use App\Models\User;
 use App\Models\Week;
 use App\Support\Bowl;
+use App\Support\Cadence;
 use App\Support\PickemPreflight;
+use App\Support\PickemPulse;
 use App\Support\Voice;
 use Livewire\Livewire;
 
@@ -42,10 +44,22 @@ function armyNavyWeek(bool $final = true): array
     expect($season->start_date)->not->toBeNull();
 
     if ($final) {
-        Week::query()->where('season_id', $season->id)->where('number', '>', $week->number)->delete();
+        endTheSeasonAt($week);
     }
 
     return [$season, $week];
+}
+
+/**
+ * Make $week its season's final week from here on — for a test that needs
+ * something built in an ordinary week (a public room: SpawnPublicContest
+ * publishes through SlateFeasibility, which is dark in the postseason) and
+ * then the gate opened over it. pickemSeasonWeek() restores the later week,
+ * so call it after the last fixture that goes through there.
+ */
+function endTheSeasonAt(Week $week): void
+{
+    Week::query()->where('season_id', $week->season_id)->where('number', '>', $week->number)->delete();
 }
 
 /** Enough lined, ranked Saturday games for any mode's standard slate. */
@@ -134,13 +148,15 @@ describe('the lobby', function () {
     });
 
     it('spawns no successor for a room that fills while the postseason is in view', function () {
-        [$season, $week] = armyNavyWeek();
+        [$season, $week] = armyNavyWeek(final: false);
         stockDarkWeek($season, $week);
 
-        // Provisioned directly: the action does not ask the calendar, so the
-        // room exists to fill even though the sweep would not have opened it.
+        // Opened while the week was ordinary, then the gate opens over it:
+        // the room is there to fill, and its successor must not follow.
         $room = app(SpawnPublicContest::class)->handle(ContestMode::Classic, $week);
         expect($room)->not->toBeNull();
+
+        endTheSeasonAt($week);
 
         dispatch_sync(new SpawnSuccessorRoom($room->id));
 
@@ -255,10 +271,13 @@ describe('the clubhouse', function () {
 
     it('puts no bowl card in a public room', function () {
         config()->set('cfb.bowl_open', true);
-        [$season, $week] = armyNavyWeek();
+        [$season, $week] = armyNavyWeek(final: false);
         stockDarkWeek($season, $week);
 
         $room = app(SpawnPublicContest::class)->handle(ContestMode::Classic, $week);
+        expect($room)->not->toBeNull();
+        endTheSeasonAt($week);
+
         $player = User::factory()->create();
         GroupMember::factory()->create(['group_id' => $room->id, 'user_id' => $player->id]);
 
@@ -301,5 +320,107 @@ describe('the preflight', function () {
 
         expect($rows['rooms']['status'])->toBe(PickemPreflight::FAIL)
             ->and($rows['rooms']['detail'])->not->toContain('Dark');
+    });
+});
+
+describe('the weekly build door', function () {
+    /*
+     * A Saturday that COULD seat the mode — sixteen lined games against
+     * Classic's ten — so that in an ordinary week every surface offers the
+     * door, and the only thing closing it in the postseason is the gate.
+     *
+     * @return array{0: User, 1: Group}
+     */
+    function buildableWeek(bool $final): array
+    {
+        [$season, $week] = armyNavyWeek($final);
+        stockDarkWeek($season, $week);
+        [$commissioner, $group] = pickemContest(ContestMode::Classic);
+
+        Cadence::flush();
+        PickemPulse::flush();
+
+        return [$commissioner, $group];
+    }
+
+    it('takes the clubhouse door away and names the postseason, for the commissioner and the members', function () {
+        config()->set('cfb.pickem_open', true);
+        [$commissioner, $group] = buildableWeek(final: true);
+        $member = User::factory()->create();
+        GroupMember::factory()->create(['group_id' => $group->id, 'user_id' => $member->id]);
+
+        $this->actingAs($commissioner)->get(route('pickem.group', $group))
+            ->assertOk()
+            ->assertSeeHtml('data-postseason-dark')
+            ->assertSee(Voice::line('group.slate.postseason', for: $commissioner))
+            ->assertDontSee(route('pickem.build', $group), escape: false)
+            // Never a next Saturday under the dark state.
+            ->assertDontSee('The next slate can go up');
+
+        // A member is not told the commissioner is on the clock.
+        $this->actingAs($member)->get(route('pickem.group', $group))
+            ->assertOk()
+            ->assertSeeHtml('data-postseason-dark')
+            ->assertDontSee(Voice::line('group.slate.waiting', for: $member));
+    });
+
+    it('keeps the clubhouse door in an ordinary week', function () {
+        [$commissioner, $group] = buildableWeek(final: false);
+
+        $this->actingAs($commissioner)->get(route('pickem.group', $group))
+            ->assertOk()
+            ->assertSee(route('pickem.build', $group), escape: false)
+            ->assertDontSeeHtml('data-postseason-dark');
+    });
+
+    it('refuses the wizard by URL before a draft is written', function () {
+        [$commissioner, $group] = buildableWeek(final: true);
+
+        $this->actingAs($commissioner)->get(route('pickem.build', $group))
+            ->assertOk()
+            ->assertSeeHtml('data-postseason-dark')
+            ->assertDontSee('The next slate can go up');
+
+        expect(Slate::query()->count())->toBe(0);
+    });
+
+    it('opens the wizard, and writes its draft, in an ordinary week', function () {
+        [$commissioner, $group] = buildableWeek(final: false);
+
+        $this->actingAs($commissioner)->get(route('pickem.build', $group))
+            ->assertOk()
+            ->assertDontSeeHtml('data-postseason-dark');
+
+        expect(Slate::query()->where('status', Slate::DRAFT)->count())->toBe(1);
+    });
+
+    it('turns the My Picks card from a build door into the postseason fact', function () {
+        [$commissioner] = buildableWeek(final: true);
+
+        $this->actingAs($commissioner)->get(route('pickem.home'))
+            ->assertOk()
+            ->assertSeeHtml('data-postseason-dark')
+            ->assertDontSee('Build the slate');
+    });
+
+    it('keeps the My Picks build door in an ordinary week', function () {
+        [$commissioner] = buildableWeek(final: false);
+
+        $this->actingAs($commissioner)->get(route('pickem.home'))
+            ->assertOk()
+            ->assertSee('Build the slate')
+            ->assertDontSeeHtml('data-postseason-dark');
+    });
+
+    it('sends nobody through Home\'s build nudge in the postseason', function () {
+        [$commissioner] = buildableWeek(final: true);
+
+        expect(PickemPulse::nudge($commissioner)['key'] ?? null)->not->toBe('picks.next.build');
+    });
+
+    it('still nudges a commissioner to build in an ordinary week', function () {
+        [$commissioner] = buildableWeek(final: false);
+
+        expect(PickemPulse::nudge($commissioner)['key'])->toBe('picks.next.build');
     });
 });
