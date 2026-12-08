@@ -46,6 +46,22 @@ return [
     'pickem_open' => (bool) env('PICKEM_OPEN', false),
 
     /*
+     * THE BOWL PICK'EM SWITCH.
+     *
+     * While this is true AND the postseason is in view
+     * (CfbCalendar::postseasonInView()), /picks and /lobby send everybody to
+     * the bowl pick'em and private clubhouses carry a card pointing at it —
+     * App\Support\Bowl::isOpen() is the one place that asks. A plain config
+     * value read directly, never through Pennant, so a guest and a member
+     * always get the same answer, and opening or closing it is an
+     * environment change rather than a deploy.
+     *
+     * The weekly sweeps do NOT read this: they go dark on the calendar alone,
+     * whether or not the bowl pick'em has opened. See docs/plans/bowl-pickem.md.
+     */
+    'bowl_open' => (bool) env('BOWL_OPEN', false),
+
+    /*
      * Whether a pick reminder may also go out by SMS.
      *
      * OFF, and shipped that way on purpose. The path is wired and tested and

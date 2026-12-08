@@ -33,6 +33,7 @@ use App\Models\User;
 use App\Models\Week;
 use App\Services\CfbCalendar;
 use App\Services\Contests\SpreadGrader;
+use App\Support\Bowl;
 use App\Support\Cadence;
 use App\Support\ImageUpload;
 use App\Support\Invitables;
@@ -1127,6 +1128,19 @@ new class extends Component
      *
      * @return array<string, string>
      */
+    /**
+     * Whether this clubhouse carries the bowl pick'em card: a private group,
+     * while App\Support\Bowl says the bowl pick'em is the Picks tab. The
+     * group keeps its season — nothing here reads or writes its data — and
+     * gains one door out. A public room is a one-Saturday contest of the
+     * weekly cadence and gets nothing.
+     */
+    #[Computed]
+    public function bowlDoor(): bool
+    {
+        return ! $this->group->isLobby() && Bowl::isOpen();
+    }
+
     #[Computed]
     public function tabs(): array
     {
@@ -1720,6 +1734,15 @@ new class extends Component
 
             <x-slate-status :status="$this->surfaceStatus" class="shrink-0 text-micro" />
         </div>
+    @endif
+
+    {{-- THE BOWL PICK'EM, while it is open: one door above the strip so
+         it is on whichever tab the front door opened, and the season below
+         it is untouched. --}}
+    @if ($this->bowlDoor)
+        <x-link-row :href="Bowl::PATH" title="Bowl Pick'em" data-bowl-door>
+            <span class="block pt-0.5 text-sm text-zinc-500 dark:text-zinc-400">{{ Voice::line('group.bowl.door') }}</span>
+        </x-link-row>
     @endif
 
     {{-- THE ONE STRIP. Four stops in a group, three in a room. It is a

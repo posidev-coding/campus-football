@@ -33,6 +33,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Services/Espn/Sync/SyncGames.php,app/Services/Espn/** | .ai/rules/espn.md |
 | resources/views/filament/**,app/Filament/** | .ai/rules/filament.md |
 | routes/**,app/Http/** | .ai/rules/http.md |
+| app/Console/Commands/PublishSlatesCommand.php,app/Console/Commands/OpenLobbiesCommand.php,app/Jobs/SpawnSuccessorRoom.php,app/Support/PickemPreflight.php,app/Support/Bowl.php,tests/PickemFixtures.php | .ai/rules/jobs-support-support.md |
 | app/Enums/UxSignal.php,app/Actions/RecordUxEvent.php,app/Listeners/**,resources/views/livewire/** | .ai/rules/listeners-views-livewire.md |
 | app/Livewire/**, resources/views/livewire/**, resources/views/components/** | .ai/rules/livewire-alpine.md |
 | resources/views/livewire/**,app/Livewire/** | .ai/rules/livewire-livewire.md |

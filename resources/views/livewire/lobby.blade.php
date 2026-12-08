@@ -11,6 +11,7 @@ use App\Models\Slate;
 use App\Models\SlateGame;
 use App\Models\Week;
 use App\Services\CfbCalendar;
+use App\Support\Bowl;
 use App\Support\Brand;
 use App\Support\Cadence;
 use App\Support\Lobby;
@@ -56,6 +57,18 @@ new class extends Component
 
     public function mount(): void
     {
+        /*
+         * No public rooms in the postseason — the stocking sweep is dark —
+         * so while the bowl pick'em is open this door sends everybody to
+         * it, the same answer /picks gives (App\Support\Bowl). Temporary,
+         * never a 301: in January the store has to be itself again.
+         */
+        if (Bowl::isOpen()) {
+            $this->redirect(Bowl::PATH, navigate: true);
+
+            return;
+        }
+
         $this->view = $this->normalizedView($this->view);
     }
 

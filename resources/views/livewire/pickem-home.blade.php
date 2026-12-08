@@ -15,6 +15,7 @@ use App\Models\SlateEntry;
 use App\Models\Week;
 use App\Services\CfbCalendar;
 use App\Services\Contests\SuggestSlate;
+use App\Support\Bowl;
 use App\Support\Cadence;
 use App\Support\Lobby;
 use App\Support\Placing;
@@ -77,6 +78,23 @@ new class extends Component
 
     public function mount(): void
     {
+        /*
+         * THE BOWL PICK'EM IS THE PICKS TAB while it is open: the weekly
+         * game is dark for the postseason, so this door sends everybody —
+         * guests too — to the one that is playing. BEFORE the economy stamp
+         * below, so a visit that never renders this screen pays nobody.
+         *
+         * A temporary redirect, never permanent: browsers cache a 301
+         * forever, and in January this door has to be itself again. It is
+         * not a hop between /picks and /lobby (livewire-support.md) — both
+         * go to /bowl, on the one answer App\Support\Bowl gives.
+         */
+        if (Bowl::isOpen()) {
+            $this->redirect(Bowl::PATH, navigate: true);
+
+            return;
+        }
+
         $this->view = $this->normalizedView($this->view);
 
         /*

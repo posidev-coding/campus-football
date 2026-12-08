@@ -37,6 +37,10 @@
             every cfb:issue test try to reach a deployment.
         -->
         <env name="CFB_BOARD_URL" value=""/>
+        <!-- The bowl pick'em switch, pinned OFF. A developer rehearsing with
+             BOWL_OPEN=true in .env would otherwise send every /picks and
+             /lobby test to /bowl; the tests that want it on set the config. -->
+        <env name="BOWL_OPEN" value="false"/>
         <env name="DB_CONNECTION" value="mysql"/>
         <env name="DB_DATABASE" value="campusfootball_test"/>
         <env name="DB_URL" value=""/>

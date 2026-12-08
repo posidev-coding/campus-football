@@ -50,6 +50,23 @@ class PublishSlatesCommand extends Command
          * every row it writes. That is the truth and it stays 0.
          */
         $this->trackRun('publish-slates', $year, function () use ($auto, $calendar, $year): int {
+            /*
+             * THE WEEKLY CADENCE IS DARK WHILE THE POSTSEASON IS IN VIEW. A
+             * bowl Saturday is not a pick'em week — the bowl pick'em is one
+             * slate of its own (docs/plans/bowl-pickem.md) — so nothing is
+             * published, and nobody's group is handed a card of bowl games
+             * under a mode built for a regular Saturday. Gated on
+             * postseasonInView(), the same answer that sends /picks to the
+             * bowl pick'em: never phase() alone (it reads Regular through
+             * Army–Navy week) and never a date. Inside the closure, so the
+             * dark hours are recorded rather than mistaken for a dead worker.
+             */
+            if ($calendar->postseasonInView()) {
+                $this->info('The postseason is in view; the weekly slates are dark until next season.');
+
+                return 0;
+            }
+
             $weekId = $calendar->defaultWeekId($year);
 
             if ($weekId === null) {

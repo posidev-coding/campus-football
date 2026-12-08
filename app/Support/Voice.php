@@ -1190,6 +1190,17 @@ class Voice
          * the one thing the mode cannot say, which is that the container
          * around it is yours and runs to the bowls.
          */
+        /*
+         * The clubhouse's one card while the bowl pick'em is open
+         * (App\Support\Bowl). The group keeps its season; this only says
+         * where the game went. The title beside it stays plain.
+         */
+        'group.bowl.door' => [
+            'pg' => 'The weekly slates are done for the year. Every bowl is on one slate now: pick the winners.',
+            'pg13' => 'The weekly grind is over. Every bowl, one slate, pick the winner. Your season stays right here.',
+            'r' => 'Season\'s in the books. Every bowl, one slate, straight up. No spread to hide behind this time.',
+        ],
+
         'group.private.frame' => [
             'pg' => 'A private group: invite-only, one mode, and the standings run all season.',
             'pg13' => 'Yours, invite-only, all season. Nobody walks in off the street and nobody walks out clean.',

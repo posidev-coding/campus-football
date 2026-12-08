@@ -58,6 +58,30 @@ class PickemPreflight
         $weekId = $this->calendar->defaultWeekId($year);
         $week = $weekId === null ? null : Week::find($weekId);
 
+        /*
+         * THE WEEKLY CADENCE IS DARK while the postseason is in view: the
+         * deadline sweep, the stocking sweep and spawn-on-fill all stand down
+         * on CfbCalendar::postseasonInView() (bowl-pickem.md, slice 2). Every
+         * row that measures that cadence would read red or amber from
+         * Army–Navy week to the title game — no rooms, no group slates, never
+         * fifteen lined Saturday games — and the advisor would file it weekly
+         * as a fault. It is the designed state, so those four rows say so,
+         * on the same gate the sweeps read and never on phase() or a date.
+         */
+        if ($this->calendar->postseasonInView()) {
+            return [
+                $this->calendarCheck($year, $week),
+                $this->dark('rooms', 'Open public rooms'),
+                $this->dark('flavors', 'Specialty rooms'),
+                $this->dark('groups', 'Group slates'),
+                $this->dark('lines', 'Lined games'),
+                $this->settingsCheck(),
+                $this->scheduleCheck(),
+                $this->flagCheck(),
+                $this->storedValuesCheck(),
+            ];
+        }
+
         return [
             $this->calendarCheck($year, $week),
             $this->roomsCheck($week),
@@ -653,6 +677,18 @@ class PickemPreflight
             : null;
 
         return $this->row('groups', 'Group slates', self::WARN, $detail, $remedy);
+    }
+
+    /**
+     * A weekly-cadence row while the postseason is in view: passing, because
+     * nothing is meant to be stocked or published, and saying why so the
+     * green is not mistaken for a measurement.
+     *
+     * @return array{key: string, label: string, status: string, detail: string, remedy: string|null}
+     */
+    private function dark(string $key, string $label): array
+    {
+        return $this->row($key, $label, self::OK, 'Dark for the postseason; the weekly cadence returns next season.');
     }
 
     /**
