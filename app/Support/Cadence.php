@@ -335,6 +335,36 @@ class Cadence
     }
 
     /**
+     * Has every game on this card already kicked off?
+     *
+     * Asked of the games, never of the weekday: Sunday and Monday stay on
+     * the Saturday just played so results stay attached to it, which is
+     * right for the lobby and wrong for anything that would BUILD on the
+     * card — the preflight's stocking rows and the deadline sweep both ask
+     * this, and must agree. A card with no games on it is not "played";
+     * that is the shortfall story, told elsewhere.
+     *
+     * Deliberately NOT read off the memoized windowGames(): this answer
+     * moves with the clock, and a long-lived process must see the kickoff
+     * that just passed.
+     */
+    public static function played(Week $week, CarbonInterface $saturday): bool
+    {
+        $card = $saturday->toDateString();
+
+        $kickoffs = Game::query()
+            ->where('week_id', $week->id)
+            ->whereNotNull('kickoff_at')
+            ->get(['id', 'kickoff_at'])
+            ->filter(fn (Game $game) => $game->inSlateWindow())
+            ->filter(fn (Game $game) => $game->kickoff_at->timezone(config('cfb.timezone'))->toDateString() === $card)
+            ->map(fn (Game $game) => $game->kickoff_at);
+
+        return $kickoffs->isNotEmpty()
+            && $kickoffs->every(fn (CarbonInterface $kickoff) => $kickoff->lessThanOrEqualTo(now()));
+    }
+
+    /**
      * The Saturday of the pick'em week we are currently inside.
      *
      * Tuesday through Monday, so Sunday's results and Monday's arguing

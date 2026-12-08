@@ -417,6 +417,104 @@ it('replaces a stale partial draft but never a published slate', function () {
     expect(app(AutoPublishStandardSlate::class)->handle($contest, $week))->toBeNull();
 });
 
+/**
+ * A Saturday one game short of the contest's mode: every game lined and
+ * rated, so the shortfall is the card itself and nothing else. The size is
+ * read off the engine, never written here.
+ */
+function thinPickemSaturday(Contest $contest): array
+{
+    [$season, $week] = pickemSeasonWeek();
+    $short = $contest->mode->engine($contest->settings)->slateSize() - 1;
+
+    foreach (range(1, $short) as $i) {
+        $game = pickemGame($season, $week);
+        pickemOdd($game);
+        $game->predictor()->create(['matchup_quality' => 90 - $i]);
+    }
+
+    return [$season, $week, $short];
+}
+
+it('leaves no slate at all for a group whose Saturday cannot seat its mode', function () {
+    /*
+     * CFB-170. The sweep created the draft FIRST and only learned at
+     * publish that the card was thin, so the one group that plays was left
+     * holding a draft nobody could enter on Sat Dec 5 — with a log line as
+     * the only trace. The builder already refuses before firstOrCreate;
+     * the sweep is now the same door.
+     */
+    [, $group, $contest] = pickemContest();
+    [, , $short] = thinPickemSaturday($contest);
+    $needed = $short + 1;
+
+    $this->travelTo('2026-09-03 17:00:00');
+
+    $this->artisan('pickem:publish-slates')
+        ->expectsOutputToContain("{$group->name} (contest {$contest->id}) has no slate for Sat Sep 5 and cannot have one — {$short} of {$needed} games viable, not enough games.")
+        ->assertSuccessful();
+
+    expect(Slate::query()->where('contest_id', $contest->id)->exists())->toBeFalse()
+        // Counted honestly: nothing was written, so nothing is recorded.
+        ->and((int) FeedRun::latestFor('publish-slates')->records)->toBe(0);
+});
+
+it('leaves a commissioner\'s partial draft holding its games on a thin Saturday', function () {
+    /*
+     * The replace ran before anything knew the week was thin: every hourly
+     * pass deleted the draft's games, then failed to publish the card it
+     * meant to put in their place.
+     */
+    [, , $contest] = pickemContest();
+    [$season, $week] = thinPickemSaturday($contest);
+
+    $draft = Slate::factory()->create(['contest_id' => $contest->id, 'week_id' => $week->id]);
+    $kept = $week->games()->orderBy('id')->take(2)->get();
+
+    foreach ($kept as $i => $game) {
+        $draft->games()->create(['game_id' => $game->id, 'position' => $i + 1, 'spread' => -6.5, 'favorite_team_id' => $game->home_team_id]);
+    }
+
+    $this->travelTo('2026-09-03 17:00:00');
+    $this->artisan('pickem:publish-slates')->assertSuccessful();
+
+    $draft->refresh();
+
+    expect($draft->status)->toBe(Slate::DRAFT)
+        ->and($draft->games()->orderBy('position')->pluck('game_id')->all())->toBe($kept->pluck('id')->all());
+});
+
+it('does not build against a Saturday that has already been played', function () {
+    /*
+     * Sunday and Monday still point the sweep at the Saturday just played.
+     * It kept wiping and refilling the draft hourly until Tuesday's
+     * turnover; a played card has nothing left to publish.
+     */
+    [, , $contest] = pickemContest();
+    [$season, $week] = pickemSeasonWeek();
+
+    foreach (range(1, 12) as $i) {
+        $game = pickemGame($season, $week);
+        pickemOdd($game);
+        $game->predictor()->create(['matchup_quality' => 90 - $i]);
+    }
+
+    $draft = Slate::factory()->create(['contest_id' => $contest->id, 'week_id' => $week->id]);
+    $game = $week->games()->orderBy('id')->first();
+    $draft->games()->create(['game_id' => $game->id, 'position' => 1, 'spread' => -6.5, 'favorite_team_id' => $game->home_team_id]);
+
+    // Sunday afternoon: every 9/5 kickoff is behind us.
+    $this->travelTo('2026-09-06 16:00:00');
+
+    $this->artisan('pickem:publish-slates')
+        ->expectsOutputToContain('Sat Sep 5 is played; nothing left to publish for it.')
+        ->assertSuccessful();
+
+    expect(Slate::query()->where('contest_id', $contest->id)->sole()->id)->toBe($draft->id)
+        ->and($draft->fresh()->status)->toBe(Slate::DRAFT)
+        ->and($draft->games()->pluck('game_id')->all())->toBe([$game->id]);
+});
+
 // ------------------------------------------------------ the practice window
 
 it('publishes a Saturday inside the practice window as an exhibition', function () {

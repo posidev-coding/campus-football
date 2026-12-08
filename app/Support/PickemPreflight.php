@@ -4,11 +4,13 @@ namespace App\Support;
 
 use App\Enums\ContestMode;
 use App\Enums\LobbyFlavor;
+use App\Models\Contest;
 use App\Models\Game;
 use App\Models\Group;
 use App\Models\Slate;
 use App\Models\Week;
 use App\Services\CfbCalendar;
+use App\Services\Contests\SuggestSlate;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
@@ -60,6 +62,7 @@ class PickemPreflight
             $this->calendarCheck($year, $week),
             $this->roomsCheck($week),
             $this->flavorsCheck($week),
+            $this->groupsCheck($year, $week),
             $this->linedGamesCheck($week),
             $this->settingsCheck(),
             $this->scheduleCheck(),
@@ -124,7 +127,7 @@ class PickemPreflight
 
         // Sunday and Monday still point at the Saturday just played, and a
         // played card can never be seated — the shelf is closed, not short.
-        if ($this->played($week, $saturday)) {
+        if (Cadence::played($week, $saturday)) {
             return $this->row('rooms', 'Open public rooms', self::OK, $this->closed($saturday));
         }
 
@@ -216,7 +219,7 @@ class PickemPreflight
             return $this->row('flavors', 'Specialty rooms', self::WARN, 'No week to stock the shelf for.');
         }
 
-        if ($this->played($week, $saturday)) {
+        if (Cadence::played($week, $saturday)) {
             return $this->row('flavors', 'Specialty rooms', self::OK, $this->closed($saturday));
         }
 
@@ -578,26 +581,78 @@ class PickemPreflight
     }
 
     /**
-     * Has every game on this card already kicked off? Asked of the games,
-     * never of the weekday: Cadence keeps Sunday and Monday on the Saturday
-     * just played so results stay attached to it, which is right for the
-     * lobby and wrong for a stocking check. A card with no games on it is
-     * not "played" — that is the shortfall story, and it stays a warning.
+     * The private groups that have no slate on this Saturday and cannot
+     * have one.
+     *
+     * A group never downsizes, so a thin card takes its build door away and
+     * the deadline sweep publishes nothing for it — correctly. What must not
+     * happen is that state being visible only to the members staring at an
+     * empty clubhouse: Dec 5 cost the one group that plays 11 of its 13
+     * players with nothing but a log line to show for it (CFB-170). This row
+     * names each stranded group and both numbers, and reaches the telemetry
+     * snapshot with the rest of the preflight.
+     *
+     * The count is drawn ONCE for every group — private groups carry no
+     * themed filter, so one candidate pass answers them all (fromCount()).
+     *
+     * @return array{key: string, label: string, status: string, detail: string, remedy: string|null}
      */
-    private function played(Week $week, CarbonInterface $saturday): bool
+    private function groupsCheck(int $year, ?Week $week): array
     {
-        $card = $saturday->toDateString();
+        $saturday = $week === null ? null : Cadence::activeSaturday($week);
 
-        $kickoffs = Game::query()
-            ->where('week_id', $week->id)
-            ->whereNotNull('kickoff_at')
-            ->get()
-            ->filter(fn (Game $game) => $game->inSlateWindow())
-            ->filter(fn (Game $game) => $game->kickoff_at->timezone(config('cfb.timezone'))->toDateString() === $card)
-            ->map(fn (Game $game) => $game->kickoff_at);
+        if ($week === null || $saturday === null) {
+            return $this->row('groups', 'Group slates', self::WARN, 'No Saturday to check the groups against.');
+        }
 
-        return $kickoffs->isNotEmpty()
-            && $kickoffs->every(fn (CarbonInterface $kickoff) => $kickoff->lessThanOrEqualTo(now()));
+        if (Cadence::played($week, $saturday)) {
+            return $this->row('groups', 'Group slates', self::OK, $this->closed($saturday));
+        }
+
+        $on = 'Sat '.$saturday->format('M j');
+
+        $waiting = Contest::query()
+            ->where('season_year', $year)
+            ->whereHas('group', fn ($g) => $g->where('kind', '!=', Group::KIND_LOBBY))
+            ->whereDoesntHave('slates', fn ($s) => $s
+                ->where('saturday', $saturday->toDateString())
+                ->whereNot('status', Slate::DRAFT))
+            ->with('group:id,name')
+            ->get();
+
+        if ($waiting->isEmpty()) {
+            return $this->row('groups', 'Group slates', self::OK, "Every group has a slate for {$on}.");
+        }
+
+        $counts = app(SuggestSlate::class)->counts($waiting->first(), $week, $saturday);
+
+        $stranded = $waiting
+            ->map(fn (Contest $contest) => [
+                'name' => $contest->group?->name ?? "Contest {$contest->id}",
+                'window' => SlateFeasibility::fromCount($counts['viable'], $contest, $saturday, $counts['scheduled']),
+            ])
+            ->reject(fn (array $row) => $row['window']['ok'])
+            ->values();
+
+        if ($stranded->isEmpty()) {
+            $building = $waiting->count();
+
+            return $this->row('groups', 'Group slates', self::OK,
+                "{$building} ".Str::plural('group', $building)." still building {$on}; every one can.");
+        }
+
+        $detail = $stranded
+            ->map(fn (array $row) => "{$row['name']} cannot field {$on} — {$row['window']['viable']} of {$row['window']['needed']} games"
+                .($row['window']['awaitingLines'] ? ', waiting on lines' : ''))
+            ->implode('; ').'.';
+
+        // Missing lines are a wait the current tier can end; a short card
+        // is a fact about the Saturday with nothing to run.
+        $remedy = $stranded->contains(fn (array $row) => $row['window']['awaitingLines'])
+            ? 'cfb:games --tier=current --year=current'
+            : null;
+
+        return $this->row('groups', 'Group slates', self::WARN, $detail, $remedy);
     }
 
     /**
