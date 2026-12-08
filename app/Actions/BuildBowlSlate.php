@@ -391,14 +391,10 @@ class BuildBowlSlate
         return [$teams, count($teams)." teams, {$year} week {$finalWeek->number}"];
     }
 
-    /** The season's bowl contest — the one contest playing the Bowl mode. */
+    /** The bowl house's contest (Contest::scopeBowlHouse) — the season's one Bowl contest. */
     private function houseContest(int $year): ?Contest
     {
-        $contests = Contest::query()
-            ->where('season_year', $year)
-            ->where('mode', ContestMode::Bowl)
-            ->whereHas('group', fn ($q) => $q->where('kind', Group::KIND_BOWL))
-            ->get();
+        $contests = Contest::query()->bowlHouse($year)->get();
 
         if ($contests->count() > 1) {
             throw new BowlSlateRefused("There are {$contests->count()} {$year} bowl contests; there should be one. Look before building.");

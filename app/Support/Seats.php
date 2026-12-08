@@ -61,12 +61,18 @@ final class Seats
         public readonly Collection $groups,
     ) {}
 
-    /** A guest holds nothing and costs nothing. */
+    /**
+     * A guest holds nothing and costs nothing.
+     *
+     * WEEKLY seats only (Group::scopeWeekly): a bowl-kind membership — the
+     * bowl house or a Bowl Group — is not a private weekly group, and every
+     * partition below would otherwise file it as one. It lives on /bowl.
+     */
     public static function for(?User $user): self
     {
         $groups = $user === null
             ? collect()
-            : $user->groups()->withCount('memberships')->orderBy('name')->get();
+            : $user->groups()->weekly()->withCount('memberships')->orderBy('name')->get();
 
         return new self($user, $groups);
     }

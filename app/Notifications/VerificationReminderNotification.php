@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\User;
+use App\Support\Bowl;
 use App\Support\Brand;
 use App\Support\SignInLink;
 use App\Support\Voice;
@@ -64,7 +65,7 @@ class VerificationReminderNotification extends Notification implements ShouldQue
          * confirms the address and signs them in. Same mail, one mail.
          */
         if (! $notifiable->hasPassword()) {
-            return SignInLink::mailed($notifiable);
+            return SignInLink::mailed($notifiable, Bowl::confirmationLanding($notifiable));
         }
 
         return URL::temporarySignedRoute(

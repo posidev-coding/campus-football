@@ -24,10 +24,13 @@ class ViewGroup extends ViewRecord
                 ->map(fn (string $word): string => Str::substr($word, 0, 1))->implode(''),
             'title' => $record->name,
             'badges' => array_values(array_filter([
-                [
-                    'label' => $record->isLobby() ? 'Lobby room' : 'Private group',
-                    'color' => $record->isLobby() ? 'gray' : 'info',
-                ],
+                // A bowl-kind group is never a private weekly group: the
+                // house owns the Bowl contest, a Bowl Group owns nothing.
+                match (true) {
+                    $record->isBowl() => ['label' => $record->isBowlHouse() ? 'Bowl house' : 'Bowl Group', 'color' => 'success'],
+                    $record->isLobby() => ['label' => 'Lobby room', 'color' => 'gray'],
+                    default => ['label' => 'Private group', 'color' => 'info'],
+                },
                 $record->flavorEnum() === null
                     ? null
                     : ['label' => $record->flavorEnum()->label(), 'color' => 'warning'],

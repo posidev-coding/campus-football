@@ -264,15 +264,24 @@ function bowlGame(array $overrides = []): Game
     ], $overrides));
 }
 
-/** @return array{0: Group, 1: Contest} the house group and its bowl contest */
+/**
+ * The bowl house and its bowl contest — found the one way the app finds it,
+ * as the group that OWNS the season's Bowl contest (Group::scopeBowlHouse).
+ * Never by kind: a Bowl Group shares the kind and owns no contest.
+ *
+ * @return array{0: Group, 1: Contest}
+ */
 function bowlHouse(): array
 {
-    $group = Group::query()->where('kind', Group::KIND_BOWL)->first()
-        ?? Group::factory()->bowl()->create();
-    $contest = Contest::query()->where('group_id', $group->id)->first()
-        ?? Contest::factory()->create(['group_id' => $group->id, 'season_year' => 2026, 'mode' => ContestMode::Bowl]);
+    $group = Group::query()->bowlHouse(2026)->first();
 
-    return [$group, $contest];
+    if ($group === null) {
+        $group = Group::factory()->bowl()->create();
+
+        Contest::factory()->create(['group_id' => $group->id, 'season_year' => 2026, 'mode' => ContestMode::Bowl]);
+    }
+
+    return [$group, Contest::query()->bowlHouse(2026)->where('group_id', $group->id)->sole()];
 }
 
 /**

@@ -26,7 +26,10 @@ use Illuminate\View\View;
  * Refusals come in a fixed order, cheapest and most certain first:
  * a signature that does not match is a 403 (somebody edited the URL); a
  * destination off the list is a 403 (never "somewhere else instead"); an
- * admin is a 403 (they sign in through the panel, with a password); an
+ * admin is a 403 (they sign in through the panel, with a password); a
+ * code the destination does not take is a 403 (only Bowl takes one, and only
+ * shaped like a group code — the bowl screen then looks it up where it lands,
+ * so the redirect is always a path route() built, never a URL from input); an
  * expired link signs nobody in and lands on login, where a fresh one is one
  * tap away; a spent link signs nobody in and goes to its destination.
  */
@@ -41,7 +44,7 @@ class SignInLinkController
         }
 
         if (SignInLink::spent($nonce)) {
-            return redirect($to->url());
+            return redirect($to->url($this->code($request)));
         }
 
         if (Auth::id() === $user->getKey()) {
@@ -87,8 +90,10 @@ class SignInLinkController
     {
         $expiresAt = Carbon::createFromTimestamp((int) $request->query('expires'));
 
+        $landing = $to->url($this->code($request));
+
         if (! SignInLink::claim($nonce, $user, $expiresAt)) {
-            return redirect($to->url());
+            return redirect($landing);
         }
 
         $confirming = ! $user->hasVerifiedEmail();
@@ -113,7 +118,15 @@ class SignInLinkController
             $request->session()->flash('verify.moment', true);
         }
 
-        return redirect($to->url());
+        return redirect($landing);
+    }
+
+    /** The signed Bowl Group code, already checked by destination(). */
+    private function code(Request $request): ?string
+    {
+        $code = $request->query('code');
+
+        return is_string($code) ? $code : null;
     }
 
     private function destination(Request $request, User $user): SignInDestination|RedirectResponse
@@ -123,6 +136,10 @@ class SignInLinkController
         $to = SignInDestination::tryFrom((string) $request->query('to'));
 
         abort_if($to === null, 403);
+
+        $code = $request->query('code');
+
+        abort_unless($code === null || (is_string($code) && $to->accepts($code)), 403);
 
         abort_if($user->isAdmin(), 403);
 

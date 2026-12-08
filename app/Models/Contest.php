@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ContestMode;
 use Database\Factories\ContestFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -51,5 +52,21 @@ class Contest extends Model
     public function slates(): HasMany
     {
         return $this->hasMany(Slate::class);
+    }
+
+    /**
+     * THE BOWL HOUSE'S CONTEST: the season's one contest playing the Bowl
+     * mode, owned by a bowl-kind group. The only definition of "the house"
+     * in the codebase — Group::scopeBowlHouse() and App\Support\Bowl::house()
+     * read it. Never find the house by kind alone: a Bowl Group shares the
+     * kind and owns no contest.
+     *
+     * @param  Builder<Contest>  $query
+     */
+    public function scopeBowlHouse(Builder $query, int $year): void
+    {
+        $query->where('season_year', $year)
+            ->where('mode', ContestMode::Bowl)
+            ->whereHas('group', fn (Builder $group) => $group->where('kind', Group::KIND_BOWL));
     }
 }

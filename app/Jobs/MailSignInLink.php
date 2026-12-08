@@ -22,7 +22,7 @@ class MailSignInLink implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(public string $email, public SignInDestination $to) {}
+    public function __construct(public string $email, public SignInDestination $to, public ?string $code = null) {}
 
     public function handle(): void
     {
@@ -34,6 +34,6 @@ class MailSignInLink implements ShouldQueue
 
         ThrottleMail::count();
 
-        $user->notifyNow(new SignInLinkNotification($this->to));
+        $user->notifyNow(new SignInLinkNotification($this->to, $this->code));
     }
 }
