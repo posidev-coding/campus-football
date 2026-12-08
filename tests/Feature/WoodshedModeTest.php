@@ -177,7 +177,7 @@ it('keeps the sibling\'s Bear verbatim when a room clones — never a reseed', f
 // ----------------------------------------------------------- mode identity
 
 it('gives every mode its own mark, colors and rule lines', function () {
-    $modes = collect(ContestMode::cases());
+    $modes = collect(ContestMode::offered());
 
     // Distinct marks and palettes — three games, three identities.
     expect($modes->map->icon()->unique())->toHaveCount(3)

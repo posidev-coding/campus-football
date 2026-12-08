@@ -38,6 +38,12 @@ class PickemAnnounceCommand extends Command
             return self::FAILURE;
         }
 
+        if ($slate->isBowl()) {
+            $this->error("Slate {$slate->id} is the bowl slate. This command replays a weekly announcement; the bowl slate has no Saturday to announce.");
+
+            return self::FAILURE;
+        }
+
         if ($slate->settled_at === null) {
             $this->error("Slate {$slate->id} has not settled. This command announces, it never settles.");
 

@@ -57,7 +57,7 @@ class MergeGroupsCommand extends Command
         $mode = $this->option('mode');
         $ledger = $this->option('ledger');
 
-        if (! in_array($mode, [...array_column(ContestMode::cases(), 'value'), 'keep'], true)) {
+        if (! in_array($mode, [...array_column(ContestMode::offered(), 'value'), 'keep'], true)) {
             $this->error('Pass --mode=classic, tiered, woodshed, or keep. It is required: nobody should get a default here.');
 
             return self::FAILURE;

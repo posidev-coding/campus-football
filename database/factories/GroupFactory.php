@@ -31,6 +31,12 @@ class GroupFactory extends Factory
         return $this->state(['kind' => Group::KIND_LOBBY]);
     }
 
+    /** Bowl Pick'em's house group. */
+    public function bowl(): static
+    {
+        return $this->state(['name' => 'Bowl Pick\'em', 'kind' => Group::KIND_BOWL]);
+    }
+
     /** A transient weekly room: lobby kind plus a week and a seat cap. */
     public function room(int $weekId, int $cap = Group::DEFAULT_LOBBY_CAP): static
     {

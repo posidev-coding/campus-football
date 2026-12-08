@@ -111,7 +111,7 @@ it('reads the mode rules from the one source the Lobby reads', function () {
     // the mode doors, the join landing and the docs all read.
     $page = Livewire::actingAs(pickemAdmin())->test('picks-how');
 
-    foreach (ContestMode::cases() as $mode) {
+    foreach (ContestMode::offered() as $mode) {
         $page->assertSee($mode->label());
 
         foreach ($mode->ruleLines() as $line) {

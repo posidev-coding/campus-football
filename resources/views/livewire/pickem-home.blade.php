@@ -1122,7 +1122,7 @@ new class extends Component
                     <flux:subheading>{{ Voice::line('picks.first_run.group') }}</flux:subheading>
 
                     <div class="flex flex-col gap-2 pt-1">
-                        @foreach (ContestMode::cases() as $mode)
+                        @foreach (ContestMode::offered() as $mode)
                             <x-mode-door wire:key="door-{{ $mode->value }}" :mode="$mode" />
                         @endforeach
                     </div>

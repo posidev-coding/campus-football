@@ -686,7 +686,7 @@ new class extends Component
             <div x-show="open" x-cloak class="flex flex-col gap-2 border-t border-zinc-100 p-4 dark:border-zinc-800/60">
                 {{-- One expandable card per mode — the same ruleLines()
                      the docs and the mode doors read. --}}
-                @foreach (ContestMode::cases() as $mode)
+                @foreach (ContestMode::offered() as $mode)
                     <x-mode-rules wire:key="rules-{{ $mode->value }}" :mode="$mode" />
                 @endforeach
 

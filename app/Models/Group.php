@@ -38,6 +38,14 @@ class Group extends Model
 
     public const KIND_LOBBY = 'lobby';
 
+    /**
+     * Bowl Pick'em's house group: one per season, created by
+     * `pickem:bowl-slate --force`, holding the one bowl contest and its one
+     * slate. Never a weekly group — nothing weekly is built for it, and its
+     * slate carries no Saturday.
+     */
+    public const KIND_BOWL = 'bowl';
+
     /** Seats in a public room when the admin has not said otherwise. */
     public const DEFAULT_LOBBY_CAP = 20;
 
@@ -69,6 +77,11 @@ class Group extends Model
     public function week(): BelongsTo
     {
         return $this->belongsTo(Week::class);
+    }
+
+    public function isBowl(): bool
+    {
+        return $this->kind === self::KIND_BOWL;
     }
 
     public function isLobby(): bool

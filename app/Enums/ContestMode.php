@@ -2,14 +2,17 @@
 
 namespace App\Enums;
 
+use App\Services\Contests\BowlMode;
 use App\Services\Contests\ClassicMode;
 use App\Services\Contests\ModeEngine;
 use App\Services\Contests\TieredMode;
 use App\Services\Contests\WoodshedMode;
 
 /**
- * The three ways a contest can be played. Every mode picks against the
- * spread — that is the product's hard rule, not a mode's choice.
+ * The ways a contest can be played. Every WEEKLY mode picks against the
+ * spread — that is the product's hard rule, not a mode's choice. Bowl
+ * Pick'em is the one exception, decided 2026-12-08: straight up, one house
+ * slate, never offered to a group (see offered()).
  *
  * The backing values are deliberately neutral where the product name is
  * marketing: `classic` wears "Shotgun" on its screens and `tiered` wears
@@ -32,12 +35,33 @@ enum ContestMode: string
     /** The founders' game, recovered and live: the Lock and the Bear. */
     case Woodshed = 'woodshed';
 
+    /**
+     * Every bowl and playoff game on one house slate, pick the winner. Never
+     * a group's mode: it plays only on the house contest pickem:bowl-slate
+     * creates, so it is missing from offered() and available() is false.
+     */
+    case Bowl = 'bowl';
+
+    /**
+     * The modes a group can be offered — every door, picker, explainer and
+     * operator flag that lists modes reads this, never cases(). Bowl Pick'em
+     * is a case so its contest can store and grade it, and it is never
+     * offered: there is one bowl contest and the app made it.
+     *
+     * @return list<self>
+     */
+    public static function offered(): array
+    {
+        return array_values(array_filter(self::cases(), fn (self $mode) => $mode->available()));
+    }
+
     public function label(): string
     {
         return match ($this) {
             self::Classic => 'Shotgun',
             self::Tiered => 'Triple Option',
             self::Woodshed => 'Woodshed',
+            self::Bowl => 'Bowl Pick\'em',
         };
     }
 
@@ -59,6 +83,7 @@ enum ContestMode: string
             self::Classic => $this->cardSize($games).' games, '.ClassicMode::GAME_POINTS.' points each. Every call counts the same.',
             self::Tiered => '15 games in three tiers — 9 points up top, then 7, then 4.',
             self::Woodshed => 'The founders\' game: 15 games at 8, 6 and 4. Lock one call, beat the Bear.',
+            self::Bowl => 'Every bowl and playoff game. Pick the winner — the playoff pays the most.',
         };
     }
 
@@ -79,12 +104,13 @@ enum ContestMode: string
     }
 
     /**
-     * Modes a group can actually field today: all three, since the
-     * Woodshed's rules landed. A future mode gates here until it is real.
+     * Modes a group can actually field today: the three weekly modes, since
+     * the Woodshed's rules landed. Bowl Pick'em never: it is the house
+     * contest's mode alone. A future mode gates here until it is real.
      */
     public function available(): bool
     {
-        return true;
+        return $this !== self::Bowl;
     }
 
     /** The mode's mark — a Flux icon view name, passed as a child. */
@@ -94,6 +120,7 @@ enum ContestMode: string
             self::Classic => 'bullseye',
             self::Tiered => 'diagram-3',
             self::Woodshed => 'hammer',
+            self::Bowl => 'trophy',
         };
     }
 
@@ -142,6 +169,16 @@ enum ContestMode: string
                 // change silently un-reads a number.
                 'onDark' => true,
             ],
+            // Amber: a trophy's color, and none of the weekly modes' or the
+            // state colors' — prelim's amber is a text chip on a slate, not
+            // a mode tile, and the two never share a screen.
+            self::Bowl => [
+                'chip' => 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300',
+                'icon' => 'text-amber-600 dark:text-amber-400',
+                'tile' => 'border-amber-200 bg-amber-50/50 dark:border-amber-900 dark:bg-amber-950/30',
+                'body' => 'text-zinc-500 dark:text-zinc-400',
+                'onDark' => false,
+            ],
         };
     }
 
@@ -164,6 +201,7 @@ enum ContestMode: string
             self::Classic => '#0e7490',
             self::Tiered => '#6d28d9',
             self::Woodshed => '#0b0b0c',
+            self::Bowl => '#b45309',
         };
     }
 
@@ -181,7 +219,9 @@ enum ContestMode: string
      */
     public function ruleLines(?int $games = null): array
     {
-        $count = $this->cardSize($games);
+        // Sized only where the copy states a size: a bowl slate has none, and
+        // its engine refuses to invent one.
+        $count = $this === self::Classic ? $this->cardSize($games) : null;
 
         return match ($this) {
             self::Classic => [
@@ -199,6 +239,12 @@ enum ContestMode: string
                 'The Bear picks every game on a weekly theme. Beat his total outright for 5 bonus points.',
                 'A perfect week is 101 — the founders\' premium.',
             ],
+            self::Bowl => [
+                'Every bowl and playoff game on one slate. Pick the winner; the spread is shown, never graded.',
+                'Playoff: title game '.BowlMode::TIER_POINTS[1].', semifinals '.BowlMode::TIER_POINTS[2].', quarterfinals '.BowlMode::TIER_POINTS[3].', first round '.BowlMode::TIER_POINTS[4].'.',
+                'Main Card — a bowl with a CFP-ranked team — pays '.BowlMode::TIER_POINTS[BowlMode::MAIN_CARD_TIER].'.',
+                'Undercard pays '.BowlMode::TIER_POINTS[BowlMode::UNDERCARD_TIER].', and '.(BowlMode::TIER_POINTS[BowlMode::UNDERCARD_TIER] + BowlMode::UPSET_BONUS).' when the underdog wins.',
+            ],
         };
     }
 
@@ -212,6 +258,7 @@ enum ContestMode: string
             self::Classic => new ClassicMode($settings),
             self::Tiered => new TieredMode($settings),
             self::Woodshed => new WoodshedMode($settings),
+            self::Bowl => new BowlMode($settings),
         };
     }
 }

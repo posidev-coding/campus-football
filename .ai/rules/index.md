@@ -27,7 +27,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | resources/views/livewire/**, resources/views/mail/**, app/Support/Voice.php, app/Notifications/**, app/Enums/ContentRating.php, app/Enums/TiebreakerMetric.php, app/Support/Cadence.php | .ai/rules/copy-and-voice.md |
 | resources/views/**, resources/css/** | .ai/rules/css.md |
 | public/brand/currency/** | .ai/rules/currency.md |
-| app/Models/**, database/migrations/**, database/factories/** | .ai/rules/data-model.md |
+| app/Models/**, database/migrations/**, database/factories/**, app/Models/Slate.php | .ai/rules/data-model.md |
 | app/Actions/RecordUxEvent.php,app/Support/TelemetrySnapshot.php,app/Enums/UxSignal.php | .ai/rules/enums.md |
 | app/Services/Espn/**, app/Console/Commands/**, app/Jobs/**, routes/console.php, routes/** | .ai/rules/espn-sync.md |
 | app/Services/Espn/Sync/SyncGames.php,app/Services/Espn/** | .ai/rules/espn.md |

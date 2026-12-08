@@ -53,6 +53,10 @@ class PickReminders
             : now()->addHours(Cadence::REMINDER_LEAD_HOURS);
 
         return Slate::query()
+            // The weekly cards only. A bowl slate's stamps would give six
+            // weeks of games one reminder wave ever; its game-day reminders
+            // are their own sweep (bowl-pickem.md, slice 8).
+            ->weekly()
             ->where('status', Slate::PUBLISHED)
             ->whereNull($lastCall ? 'last_call_sent_at' : 'picks_reminded_at')
             /*

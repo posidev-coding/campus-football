@@ -146,6 +146,24 @@ class Slate extends Model
         return ! $this->exhibition;
     }
 
+    /**
+     * The weekly cards only — every slate that has a Saturday. The bowl
+     * slate has none (its NULL is the fact, never a missing value), and
+     * every weekly sweep that acts on slates — reminders, settlement, the
+     * results announcement — reads through this so the bowl slate is left
+     * to its own machinery.
+     */
+    public function scopeWeekly(Builder $query): Builder
+    {
+        return $query->whereNotNull('saturday');
+    }
+
+    /** Bowl Pick'em's house slate: the one slate with no Saturday. */
+    public function isBowl(): bool
+    {
+        return $this->saturday === null;
+    }
+
     /** The guest commissioner who set this slate, if one was drawn. */
     public function celebrity(): BelongsTo
     {

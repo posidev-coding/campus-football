@@ -287,6 +287,10 @@ class MergeGroups
             if ($group->isLobby()) {
                 $blockers[] = "{$group->name} ({$group->code}) is a public contest, not a private group.";
             }
+
+            if ($group->isBowl()) {
+                $blockers[] = "{$group->name} ({$group->code}) is a Bowl Pick'em group, not a private group.";
+            }
         }
 
         if ($from->contains(fn (Group $group) => $group->is($into))) {
@@ -336,7 +340,11 @@ class MergeGroups
             ->map(function (Slate $slate) use ($groups, $contests): string {
                 $group = $groups->get($contests->get($slate->contest_id));
 
-                return "{$group->name} ({$group->code}) has a {$slate->status} slate for {$slate->saturday->toDateString()} still in flight.";
+                // The bowl slate has no Saturday to name; the house group is
+                // refused above, and this line must still not throw over it.
+                $when = $slate->saturday?->toDateString() ?? 'the bowls';
+
+                return "{$group->name} ({$group->code}) has a {$slate->status} slate for {$when} still in flight.";
             })
             ->values()
             ->all();
