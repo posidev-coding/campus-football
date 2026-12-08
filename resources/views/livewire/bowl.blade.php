@@ -46,9 +46,13 @@ use Livewire\Component;
  */
 new class extends Component
 {
-    /** The code as it arrived, upper-cased; looked up, never trusted. */
+    /**
+     * The /bowl/{code} code as it arrived, upper-cased; looked up, never
+     * trusted. Named apart from My Picks' editable `code` field, because
+     * SearchLockedPropertiesTest sweeps locked names across every view.
+     */
     #[Locked]
-    public ?string $code = null;
+    public ?string $arrivedCode = null;
 
     public string $firstName = '';
 
@@ -63,7 +67,7 @@ new class extends Component
 
     public function mount(?string $code = null): void
     {
-        $this->code = $code === null ? null : Str::upper(trim($code));
+        $this->arrivedCode = $code === null ? null : Str::upper(trim($code));
 
         if ($this->available && auth()->check()) {
             $this->seat();
@@ -87,20 +91,20 @@ new class extends Component
     #[Computed]
     public function bowlGroup(): ?Group
     {
-        if ($this->code === null || preg_match(SignInDestination::CODE_PATTERN, $this->code) !== 1) {
+        if ($this->arrivedCode === null || preg_match(SignInDestination::CODE_PATTERN, $this->arrivedCode) !== 1) {
             return null;
         }
 
-        return Group::query()->bowlGroups()->where('code', $this->code)->first();
+        return Group::query()->bowlGroups()->where('code', $this->arrivedCode)->first();
     }
 
     /** A code came, and it is neither a live Bowl Group nor the house's own. */
     #[Computed]
     public function deadCode(): bool
     {
-        return $this->code !== null
+        return $this->arrivedCode !== null
             && $this->bowlGroup === null
-            && $this->code !== $this->house?->code;
+            && $this->arrivedCode !== $this->house?->code;
     }
 
     /** @return Collection<int, Group> the reader's own Bowl Groups, by name */

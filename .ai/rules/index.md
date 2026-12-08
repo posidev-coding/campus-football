@@ -10,6 +10,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Ai/**,app/Support/Recap*.php,app/Support/AiFailure.php,app/Support/GamedayFallback.php,app/Support/StatAnswer.php,app/Support/Stats/StatCatalog.php,app/Livewire/Concerns/AsksQuestions.php,app/Support/HelpAnswer.php,app/Support/HelpTopics.php | .ai/rules/ai-layer.md |
 | app/Filament/** | .ai/rules/app-filament.md |
 | app/**,resources/views/**,tests/**,docs/** | .ai/rules/app-views.md |
+| app/Enums/SignInDestination.php,app/Http/Controllers/Auth/SignInLinkController.php,app/Actions/EnterBowlDoor.php,resources/views/livewire/bowl.blade.php | .ai/rules/auth-actions-views-livewire.md |
 | app/Actions/JoinGroup.php,resources/views/livewire/join.blade.php,resources/views/livewire/auth/register.blade.php,resources/views/livewire/group.blade.php | .ai/rules/auth-views-livewire.md |
 | app/Http/**, routes/** | .ai/rules/boost/http-routes.md |
 | app/Livewire/**, resources/views/** | .ai/rules/boost/livewire-views.md |
@@ -46,6 +47,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Http/Middleware/**,bootstrap/app.php,app/Actions/RecordActivity.php | .ai/rules/middleware-actions.md |
 | app/Models/**, database/migrations/**, resources/views/** | .ai/rules/migrations-views.md |
 | app/Support/SignInLink.php,app/Http/Controllers/Auth/SignInLinkController.php,app/Models/User.php,app/Notifications/** | .ai/rules/models-notifications.md |
+| app/Support/Bowl.php,app/Models/Group.php,app/Models/Contest.php,app/Support/Seats.php,tests/PickemFixtures.php | .ai/rules/models-support.md |
 | app/Services/Contests/ModeEngine.php,app/Actions/CrushTallboy.php,app/Actions/LockPick.php,app/Models/Pick.php | .ai/rules/models.md |
 | app/Actions/AutoPublishStandardSlate.php,app/Console/Commands/PublishSlatesCommand.php,app/Support/SlateFeasibility.php,app/Notifications/** | .ai/rules/notifications.md |
 | app/Support/Cadence.php,app/Actions/PublishSlate.php,app/Filament/Pages/PickemSettings.php,app/Models/Slate.php | .ai/rules/pages-models.md |
