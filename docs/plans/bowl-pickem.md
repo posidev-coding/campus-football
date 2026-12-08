@@ -1,0 +1,518 @@
+# Bowl Pick'em — one open slate, an email door, and Bowl Groups
+
+Planned 2026-12-08 in a cloud session that could read the code and the
+production board but could not run the suite. Written to be handed to a local
+session: everything it needs is here or cited, and nothing in it has been built.
+
+## Context
+
+The regular season is over and the product has one playing group. Measured from
+the production telemetry snapshot on 2026-12-07:
+
+- **One group plays.** Group 52 (Woodshed, 19 members) took 13 complete entries
+  on Nov 28. Every public room that week and the next had zero entries.
+- **That group then lost a Saturday.** Dec 5 could not seat a 15-game card, the
+  publish sweep left an unpublishable draft, and Saturday-to-Saturday retention
+  fell from 13 of 13 to 2 of 13 (CFB-170).
+- **Nobody is arriving.** Seven days: 3 member visitors, 0 registrations, and
+  3,697 of 3,728 guest visitors viewed exactly one page (crawlers).
+
+So this is not a funnel to tune. It is a new, smaller game that a person can be
+sent a link to: **every bowl, one shared slate, pick the winner, join with a
+name and an email.** It spreads only through links people pass along, which is
+why self-serve Bowl Groups are in the first cut and the lobby is not.
+
+The founder does not have most members' phone numbers — they arrived through
+work and friends of friends — so the app's own mail, push and inbox are the
+main channel to them, not a backstop.
+
+The postseason as production holds it (week id 109): **36 bowls, Dec 15 to
+Jan 2, and 11 playoff games, Dec 18 to Jan 25 — 47 games.** First kickoff is
+**Tue Dec 15, 5:30pm ET**.
+
+## Decisions locked with the user — do not re-ask
+
+| Question | Decision (2026-12-08) |
+|---|---|
+| Pick format | **Straight-up: pick the winner.** The spread is still SHOWN so people can see who is favored. This overrides "never straight-up" for this one mode only |
+| Scoring | Three tiers, as in [Tiers and scoring](#tiers-and-scoring) |
+| Sign-in | **Email, and no password needed.** A new person gives first name, last name and email and picks straight away; a sign-in link is emailed. Existing passwords keep working |
+| Confirmation | **An email must be confirmed within seven days of joining for the picks to count.** It never locks a game or closes the contest, and a late confirmation restores the whole entry — see [The confirmation rule](#the-confirmation-rule) |
+| Phone and text | **Dropped for this season.** No Twilio, no phone sign-in, no text reminders. Vonage failed validation, and a phone-only account could not be reminded at all |
+| Existing members | Recognized by their email, so they cannot end up with a second account |
+| Member mail | **Two messages:** a thank-you this week, the opening on Sunday — slice 7 |
+| Weekly pick'em | **Dark for this postseason.** The Picks tab is the bowl pick'em and nothing else |
+| Groups | **New Bowl Groups.** The existing unified group is not split, moved or touched |
+| Who can start a Bowl Group | **Any player** |
+| Reminders | Mail, push and the inbox. Mail only to a confirmed address |
+
+**Next season is a different shape, and it is not this plan:** groups persist
+year-round and a regular-season group gets a "bowl finale". Build nothing for
+that now, but do not block it — see [Next season](#next-season).
+
+## What the user has to provide
+
+1. **The board:** CFB-170, CFB-153, CFB-154, CFB-162 and CFB-169 sit in Inbox
+   with `ready_at` null. Move them to ready in the panel so `/work` can take
+   them.
+2. **Two Bowl Groups on launch morning** — Friends & Family and UT Work —
+   created on the bowl screen, so the opening message can offer both.
+3. **Answers to the open questions** at the end.
+
+## Things to know before starting
+
+**1. Check the data first. Nothing else matters if this is wrong.** At
+2:40pm ET on Dec 7, a day after selections, all 47 postseason games in
+production read TBD vs TBD. The cause is in `SyncGamesCommand`: `syncWeek()`,
+`recentTier()`, `refreshStaleOdds()` and `currentWeekNumber()` all resolve
+`Season::REGULAR`, so the hourly `current` tier and the nightly `recent` tier
+never fetch a bowl date. The only scheduled fetch of bowl dates before game day
+is the Tuesday 05:00 `season` tier (`routes/console.php`). Confirm that Tuesday
+Dec 8's run filled the matchups before writing a line of contest code.
+
+**2. Three quarterfinals showed a 12:00am kickoff on Jan 1.** That is a
+placeholder, not a time. Picks lock on `Game::hasKickedOff()`, which is a clock
+check, so a placeholder locks a game half a day early and invites the grader to
+read scores that do not exist. Find out whether the sync stores ESPN's
+time-valid flag. If it does not, the slate builder must name every game whose
+kickoff is exactly midnight ET in its dry run so a person sees it.
+
+**3. The engine is against-the-spread and one-Saturday all the way down.**
+`ModeEngine::validateForPublish()` is `final` and requires an exact slate size,
+a frozen half-point line on every game, `Game::inSlateWindow()` (Saturday, noon
+ET or later), every kickoff on `slates.saturday`, and a designated tiebreaker.
+`PickGrader` calls `SpreadGrader::resultFor()`, which throws without a frozen
+line. `slates.saturday` is `NOT NULL` with `unique(contest_id, saturday)`. A
+game with a TBD team cannot be published at all today.
+
+**4. Every verification mail assumes a password.** `verification.verify` sits
+inside the `auth` group (`routes/auth.php`), so a link opened in a browser with
+no session asks the reader to log in first, and its link is short-lived
+(`auth.verification.expire`). An account with no password cannot do that. Any
+confirmation link sent to a passwordless account — at sign-up, on resend, in
+the day-11 reminder — has to be the kind that signs the reader in.
+
+**5. Unconfirmed accounts are deleted, and that now agrees with the rule.**
+`User::prunable()` removes a never-confirmed account after 14 days, once the
+day-11 warning has gone out. Leave it alone: a person who ignores the sign-up
+mail, the deadline nudge and the warning has an entry that does not count
+anyway. Do make sure the day-11 mail works for a passwordless account (item 4).
+
+**6. The reminder stamps are per slate, once.** `picks_reminded_at` and
+`last_call_sent_at` give a slate one reminder wave ever. A 47-game slate over
+six weeks needs its own daily cadence, not this machinery.
+
+**7. Do not add a `UxSignal` case.** The enum is bounded on purpose
+(`docs/plans/app-invites.md`, `.ai/rules/enums.md`). Fire `Registered` from the
+new door so `CountRegistration` counts it; read everything else from tables.
+
+**8. Voice still applies.** Pick'em is a LOUD surface: every new string gets
+all three `ContentRating` registers through `Voice`. Keep the string count
+small rather than skipping registers.
+
+**9. Tooling.** This plan was written without Boost (it failed to connect) and
+without a vendor directory. The local session has both: `search-docs` before
+the Livewire and notification work, `database-schema` before each migration,
+and `record-rule` for the durable decisions listed at the end.
+
+## Tiers and scoring
+
+One pick meaning everywhere: tap the team you think wins. Tiers change only the
+payoff.
+
+| Heading | Stored `tier` | Games | Pays |
+|---|---|---|---|
+| Playoff — National Championship | 1 | 1 | 20 |
+| Playoff — Semifinal | 2 | 2 | 12 |
+| Playoff — Quarterfinal | 3 | 4 | 8 |
+| Playoff — First Round | 4 | 4 | 5 |
+| Main Card — a bowl with a CFP-ranked team | 5 | ~10 | 5 |
+| Undercard — every other bowl | 6 | ~26 | 2, and **4 when the underdog wins** |
+
+About 200 points, roughly half in the playoff, on purpose. Only seven games are
+played after Jan 2; if they were cheap the contest would be decided three weeks
+before it ends and nobody would open the app in January. Late joiners miss only
+the early, 2-point games.
+
+The three headings (Playoff, Main Card, Undercard) are screen vocabulary. The
+six stored tiers are what grades, so a round is decided once, at build, where a
+person can read it — never re-parsed from `games.note` on a scoring drive.
+
+**The spread is information, and it is frozen.** The first time a slate game
+has a usable current line (`GameQualityScore::usableCurrentOdd()`,
+`ContestLine::seedValues()`), write `spread`, `market_spread`,
+`favorite_team_id`, `odds_provider` and `odds_captured_at` once and never
+rewrite them. The card shows that line and its date. The same frozen favorite
+decides the Undercard bonus, so the "+2 upset" chip can never flip after
+somebody has picked. A game with no line shows no line and pays no bonus — it
+is skipped, never guessed.
+
+## The confirmation rule
+
+A person picks the moment they join. Their email has to be confirmed for those
+picks to count.
+
+**This deadline is about the email address and nothing else.** Joining stays
+open through the title game, and every game locks at its own kickoff, exactly
+as in the regular season. Somebody who joins on Dec 28 has missed the early
+games, picks everything still to be played, and has their own seven days to
+confirm. Nothing in this rule closes the contest or locks a game early.
+
+- **The deadline is seven days after joining.** One rule, the same for
+  everybody, with no calendar date in it — a fixed date reads as the contest
+  closing, and it would lock out anyone who joined after it. Seven because it
+  is easy to say, it spans a weekend for somebody who rarely opens that
+  inbox, and it sits ahead of the account's own clock: the nudge on day 6,
+  off the boards on day 7, the existing warning on day 11, the existing
+  deletion on day 14. The window is one constant; do not scatter the number.
+- **Inside the window, unconfirmed:** picks are accepted and graded, and the
+  entry is on every board, marked unconfirmed.
+- **Past the deadline, still unconfirmed:** the entry is off every board, new
+  picks are refused, and no reminder is sent. The screen says one thing:
+  confirm to get back on.
+- **Confirmed, at any time:** the entry counts, whole — decided by the
+  founder, 2026-12-08. Somebody who confirms late has already paid for it in
+  the games that kicked off while they were locked out. Nothing is voided and
+  nothing is written on their behalf.
+- **At settlement** only a confirmed entry can place.
+- One question, asked in one place. A single predicate answers "does this
+  entry count right now" for the pick action, every board and the reminder
+  audience, so the three can never disagree.
+
+An existing member's email is already confirmed, so none of this touches them.
+
+## Build order
+
+Each slice is its own branch and pull request off `main`, lands green, and is
+invisible until `BOWL_OPEN` is set — a plain config flag, read directly, so a
+guest and a member always get the same answer (`.ai/rules/partials.md` is what
+goes wrong when a guest's answer rides Pennant). Read `CLAUDE.md` and match
+`.ai/rules/index.md` against the paths before each slice.
+
+### Slice 0 — four board cards, through `/work`
+
+One card per branch, as the `work` skill requires. `CFB_BOARD_URL` must point
+at production or the commands read an empty local table.
+
+| Card | Why it is in this plan |
+|---|---|
+| CFB-170 | The publish sweep creates a draft before asking whether the Saturday can seat the mode. It will recur on every bowl Saturday until slice 2 lands, and its fix is the half of slice 2 that already has a brief |
+| CFB-153 + CFB-154 | A Redis connect stall 500s any throttled route, and it threw again on Dec 7. The door and the sign-in link are throttled routes. Same root cause; size them together |
+| CFB-162 | The grader moves `picks.updated_at`, so every entrant is counted active on every scoring drive. Unfixed, 47 graded games make this contest read as a success whatever happens |
+| CFB-169 | `FeedRun::begin()` runs outside the guard, so a sweep can die before doing any work. Every new command here uses that trait |
+
+The other 22 open cards wait until after Jan 25.
+
+### Slice 1 — a daily postseason sync
+
+- A `postseason` tier on `cfb:games` that syncs the postseason week through
+  `SyncGames::week()`. Resolve the week from the `Season::POSTSEASON` row for
+  the year `CfbCalendar` reports — never a hardcoded id or year.
+- Schedule it daily in the early morning ET while `CfbCalendar::phase()` is
+  postseason, and once more late evening so a decided playoff round's next
+  matchup appears the same night.
+- **State the request cost in the command output and the schedule comment.**
+  The `season` tier is documented at about 213 requests while ESPN refuses date
+  ranges, one per ET day. Measure what one postseason-week pass costs and keep
+  it inside the sync cost tiers; skip days already played.
+- Lines ride the same payload (`SyncOdds::fromCompetition()`), so this is also
+  what makes bowl lines daily instead of weekly.
+- Tests: the tier fetches the postseason week and no regular week; a TBD slot
+  becoming a real team updates the row; the schedule entry is gated on phase.
+
+### Slice 2 — the weekly cadence goes dark in the postseason
+
+- `pickem:publish-slates` and the lobby spawn and stocking sweeps no-op, with
+  a line saying so, while the phase is postseason. Gate on
+  `CfbCalendar::phase()`, never on a date.
+- `/picks` and `/lobby` send people to `/bowl` while `BOWL_OPEN` is on and the
+  phase is postseason. Group 52's clubhouse keeps its season and gains one
+  card pointing at the bowl pick'em. Nothing about that group's data changes.
+- `PickemPreflight` will read red all postseason (it wants 15 lined Saturday
+  games). Either teach its rows the postseason or pause the advisor routine
+  until Jan 26, or it will file that red row weekly.
+- Tests: a sweep run in the postseason creates no slate row and no room; the
+  same run in the regular season is unchanged.
+
+### Slice 3 — sign in by emailed link
+
+Small on purpose. Email stays the identity, nothing about existing accounts
+changes, and no vendor is added.
+
+**The schema.** `users.password` becomes nullable. Null means the account has
+no password — never a random hash standing in for one. Confirm the password
+login form answers a passwordless account with its ordinary "those credentials
+do not match", not an error.
+
+**The link.** One signed route that signs a person in to **their own** account
+and then lands on one of a fixed list of destinations. Opening it confirms the
+email when it was not confirmed yet — the reader has just proved they own the
+inbox. On that first confirmation, end every other session of the account, so
+whoever typed the address in is not left signed in to it. Refuse the link for
+admins; they use the panel. Lifetimes: short for a link somebody just asked
+for, seven days for the two member messages in slice 7.
+
+**One mail, not two.** `Registered` triggers the framework's verification
+mail. A passwordless account must get the sign-in-and-confirm mail instead of
+it, not in addition. The same goes for "resend" and the day-11 warning.
+
+**The login screen** gains "Email me a sign-in link" beneath the existing
+form. Without it a passwordless person on a new device has no way in.
+`/register`, the Home sign-up wizard and the Filament login are untouched.
+
+**Abuse.** A public form that sends mail to any address is a way to spam
+strangers. Named rate limits per address and per IP on both send endpoints,
+and they count against the existing daily mail budget.
+
+Tests: the link signs in the right account and no other; it expires; a
+tampered or unknown destination is refused; it is refused for an admin; first
+use confirms the email and ends other sessions; a passwordless account gets
+exactly one mail on sign-up; the rate limits hold. The suites in
+`tests/Feature/Auth` and `tests/Feature/Onboarding` stay green and whole —
+nothing they cover is being removed.
+
+### Slice 4 — the bowl contest engine
+
+- **`ContestMode::Bowl`** (`bowl`) and **`BowlMode extends ModeEngine`**.
+  Every `match` in the enum gains an arm, and every place that offers modes to
+  a group (`ContestMode::cases()`, `available()`, the mode doors, the lobby
+  explainer, `pickem:merge-groups --mode`) must not offer this one.
+- **A seam in `ModeEngine`, not a fork.** Keep `validateForPublish()` final.
+  Move the cadence invariants (size, line, Saturday window, same Saturday,
+  tiebreaker, tier spec) behind one overridable hook whose default is today's
+  behavior exactly. `BowlMode` replaces them: every game is in the postseason
+  week, every game carries a tier 1–6, nothing has kicked off, a TBD team and
+  a missing line are both allowed.
+- **Grading.** Give the engine the result question
+  (`resultFor(SlateGame, Game, int $teamId)`), defaulting to `SpreadGrader`.
+  `BowlMode` answers win or loss by score. A tied score in a live game is not
+  a loss and not a push: leave the pick ungraded until somebody leads. Never
+  grade a game with a null score.
+- **Points.** `TIER_POINTS = [1 => 20, 2 => 12, 3 => 8, 4 => 5, 5 => 5, 6 => 2]`
+  and `UPSET_BONUS = 2` on tier 6 only, paid when the game is complete, the
+  picked team won, and it is not the frozen favorite. No frozen favorite, no
+  bonus. No Lock, no Tallboy, no Bear.
+- **`slates.saturday` becomes nullable** and the bowl slate stores null: it has
+  no Saturday, and a made-up one is the default-for-missing-data bug.
+  `week_id` is the real postseason week. Then prove the wall: a test that
+  publishes a bowl slate and runs every `pickem:*` sweep, asserting none of
+  them touches it or throws. Find the readers with
+  `grep -rn "saturday" app resources routes` — settle, remind, announce,
+  `PickemPulse`, `TelemetrySnapshot`, `Leaderboard`, `SlateResults`,
+  `WeekTrends`, `MakePick::milestones()`.
+- **`pickem:bowl-slate {--dry} {--force}`**, on `TracksFeedRun`, zero ESPN
+  requests. It creates the house group ("Bowl Pick'em", a new `bowl` kind),
+  its one contest and its one slate if missing, then adds every postseason
+  game that carries a note:
+  - Playoff tier from the note's round wording. An unrecognized
+    `College Football Playoff…` note stops the run rather than guessing.
+  - Notes beginning `FCS` are not bowls and are left out.
+  - Main Card when either team is in the season's final CFP release in
+    `rankings`; Undercard otherwise. A non-playoff bowl with a TBD team cannot
+    be tiered yet: leave it off and say so.
+  - Freezes a line where one exists and none is frozen.
+  - Re-runnable after each sync. It adds, it never removes, and it never
+    changes the tier of a game that has picks.
+  - `--dry` prints every game, its tier, its points, its line and any
+    placeholder kickoff. Run it against real data and read it before `--force`.
+- **`MakeBowlPick`** — a new action with its own gates, leaving `MakePick`
+  alone: signed in, the entry counts under the confirmation rule, seated in
+  the house group, slate published, both teams known, not kicked off, team is
+  in the game. No handle. No XP this year. `Pick::visibleTo()` keeps picks
+  private until kickoff.
+- Tests: every tier's payoff; the upset bonus's four conditions, each broken
+  back; a tie mid-game; a TBD game refuses a pick and accepts one once teams
+  land; the builder's idempotence; a weekday bowl grades live off
+  `GameScoreChanged`; and the confirmation rule at each of its four states.
+
+### Slice 5 — Bowl Groups and joining
+
+- A Bowl Group is a `groups` row of kind `bowl` with a name, a code and
+  members, and **no contest of its own**. Its leaderboard is the house slate's
+  entries filtered to its members. A person in two groups picks once.
+- **The door:** first name, last name, email, one button.
+  - An email nobody holds: the account is created with no password,
+    `Registered` fires, they are signed in with `remember`, seated, and
+    picking. The sign-in-and-confirm mail goes out behind them.
+  - An email somebody holds: nobody is signed in at the door. A sign-in link
+    goes to that inbox and the screen says to check it, with "use your
+    password instead" beside it. This is what makes a second account
+    impossible for an existing member.
+  - Signed in already: there is no door. They are seated.
+- `JoinBowl` seats a person in the house group, and in the Bowl Group when a
+  code came with them. `CreateBowlGroup` takes one field, a name, and seats
+  the creator. Neither goes through `CreateGroup` or `JoinGroup`, whose gates
+  and side effects (mode choice, handle, first-group XP, room caps) do not
+  apply.
+- Routes: `/bowl` and `/bowl/{code}`, public. A dead code says so on the
+  page; it is never a 404. The existing `/join` machinery is not touched.
+- The share affordance reuses what exists: `navigator.share()`,
+  `InviteTemplates`, `QrCode`.
+- Tests: all three door cases; joining by code seats both; a group's board
+  shows only its members; creating a group needs only a name.
+
+### Slice 6 — the one screen
+
+`resources/views/livewire/bowl.blade.php`, designed at 390px.
+
+- **Guest:** the group's name when a code is present, one line of pitch, the
+  door inline, and the slate below it read-only.
+- **Three tabs, no more** (`x-plate` throws past three): Picks, Standings,
+  Groups.
+- **Picks:** games by day, the next unpicked game first, played games folded
+  away. Each card: bowl name, tier and what it pays, the frozen line, the
+  upset chip on the Undercard underdog. A tap saves; there is no submit. A TBD
+  game says when its teams are decided and cannot be tapped. A running count
+  of picks made out of games available.
+- **Standings:** Overall and each of my Bowl Groups. Rank, name (first name
+  and last initial; handles are not required here), points, correct of
+  played. Entries that count, and only those; an unconfirmed one inside its
+  window carries a mark.
+- **Groups:** my groups with their share links, and "Start a group".
+- **Unconfirmed:** one band that cannot be dismissed, naming the deadline and
+  offering a resend. `verify-callout` already polls for the confirmation and
+  is the component to reuse.
+- Chrome rules hold: no `<flux:select>`, nothing scrolls horizontally,
+  Bootstrap Icons as children, every loop child keyed.
+- Verify with `/__device?path=/bowl&w=390,768&h=800` in light and dark, and
+  assert end states rather than animations.
+
+### Slice 7 — two messages to existing members
+
+There is no broadcast tool in the app: every notification is purpose-built.
+`GroupsMerged` is the precedent to copy — `database` always, `mail` for a
+confirmed email, push where a subscription exists. Both messages respect the
+pick'em mail consent and carry the one-click unsubscribe. Both mails use slice
+3's signed link, because a mailed link opens a browser where the member is
+usually signed out.
+
+**7a — the thank-you, this week.** `pickem:season-wrap {--dry} {--user=}`, to
+every existing confirmed account.
+
+- Thank you for the season.
+- Bowl Pick'em opens Sunday: every bowl, one slate, pick the winner.
+- One sentence on sign-in: no password needed anymore, the link in a message
+  signs you in. Their password still works.
+- One button, "See how the season finished", signing them in to their
+  group's final standings. It gives the message something to do, and it puts
+  the signed link in front of nineteen friendly people three days before the
+  opening depends on it.
+
+A draft of the Medium register, for the founder to edit; Mild and Spicy are
+written with it, through `Voice`:
+
+> **Thanks for the season. Bowls are next.**
+> Thanks for playing this year. Bowl Pick'em opens Sunday: every bowl, one
+> slate, pick the winner. No spreads to sweat.
+> One change you will like: no more passwords. A link like the one below
+> signs you in.
+> **[See how the season finished]**
+
+Whether it also says that championship week never got a slate is the
+founder's call. The recommendation is one plain sentence owning it: these are
+people who noticed.
+
+**7b — the opening, on launch day.** `pickem:bowl-invite {--dry}
+{--groups=}`: "Bowl Pick'em is open", signing them in to `/bowl`. The merge
+deleted the old groups, so the app does not know who was Friends & Family and
+who was UT Work. Name the founder's two Bowl Groups with `--groups` and the
+message offers a button for each; people sort themselves.
+
+**Two sends, then quiet.** After the opening, the only thing these members
+hear is slice 8's game-day reminder, and only on a day they have open picks.
+
+Tests: `--dry` sends nothing; a second run does not send twice; an
+unsubscribed member gets no mail and still gets the inbox row; each button
+signs in the right account and lands where it says.
+
+### Slice 8 — game-day reminders
+
+- `pickem:bowl-remind`, each morning ET on a day with a bowl kickoff. The
+  audience is house-group **members** whose entry counts and who have a
+  pickable, unpicked game today — memberships, never entries, or it reminds
+  only people who already played.
+- One per person per day, enforced by a key, not by the slate's stamps.
+- Channels: mail for a confirmed email on the pick'em list; push where
+  subscribed; the inbox always.
+- **The deadline nudge:** one mail to each unconfirmed entrant the day before
+  their window closes, carrying the sign-in-and-confirm link. Once, by key.
+- Tests: a member with every game picked hears nothing; a second run the same
+  day sends nothing; an unconfirmed address gets the nudge and no reminder.
+
+## After launch, by the date it is needed
+
+| By | What |
+|---|---|
+| Dec 19 | Confirm the evening sync puts quarterfinal teams on the slate the night the first round ends |
+| Jan 15 | The tiebreaker: combined points in the title game, asked when that game becomes pickable. `EnterTiebreaker` gates on a handle; this needs its own action |
+| Jan 26 | Settlement: one run after the title game is final, confirmed entries only, then the announcement |
+
+## Not building
+
+Phone sign-in, Twilio and text reminders. Removing passwords. Tallboys, the
+Lock and the Bear. XP or currency for bowl picks. Talk for Bowl Groups. Tours,
+the team picker and the handle claim on any bowl path. A lobby. Account
+merging. A new `UxSignal`.
+
+## Schedule
+
+| Day | Work |
+|---|---|
+| Tue Dec 8 | Confirm matchups landed. Slice 0. Slice 1 |
+| Wed Dec 9 | Slice 3. Slice 7a. Slice 2 |
+| Thu Dec 10 | Send the thank-you. Slice 4. Dry-run the builder on real data |
+| Fri Dec 11 | Slices 5 and 6 |
+| Sat Dec 12 | Slices 7b and 8. Device pass. Rehearse in production with `BOWL_OPEN` off, as an admin |
+| Sun Dec 13 | The founder creates the two Bowl Groups. Open it. Send the opening. Share the group links wherever those groups already talk |
+| Tue Dec 15 | First kickoff, 5:30pm ET |
+
+It is a full week, and the engine (slice 4) is now the largest piece. **If
+slice 4 is not merged by the end of Friday, stop and say so** rather than
+shipping a screen on an engine nobody has dry-run. If something has to go, cut
+in this order: the upset bonus, the deadline nudge, the daily reminder.
+Self-serve groups go last; they are the only way this reaches anyone the
+founder cannot reach himself.
+
+## How we will know
+
+No new instruments. A `pickem:bowl-status` command reading tables, zero
+requests: house-group seats per day, accounts created through the door and how
+many confirmed, players with one pick and with ten, picks per game day, Bowl
+Groups and their sizes. CFB-162 has to be fixed first or the existing activity
+numbers will overstate all of it.
+
+## Open questions for the user
+
+1. **Success, in numbers, written down before launch.** A suggestion to argue
+   with: 40 players with a pick by Dec 20, 25 of them new accounts, and 60% of
+   those still picking on Jan 1.
+2. **The advisor routine during bowl season:** pause it, or accept weekly
+   preflight noise.
+3. **The thank-you's copy:** the draft in slice 7a, and whether it owns that
+   championship week had no slate.
+
+## Rules to record when the work lands
+
+With Boost's `record-rule`, not by hand:
+
+- Bowl mode is straight-up; every other mode stays against the spread.
+- A bowl slate has a null `saturday`; every weekly reader must leave it alone.
+- The bowl line is frozen once and is information plus the upset bonus, never
+  a grading line.
+- A null password means the account has none, and any confirmation link sent
+  to such an account must sign the reader in.
+- Whether a bowl entry counts is one predicate, asked by the pick action, the
+  boards and the reminder audience alike.
+
+`docs/game-modes.md`, `docs/roadmap.md` and `docs/product.md` each state
+something this plan overrides (against-the-spread only, the postseason left in
+2016, confirmation and the handle before a pick). Update them with the user's
+go-ahead once the slices are merged.
+
+## Next season
+
+Groups persist year-round and a regular-season group plays a bowl finale. This
+year's shape already allows it: the bowl slate is one house slate, and a
+group's board is a filter over it by membership, so next year an existing group
+gets its bowl board without a second slate or a second set of picks. The Bowl
+Group kind is this season's shortcut and can be retired then.
