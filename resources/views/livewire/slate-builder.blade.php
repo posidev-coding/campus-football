@@ -70,7 +70,10 @@ new class extends Component
      * numbers the refusal states and the next Saturday it could go up,
      * already formatted. Plain scalars — it rides to the browser and back.
      *
-     * @var array{viable: int, scheduled: int|null, needed: int, awaitingLines: bool, next: string}|array{}
+     * `postseason` is SlateFeasibility's gate: the weekly pick'em is dark,
+     * and the refusal names that instead of a next Saturday.
+     *
+     * @var array{viable: int, scheduled: int|null, needed: int, awaitingLines: bool, postseason: bool, next: string}|array{}
      */
     public array $thinWindow = [];
 
@@ -145,6 +148,7 @@ new class extends Component
                     'scheduled' => $window['scheduled'],
                     'needed' => $window['needed'],
                     'awaitingLines' => $window['awaitingLines'],
+                    'postseason' => $window['postseason'],
                     'next' => $window['next']->format('M j'),
                 ];
 
@@ -481,7 +485,18 @@ new class extends Component
 <div class="flex flex-col gap-5 md:mx-auto md:w-full md:max-w-3xl">
     <h1 class="sr-only">Build the slate</h1>
 
-    @if ($thinWindow !== [] && $thinWindow['awaitingLines'])
+    @if ($thinWindow !== [] && $thinWindow['postseason'])
+        {{-- THE POSTSEASON, for a typed or bookmarked URL: the weekly
+             pick'em is dark, refused before any draft is written, and the
+             one door goes back to the clubhouse — never to a Saturday. --}}
+        <div class="flex flex-col gap-3 rounded-xl border border-dashed border-zinc-300 p-4 dark:border-zinc-700" data-postseason-dark>
+            <flux:heading size="lg">No weekly slate in the postseason</flux:heading>
+            <flux:subheading>{{ Voice::line('group.slate.postseason') }}</flux:subheading>
+            <flux:button :href="route('pickem.group', $group)" wire:navigate variant="primary" class="self-start">
+                Open the clubhouse
+            </flux:button>
+        </div>
+    @elseif ($thinWindow !== [] && $thinWindow['awaitingLines'])
         {{-- Enough football, not enough lines yet: the clubhouse's own
              wait, for anyone who arrived by URL. --}}
         <div class="flex flex-col gap-3 rounded-xl border border-dashed border-zinc-300 p-4 dark:border-zinc-700">

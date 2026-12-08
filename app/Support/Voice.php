@@ -1191,6 +1191,17 @@ class Voice
          * around it is yours and runs to the bowls.
          */
         /*
+         * The clubhouse's "not yet" block while the weekly pick'em is dark
+         * for the postseason (SlateFeasibility's postseason gate). Under a
+         * plain fact line; it must not point at a next Saturday.
+         */
+        'group.slate.postseason' => [
+            'pg' => 'The weekly slates are done until next season. Your standings stay right where you left them.',
+            'pg13' => 'The weekly grind is off for bowl season. The season stands exactly as it finished.',
+            'r' => 'No weekly slate until next fall. The season is in the books, and so is every bad pick in it.',
+        ],
+
+        /*
          * The clubhouse's one card while the bowl pick'em is open
          * (App\Support\Bowl). The group keeps its season; this only says
          * where the game went. The title beside it stays plain.

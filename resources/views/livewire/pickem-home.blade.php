@@ -375,7 +375,14 @@ new class extends Component
          */
         $counts = null;
 
-        return $groups->map(function (Group $group) use ($contests, $slates, $tallies, $entries, $wins, $fallbackDeadline, $week, $pending, &$counts) {
+        /*
+         * Whether the weekly pick'em is dark for the postseason — asked AT
+         * MOST ONCE, and only when a private group's card is waiting on a
+         * slate, the one card it changes. Same reference trick as $counts.
+         */
+        $postseason = null;
+
+        return $groups->map(function (Group $group) use ($contests, $slates, $tallies, $entries, $wins, $fallbackDeadline, $week, $pending, &$counts, &$postseason) {
             $contest = $contests->get($group->id);
             $slate = $contest === null ? null : $slates->get($contest->id);
             $slateTallies = $slate === null ? null : $tallies->get($slate->id);
@@ -401,8 +408,21 @@ new class extends Component
              */
             $buildable = true;
             $awaitingLines = false;
+            $dark = false;
 
-            if ($commissioner && $state === 'waiting' && $contest !== null && ! $group->isRoom() && $week !== null && $pending !== null) {
+            /*
+             * THE POSTSEASON: no weekly slate is coming, for anybody. The
+             * card says so to every member — not "your commissioner is on
+             * the clock" — and a commissioner loses the build door with
+             * it, on the same gate the sweeps and SlateFeasibility read.
+             */
+            if ($state === 'waiting' && $contest !== null && ! $group->isRoom()) {
+                $postseason ??= SlateFeasibility::postseason();
+                $dark = $postseason;
+                $buildable = ! $dark;
+            }
+
+            if (! $dark && $commissioner && $state === 'waiting' && $contest !== null && ! $group->isRoom() && $week !== null && $pending !== null) {
                 $counts ??= app(SuggestSlate::class)->counts($contest, $week, $pending);
 
                 $window = SlateFeasibility::fromCount($counts['viable'], $contest, $pending, $counts['scheduled']);
@@ -416,6 +436,7 @@ new class extends Component
                 'commissioner' => $commissioner,
                 'buildable' => $buildable,
                 'awaitingLines' => $awaitingLines,
+                'postseason' => $dark,
                 'state' => $state,
                 'made' => (int) ($tally->made ?? 0),
                 'total' => $slate?->games->count() ?? 0,

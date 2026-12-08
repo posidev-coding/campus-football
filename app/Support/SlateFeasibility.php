@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Contest;
 use App\Models\Week;
+use App\Services\CfbCalendar;
 use App\Services\Contests\SuggestSlate;
 use Carbon\CarbonInterface;
 
@@ -29,17 +30,36 @@ use Carbon\CarbonInterface;
  * deliberately NOT cheap enough for a list. A screen showing many cards
  * resolves the count ONCE (`fromCount()`) and compares every row against
  * it; per row it would be a slate suggestion per row.
+ *
+ * THE POSTSEASON closes every door at once. While
+ * CfbCalendar::postseasonInView() is true the weekly pick'em is dark
+ * (bowl-pickem.md): the sweeps stand down, and a commissioner must not be
+ * offered a weekly slate of bowl games either. `postseason` is that gate
+ * riding the answer, and it makes `ok` false — so the clubhouse, the My
+ * Picks card, Home's build nudge and the wizard, which all read `ok`, close
+ * together on the same gate the sweeps read, and each surface says why off
+ * the flag rather than promising "next Saturday".
  */
 class SlateFeasibility
 {
     /**
-     * @return array{ok: bool, viable: int, scheduled: int|null, needed: int, awaitingLines: bool, next: CarbonInterface}
+     * @return array{ok: bool, viable: int, scheduled: int|null, needed: int, awaitingLines: bool, postseason: bool, next: CarbonInterface}
      */
     public static function for(Contest $contest, Week $week, CarbonInterface $saturday): array
     {
         $counts = app(SuggestSlate::class)->counts($contest, $week, $saturday);
 
-        return self::fromCount($counts['viable'], $contest, $saturday, $counts['scheduled']);
+        return self::fromCount($counts['viable'], $contest, $saturday, $counts['scheduled'], self::postseason());
+    }
+
+    /**
+     * The calendar half of the answer, for a screen that resolves the count
+     * once and calls fromCount() per row — ask this once beside it, never
+     * per row.
+     */
+    public static function postseason(): bool
+    {
+        return app(CfbCalendar::class)->postseasonInView();
     }
 
     /**
@@ -54,18 +74,23 @@ class SlateFeasibility
      * a wait, not a verdict, and the copy must not send the commissioner
      * to next week over it. Unknown (null) never claims it.
      *
-     * @return array{ok: bool, viable: int, scheduled: int|null, needed: int, awaitingLines: bool, next: CarbonInterface}
+     * `$postseason` is {@see self::postseason()}, asked once by the caller.
+     * It closes the door whatever the count says, and it is never a wait:
+     * `awaitingLines` stays false under it, because no line ends it.
+     *
+     * @return array{ok: bool, viable: int, scheduled: int|null, needed: int, awaitingLines: bool, postseason: bool, next: CarbonInterface}
      */
-    public static function fromCount(int $viable, Contest $contest, CarbonInterface $saturday, ?int $scheduled = null): array
+    public static function fromCount(int $viable, Contest $contest, CarbonInterface $saturday, ?int $scheduled = null, bool $postseason = false): array
     {
         $needed = $contest->mode->engine($contest->settings)->slateSize();
 
         return [
-            'ok' => $viable >= $needed,
+            'ok' => ! $postseason && $viable >= $needed,
             'viable' => $viable,
             'scheduled' => $scheduled,
             'needed' => $needed,
-            'awaitingLines' => $viable < $needed && $scheduled !== null && $scheduled >= $needed,
+            'awaitingLines' => ! $postseason && $viable < $needed && $scheduled !== null && $scheduled >= $needed,
+            'postseason' => $postseason,
             // The next Saturday on the calendar, not the next one proven
             // to be playable — the copy says "can", never "will".
             'next' => $saturday->copy()->addWeek(),
