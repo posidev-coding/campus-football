@@ -103,8 +103,11 @@ function registeredPickemCommands(): array
 }
 
 it('names every pickem command the wall runs', function () {
+    // pickem:bowl-slate is the bowl's own builder, not a weekly reader; it
+    // is covered by BowlSlateCommandTest and deliberately not run here.
     expect(registeredPickemCommands())->toBe([
         'pickem:announce',
+        'pickem:bowl-slate',
         'pickem:merge-groups',
         'pickem:open-lobbies',
         'pickem:preflight',

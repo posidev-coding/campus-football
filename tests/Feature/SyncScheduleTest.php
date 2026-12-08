@@ -465,6 +465,7 @@ it('resolves a ledger key for every pick\'em sweep, not just the reminder', func
         ->mapWithKeys(fn (array $task) => [$task['name'] => $task['tracked']]);
 
     expect($tracked->all())->toBe([
+        'pickem:bowl-slate' => 'bowl-slate',
         'pickem:publish-slates' => 'publish-slates',
         'pickem:remind' => 'pick-reminders',
         'pickem:settle' => 'settle-slates',
