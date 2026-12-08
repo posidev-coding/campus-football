@@ -55,6 +55,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Providers/** | .ai/rules/providers.md |
 | VERSION,app/Support/Release.php,.github/workflows/release.yml,.github/scripts/next-version.sh,config/cfb.php | .ai/rules/scripts.md |
 | app/Support/**, app/Services/** | .ai/rules/services.md |
+| app/Actions/MakeBowlPick.php,app/Support/Bowl.php,app/Actions/BuildBowlSlate.php | .ai/rules/support-actions.md |
 | routes/**,app/Http/Controllers/Ops/**,app/Support/RemoteBoard.php,app/Console/Commands/Issue*.php | .ai/rules/support-console-commands.md |
 | app/Actions/GrantWalletEntry.php,app/Actions/EnterFilmRoom.php,app/Support/RankLadder.php,app/Support/PickemPreflight.php | .ai/rules/support-support.md |
 | resources/views/livewire/tour.blade.php,app/Support/Tours.php,resources/views/livewire/pickem-home.blade.php | .ai/rules/support-views-livewire.md |

@@ -267,6 +267,24 @@ Schedule::command('cfb:games --tier=postseason --year=current')
     ->withoutOverlapping(60);
 
 /*
+ * Bowl Pick'em's house slate, topped up after the morning postseason sync:
+ * a matchup decided overnight joins the slate, and a line that appeared
+ * since yesterday is frozen while its game is still to kick. A line is only
+ * ever frozen BEFORE kickoff, so nobody has to remember to run this on the
+ * day a late line posts. Fifteen minutes behind the 04:10 sync, on the same
+ * gate.
+ *
+ * Without --force it only tops up a slate that exists; creating the house
+ * group is a person running --force. Zero ESPN requests — DB only.
+ */
+Schedule::command('pickem:bowl-slate')
+    ->dailyAt('04:25')
+    ->timezone($tz)
+    ->when($inSeason)
+    ->when($postseasonInView)
+    ->withoutOverlapping(30);
+
+/*
  * The player layer. Rosters change slowly and cost one request per team, so
  * weekly is ample; nothing here is ever on a live path. Recruiting is capped
  * (see SyncRecruiting) and matters most through the signing periods.
