@@ -41,6 +41,12 @@
              BOWL_OPEN=true in .env would otherwise send every /picks and
              /lobby test to /bowl; the tests that want it on set the config. -->
         <env name="BOWL_OPEN" value="false"/>
+        <!-- The bowl slate's first day, pinned UNSET: "(null)" is how env()
+             spells null, and a blank would be refused as a bad date. A
+             developer rehearsing with BOWL_FIRST_DAY in .env would otherwise
+             drop the early bowls out of every pickem:bowl-slate test; the
+             tests that want a first day set the config. -->
+        <env name="BOWL_FIRST_DAY" value="(null)"/>
         <env name="DB_CONNECTION" value="mysql"/>
         <env name="DB_DATABASE" value="campusfootball_test"/>
         <env name="DB_URL" value=""/>

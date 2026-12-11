@@ -15,6 +15,7 @@ use App\Models\Week;
 use App\Services\CfbCalendar;
 use App\Services\Contests\BowlLine;
 use App\Services\Contests\BowlMode;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -53,6 +54,13 @@ use Illuminate\Support\Str;
  * the close, and that closing line is the Undercard's upset test. When the
  * book shows nothing, the last line seen stands: a blank is never written
  * over a line.
+ *
+ * The slate may be given a FIRST DAY (config cfb.bowl_first_day, decided
+ * 2026-12-11): a game not yet on the slate that kicks off before the start
+ * of that day, Eastern, is left off and named, on the first build and on
+ * every top-up. Unset means no first day and every game is offered. A value
+ * that is not a real date STOPS the run — it is never read as "none". And it
+ * only keeps games off: one already on the slate stays, as every row does.
  */
 class BuildBowlSlate
 {
@@ -104,13 +112,18 @@ class BuildBowlSlate
      *     contest: ?Contest,
      *     slate: ?Slate,
      *     cfp_release: string,
-     *     rows: list<array{game: Game, action: string, tier: ?int, stored_tier: ?int, stored_line: ?array, reason: ?string, line: string, write: ?array, placeholder: bool}>,
+     *     first_day: ?CarbonImmutable,
+     *     rows: list<array{game: Game, action: string, tier: ?int, stored_tier: ?int, stored_line: ?array, reason: ?string, line: string, write: ?array, placeholder: bool, before_first_day: bool}>,
      * }
      *
      * @throws BowlSlateRefused
      */
     public function plan(): array
     {
+        // Read once, and first: an unreadable first day refuses the run
+        // before anything else is decided.
+        $firstDay = $this->firstDay();
+
         $year = $this->calendar->currentYear();
 
         $postseason = Season::query()->where(['year' => $year, 'type' => Season::POSTSEASON])->first()
@@ -138,7 +151,7 @@ class BuildBowlSlate
             ->orderBy('id')
             ->get();
 
-        $rows = $games->map(fn (Game $game) => $this->row($game, $week, $ranked, $onSlate->get($game->id)))->all();
+        $rows = $games->map(fn (Game $game) => $this->row($game, $week, $ranked, $onSlate->get($game->id), $firstDay))->all();
 
         return [
             'year' => $year,
@@ -146,8 +159,64 @@ class BuildBowlSlate
             'contest' => $contest,
             'slate' => $slate,
             'cfp_release' => $release,
+            'first_day' => $firstDay,
             'rows' => $rows,
         ];
+    }
+
+    /**
+     * The slate's first day — the START of that day in cfb.timezone — or
+     * null when none is set, which offers every game.
+     *
+     * Only null is "none". Anything else has to be a real date written
+     * YYYY-MM-DD, and one that is not STOPS the run: a game that reaches the
+     * slate is never removed, so a typo read as "no first day" could not be
+     * taken back.
+     *
+     * @throws BowlSlateRefused on a value that is not a strict Y-m-d date
+     */
+    public function firstDay(): ?CarbonImmutable
+    {
+        $value = config('cfb.bowl_first_day');
+
+        if ($value === null) {
+            return null;
+        }
+
+        if (is_string($value)
+            && preg_match('/\A(\d{4})-(\d{2})-(\d{2})\z/', $value, $date) === 1
+            && checkdate((int) $date[2], (int) $date[3], (int) $date[1])) {
+            return CarbonImmutable::create((int) $date[1], (int) $date[2], (int) $date[3], 0, 0, 0, config('cfb.timezone'));
+        }
+
+        $read = is_scalar($value) ? var_export($value, true) : get_debug_type($value);
+
+        throw new BowlSlateRefused("BOWL_FIRST_DAY reads {$read}, which is not a real date written YYYY-MM-DD. Refusing to guess the slate's first day. Fix the value, or remove the variable for no first day.");
+    }
+
+    /**
+     * Why the slate's first day keeps a game off, or null when it does not:
+     * no first day is set, or the game kicks off on or after it. The first
+     * minute of the day is on the slate.
+     *
+     * Compared as instants, so the day is the EASTERN day: 10pm ET on the
+     * 17th is 03:00 UTC on the 18th and is still before the 18th. A game
+     * with no kickoff time cannot be placed on either side, so with a first
+     * day set it is left off rather than guessed onto the slate.
+     */
+    public function firstDayReason(Game $game, ?CarbonImmutable $firstDay): ?string
+    {
+        if ($firstDay === null) {
+            return null;
+        }
+
+        $day = $firstDay->format('D M j');
+
+        if ($game->kickoff_at === null) {
+            return "has no kickoff time, so it cannot be placed against the slate's first day, {$day}";
+        }
+
+        return $game->kickoff_at->lt($firstDay) ? "kicks off before the slate's first day, {$day}" : null;
     }
 
     /**
@@ -288,11 +357,14 @@ class BuildBowlSlate
     }
 
     /**
-     * @return array{game: Game, action: string, tier: ?int, stored_tier: ?int, stored_line: ?array, reason: ?string, line: string, write: ?array, placeholder: bool}
+     * @return array{game: Game, action: string, tier: ?int, stored_tier: ?int, stored_line: ?array, reason: ?string, line: string, write: ?array, placeholder: bool, before_first_day: bool}
      */
-    private function row(Game $game, Week $week, array $ranked, ?SlateGame $existing): array
+    private function row(Game $game, Week $week, array $ranked, ?SlateGame $existing, ?CarbonImmutable $firstDay): array
     {
+        // Asked of every game, the early ones included: a playoff note with
+        // no round this knows stops the run wherever the game falls.
         [$tier, $reason] = $this->tierFor($game, $ranked);
+        $early = $this->firstDayReason($game, $firstDay);
 
         $row = [
             'game' => $game,
@@ -304,7 +376,16 @@ class BuildBowlSlate
             'line' => self::LINE_NONE,
             'write' => null,
             'placeholder' => self::isPlaceholderKickoff($game),
+            'before_first_day' => $early !== null,
         ];
+
+        if ($existing === null && $early !== null) {
+            // Whatever else is true of it, it is not offered. The day is the
+            // reason that holds on every later run.
+            $row['reason'] = $early;
+
+            return $row;
+        }
 
         if ($existing !== null) {
             $row['action'] = self::KEEP;
@@ -322,6 +403,13 @@ class BuildBowlSlate
                 // On the slate already and no longer tierable (a team went
                 // back to TBD): it stays as it was. Never removed.
                 $row['tier'] = $existing->tier;
+            }
+
+            if ($early !== null) {
+                // The first day only keeps games OFF. This one reached the
+                // slate before the day was set, so it stays — and the plan
+                // says why a game ahead of the first day is still here.
+                $row['reason'] = implode('; ', array_filter([$row['reason'], "{$early}, and stays: it was already on the slate"]));
             }
 
             return $row;

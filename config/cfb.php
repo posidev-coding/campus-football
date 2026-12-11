@@ -62,6 +62,29 @@ return [
     'bowl_open' => (bool) env('BOWL_OPEN', false),
 
     /*
+     * BOWL PICK'EM'S FIRST DAY.
+     *
+     * A date, YYYY-MM-DD, read as the START of that day in `timezone` above.
+     * `pickem:bowl-slate` leaves off every postseason game that kicks off
+     * before it — on the first build and on every scheduled top-up — and
+     * prints the day on every run. App\Actions\BuildBowlSlate is the one
+     * reader.
+     *
+     * NO DEFAULT, on purpose. Unset is null and null means no first day:
+     * every game is offered, which is what the builder did before this key
+     * existed. A date nobody chose would quietly drop real bowls.
+     *
+     * A value that is not a real YYYY-MM-DD date — a blank one included —
+     * STOPS the run (BowlSlateRefused) rather than being ignored: a game
+     * that reaches the slate is never removed, so a typo read as "no first
+     * day" could not be taken back. To clear it, remove the variable.
+     *
+     * It only keeps games OFF. A game already on the slate when this is set
+     * stays there, and its line keeps moving like any other row's.
+     */
+    'bowl_first_day' => env('BOWL_FIRST_DAY'),
+
+    /*
      * Whether a pick reminder may also go out by SMS.
      *
      * OFF, and shipped that way on purpose. The path is wired and tested and
