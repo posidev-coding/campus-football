@@ -92,6 +92,17 @@ it('speaks every register on the rebuild\'s new families', function (string $key
     'bowl.seated_group',
     'bowl.groups.start',
     'bowl.groups.created',
+    // The bowl screen's three tabs (slice 6): a card's refusals, the TBD
+    // line, the unconfirmed band and the empty standings.
+    'bowl.pick.locked',
+    'bowl.pick.unconfirmed',
+    'bowl.pick.no_seat',
+    'bowl.pick.changed',
+    'bowl.pick.failed',
+    'bowl.tbd',
+    'bowl.confirm.window',
+    'bowl.confirm.lapsed',
+    'bowl.standings.empty',
     'group.slate.postseason',
     'group.room.no_card',
     'group.season.empty',

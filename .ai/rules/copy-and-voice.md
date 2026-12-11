@@ -7,6 +7,7 @@ paths:
   - app/Enums/ContentRating.php
   - app/Enums/TiebreakerMetric.php
   - app/Support/Cadence.php
+  - resources/views/livewire/bowl.blade.php
 ---
 
 # Copy and voice
@@ -76,3 +77,6 @@ The paper league rotated its tiebreaker criterion weekly ("passing yards for Aub
 
 ## The league clock lives on Cadence, resolves in ET, and is admin-configurable
 Slate deadline (default Tue 23:59:59 ET) and official-final (default Sun 12:00 ET) resolve against a WEEK's own Saturday via App\Support\Cadence, overridable from the Pick'em Settings Filament page (pickem_settings, one nullable-override row — the brand pattern). Everything is Eastern wall time: travelTo() in tests speaks UTC, and 01:00 UTC Wednesday is still Tuesday night in Knoxville — a cadence test that forgets this passes the wrong branch. The slate window is Game::inSlateWindow() (Saturday, ET hour >= 12) — the time-of-day half CANNOT be asked in SQL (DST shifts the UTC boundary mid-season), so it is a per-game PHP check layered on the kickoff_day scope. pickem:publish-slates sweeps hourly past the deadline and publishes the standard slate through AutoPublishStandardSlate → PublishSlate::force (same validation, no actor gates).
+
+## Nothing above a bowl card may come or go on a tap
+A card's zone (To pick / Picked) and the welcome line are both decided against `openedAt`, stamped when the Picks tab opens, not against the live pick set. Found in the browser on 2026-12-10, after the tests had blessed it: the welcome left on the first pick and pulled every card about 70px up from under the thumb that tapped it. Anything that sits above the cards and depends on "has picks" must read `zones['fresh']` or be frozen for the visit the same way. The running count may change its text, never its height.
