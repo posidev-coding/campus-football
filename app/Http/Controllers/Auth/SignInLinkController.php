@@ -32,6 +32,11 @@ use Illuminate\View\View;
  * so the redirect is always a path route() built, never a URL from input); an
  * expired link signs nobody in and lands on login, where a fresh one is one
  * tap away; a spent link signs nobody in and goes to its destination.
+ *
+ * The destination is always resolved for the link's OWN account, never for
+ * whoever holds the browser: GroupStandings reads the group off that account
+ * (SignInDestination), so a spent or forwarded link names a clubhouse whose
+ * own seat check then answers a stranger with a 403.
  */
 class SignInLinkController
 {
@@ -44,7 +49,7 @@ class SignInLinkController
         }
 
         if (SignInLink::spent($nonce)) {
-            return redirect($to->url($this->code($request)));
+            return redirect($to->url($this->code($request), $user));
         }
 
         if (Auth::id() === $user->getKey()) {
@@ -90,7 +95,7 @@ class SignInLinkController
     {
         $expiresAt = Carbon::createFromTimestamp((int) $request->query('expires'));
 
-        $landing = $to->url($this->code($request));
+        $landing = $to->url($this->code($request), $user);
 
         if (! SignInLink::claim($nonce, $user, $expiresAt)) {
             return redirect($landing);
