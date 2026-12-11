@@ -149,7 +149,7 @@ describe('building', function () {
             ->and(bowlBuilt())->toHaveCount(7);
     });
 
-    it('freezes a line where one exists and leaves the rest unlined', function () {
+    it('sets a line where one exists and leaves the rest unlined', function () {
         $games = bowlSeason();
 
         $this->artisan('pickem:bowl-slate --force')->assertSuccessful();
@@ -241,7 +241,7 @@ describe('the dry run', function () {
         $row = fn (string $needle) => collect(explode("\n", $output))->first(fn (string $line) => str_contains($line, $needle));
 
         expect($output)->toContain('DRY RUN: 2026 bowl slate — not created yet.')
-            ->and($row('Valero Alamo Bowl'))->toContain('5 Main Card')->toContain('| 5 ')->toContain('freeze')
+            ->and($row('Valero Alamo Bowl'))->toContain('5 Main Card')->toContain('| 5 ')->toContain('| set ')
             ->and($row('Myrtle Beach Bowl'))->toContain('6 Undercard')->toContain('2 (+2 upset)')->toContain('−6.5')
             ->and($row('Famous Idaho Potato Bowl'))->toContain('6 Undercard')->toContain('| none')
             ->and($row('National Championship'))->toContain('1 Playoff — Title')->toContain('| 20 ')
@@ -254,10 +254,10 @@ describe('the dry run', function () {
 
     /*
      * The plan prints what the bowl card will state: the BOOK's number. The
-     * burden frozen beside it is a whole number shaded down a half point,
+     * burden stored beside it is a whole number shaded down a half point,
      * and a straight-up pick carries none.
      */
-    it('prints the book\'s number, never the half-point burden frozen beside it', function () {
+    it('prints the book\'s number, never the half-point burden stored beside it', function () {
         $games = bowlSeason();
         bowlLine($games['unlined'], -7.0);
 
@@ -269,23 +269,27 @@ describe('the dry run', function () {
         };
 
         // The trailing space is the cell's padding: −7, not −7.5.
-        expect($potato())->toContain('freeze')->toContain('−7 ')->not->toContain('−6.5');
+        expect($potato())->toContain('| set ')->toContain('−7 ')->not->toContain('−6.5');
 
         expect(Artisan::call('pickem:bowl-slate', ['--force' => true]))->toBe(0);
 
-        // What was frozen is untouched: the burden beside the book's number.
+        // What is stored is the burden beside the book's number.
         expect(bowlBuilt()[$games['unlined']->id]->spread)->toBe(-6.5)
             ->and(bowlBuilt()[$games['unlined']->id]->market_spread)->toBe(-7.0);
 
-        expect($potato())->toContain('frozen')->toContain('−7 ')->not->toContain('−6.5');
+        // The same line still standing: stated, with nothing to do to it.
+        expect($potato())->not->toContain('set ')->not->toContain('move ')->toContain('−7 ')->not->toContain('−6.5');
     });
 
-    it('names a frozen favorite with no book number without one', function () {
+    it('names a stored favorite with no book number without one', function () {
         $games = bowlSeason();
 
         expect(Artisan::call('pickem:bowl-slate', ['--force' => true]))->toBe(0);
 
+        // The row keeps a favorite and loses its number, and the book has
+        // gone quiet, so nothing rewrites it.
         SlateGame::query()->where('game_id', $games['undercard']->id)->update(['market_spread' => null]);
+        GameOdd::query()->where('game_id', $games['undercard']->id)->delete();
 
         expect(Artisan::call('pickem:bowl-slate', ['--dry' => true]))->toBe(0);
 
@@ -293,7 +297,35 @@ describe('the dry run', function () {
             ->first(fn (string $line) => str_contains($line, 'Myrtle Beach Bowl'));
 
         // No number at all: the stored −6.5 burden never stands in.
-        expect($row)->toContain('frozen')->toContain('no book number')->not->toContain('−');
+        expect($row)->toContain('no book number')->not->toContain('−');
+    });
+
+    it('says what a run will do to each line: set it, move it, or leave a closed one alone', function () {
+        $games = bowlSeason();
+
+        expect(Artisan::call('pickem:bowl-slate', ['--force' => true]))->toBe(0);
+
+        // The book moves the Myrtle Beach Bowl across to the road team.
+        GameOdd::query()->where('game_id', $games['undercard']->id)->update([
+            'spread' => 3.0, 'favorite_team_id' => $games['undercard']->away_team_id, 'captured_at' => '2026-12-14 09:00:00',
+        ]);
+        // The Alamo Bowl's line has closed; the book's later number is not its line.
+        SlateGame::query()->where('game_id', $games['main']->id)->update(['line_closed_at' => '2026-12-30 01:00:00']);
+        GameOdd::query()->where('game_id', $games['main']->id)->update(['spread' => -9.5, 'captured_at' => '2026-12-14 09:00:00']);
+        // The Potato Bowl gets its first line, and it is a pick'em.
+        pickemOdd($games['unlined'], ['spread' => 0, 'favorite_team_id' => null, 'captured_at' => '2026-12-14 09:00:00']);
+
+        expect(Artisan::call('pickem:bowl-slate', ['--dry' => true]))->toBe(0);
+        $output = Artisan::output();
+        $row = fn (string $needle) => collect(explode("\n", $output))->first(fn (string $line) => str_contains($line, $needle));
+
+        expect($row('Myrtle Beach Bowl'))->toContain('| move to ')->toContain('−3 (was ')->toContain('−6.5)')
+            ->and($row('Valero Alamo Bowl'))->toContain('| closed ')->toContain('−6.5')->not->toContain('−9.5')
+            ->and($row('Famous Idaho Potato Bowl'))->toContain("| set pick'em");
+
+        // A dry run: every row is still exactly as it was.
+        expect(bowlBuilt()[$games['undercard']->id]->favorite_team_id)->toBe($games['undercard']->home_team_id)
+            ->and(bowlBuilt()[$games['unlined']->id]->market_spread)->toBeNull();
     });
 
     it('names a kickoff that reads exactly midnight Eastern', function () {
@@ -349,7 +381,7 @@ describe('topping up', function () {
             ->and($snapshot())->toBe($before);
     });
 
-    it('adds a bowl once its teams land, and freezes a line that appears later', function () {
+    it('adds a bowl once its teams land, and sets a line that appears later', function () {
         $games = bowlSeason();
         $late = bowlGame(['note' => 'Las Vegas Bowl', 'away_team_id' => null, 'kickoff_at' => '2026-12-27 01:30:00']);
 
@@ -369,35 +401,110 @@ describe('topping up', function () {
             ->and($built[$games['unlined']->id]->market_spread)->toBe(-3.0);
     });
 
-    it('never rewrites a frozen line', function () {
+    /*
+     * THE LINE MOVES UNTIL KICKOFF (decided 2026-12-11, reversing "frozen
+     * once"). This test used to pin the opposite — a line written on Dec 8
+     * and never rewritten — and a favorite that flipped left the upset chip
+     * on the team the books now favored.
+     */
+    it('moves a line with the book until kickoff, across to the other team if the favorite flips', function () {
         $games = bowlSeason();
 
         $this->artisan('pickem:bowl-slate --force')->assertSuccessful();
 
         GameOdd::query()->where('game_id', $games['undercard']->id)->update([
-            'spread' => 3.5, 'favorite_team_id' => $games['undercard']->away_team_id, 'captured_at' => '2026-12-14 09:00:00',
+            'spread' => 3.0, 'favorite_team_id' => $games['undercard']->away_team_id, 'captured_at' => '2026-12-14 09:00:00',
         ]);
+
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 04:25', config('cfb.timezone')));
+        $this->artisan('pickem:bowl-slate')->assertSuccessful();
+
+        $moved = bowlBuilt()[$games['undercard']->id];
+
+        expect($moved->favorite_team_id)->toBe($games['undercard']->away_team_id)
+            ->and($moved->market_spread)->toBe(3.0)
+            // The burden beside it, still shaded to the half.
+            ->and($moved->spread)->toBe(2.5)
+            ->and($moved->odds_captured_at->toDateTimeString())->toBe('2026-12-14 09:00:00')
+            // Moving is not closing: nothing has settled this line.
+            ->and($moved->line_closed_at)->toBeNull();
+    });
+
+    it('keeps the last line seen when the book shows nothing — a blank is never written over a line', function () {
+        $games = bowlSeason();
+
+        $this->artisan('pickem:bowl-slate --force')->assertSuccessful();
+        $before = bowlBuilt()[$games['undercard']->id];
+
+        GameOdd::query()->where('game_id', $games['undercard']->id)->delete();
 
         $this->artisan('pickem:bowl-slate')->assertSuccessful();
 
-        expect(bowlBuilt()[$games['undercard']->id]->favorite_team_id)->toBe($games['undercard']->home_team_id)
-            ->and(bowlBuilt()[$games['undercard']->id]->spread)->toBe(-6.5);
+        $after = bowlBuilt()[$games['undercard']->id];
+
+        expect($after->favorite_team_id)->toBe($games['undercard']->home_team_id)
+            ->and($after->market_spread)->toBe(-6.5)
+            ->and((string) $after->updated_at)->toBe((string) $before->updated_at);
     });
 
-    it('never freezes a line after kickoff', function () {
+    it('writes a pick\'em as a line with no favorite', function () {
         $games = bowlSeason();
 
         $this->artisan('pickem:bowl-slate --force')->assertSuccessful();
 
-        $this->travelTo($games['unlined']->kickoff_at->addMinute());
-        bowlLine($games['unlined'], -3.5);
+        pickemOdd($games['unlined'], ['spread' => 0, 'favorite_team_id' => null, 'captured_at' => '2026-12-14 09:00:00']);
 
         $this->artisan('pickem:bowl-slate')->assertSuccessful();
 
-        expect(bowlBuilt()[$games['unlined']->id]->favorite_team_id)->toBeNull();
+        $pickem = bowlBuilt()[$games['unlined']->id];
+
+        // Zero is the book's number here, not a default: there IS a line.
+        expect($pickem->market_spread)->toBe(0.0)
+            ->and($pickem->favorite_team_id)->toBeNull()
+            ->and($pickem->spread)->toBeNull()
+            ->and($pickem->odds_captured_at)->not->toBeNull();
     });
 
-    it('freezes the line on a playoff game once both teams land', function () {
+    it('never writes a line after kickoff: not a first one, and not a move', function () {
+        $games = bowlSeason();
+
+        $this->artisan('pickem:bowl-slate --force')->assertSuccessful();
+
+        // Past both kickoffs. The close is CloseBowlLine's to write, once.
+        $this->travelTo($games['unlined']->kickoff_at->addMinute());
+        bowlLine($games['unlined'], -3.5);
+        GameOdd::query()->where('game_id', $games['undercard']->id)->update([
+            'spread' => 3.0, 'favorite_team_id' => $games['undercard']->away_team_id, 'captured_at' => '2026-12-22 09:00:00',
+        ]);
+
+        $this->artisan('pickem:bowl-slate')->assertSuccessful();
+
+        expect(bowlBuilt()[$games['unlined']->id]->favorite_team_id)->toBeNull()
+            ->and(bowlBuilt()[$games['unlined']->id]->market_spread)->toBeNull()
+            ->and(bowlBuilt()[$games['undercard']->id]->favorite_team_id)->toBe($games['undercard']->home_team_id)
+            ->and(bowlBuilt()[$games['undercard']->id]->market_spread)->toBe(-6.5);
+    });
+
+    it('never moves a line that has closed', function () {
+        $games = bowlSeason();
+
+        $this->artisan('pickem:bowl-slate --force')->assertSuccessful();
+
+        // Closed while the kickoff clock still reads "upcoming" — a moved
+        // kickoff, a bad clock — so only the close itself is the guard.
+        SlateGame::query()->where('game_id', $games['undercard']->id)->update(['line_closed_at' => '2026-12-10 12:00:00']);
+        GameOdd::query()->where('game_id', $games['undercard']->id)->update([
+            'spread' => 3.0, 'favorite_team_id' => $games['undercard']->away_team_id, 'captured_at' => '2026-12-11 09:00:00',
+        ]);
+
+        $this->travelTo(CarbonImmutable::parse('2026-12-11 04:25', config('cfb.timezone')));
+        $this->artisan('pickem:bowl-slate')->assertSuccessful();
+
+        expect(bowlBuilt()[$games['undercard']->id]->favorite_team_id)->toBe($games['undercard']->home_team_id)
+            ->and(bowlBuilt()[$games['undercard']->id]->market_spread)->toBe(-6.5);
+    });
+
+    it('sets the line on a playoff game once both teams land', function () {
         $games = bowlSeason();
 
         $this->artisan('pickem:bowl-slate --force')->assertSuccessful();

@@ -13,8 +13,8 @@ use App\Models\Slate;
 use App\Models\SlateGame;
 use App\Models\Week;
 use App\Services\CfbCalendar;
+use App\Services\Contests\BowlLine;
 use App\Services\Contests\BowlMode;
-use App\Services\Contests\ContestLine;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -26,7 +26,7 @@ use Illuminate\Support\Str;
  *
  * Two halves on purpose. plan() reads and decides and writes nothing, so a
  * dry run prints exactly what a real run would do. apply() writes that plan:
- * it ADDS games and freezes lines, it never removes a game, and it never
+ * it ADDS games and moves lines, it never removes a game, and it never
  * changes the tier of a game somebody has picked.
  *
  * The tiers:
@@ -45,9 +45,14 @@ use Illuminate\Support\Str;
  *    teams are FCS and never arrive in the FBS feed, so it never gets teams
  *    and is never on the slate. That is correct, not a failure.
  *
- * A line is frozen only BEFORE kickoff, the first time a slate game has a
- * usable current line, and never rewritten — it is information on the card
- * and the Undercard's upset test, so it must not move after somebody picks.
+ * A line is written only BEFORE kickoff, and until then it MOVES: every run
+ * rewrites it to where the book has it now (decided 2026-12-11 — frozen
+ * once, a line set on Dec 7 was a month stale by the January bowls, and a
+ * favorite that flipped left the upset chip on the team the books favored).
+ * After kickoff this never touches a line. CloseBowlLine settles it once, at
+ * the close, and that closing line is the Undercard's upset test. When the
+ * book shows nothing, the last line seen stands: a blank is never written
+ * over a line.
  */
 class BuildBowlSlate
 {
@@ -63,6 +68,17 @@ class BuildBowlSlate
     public const RETIER = 'retier';
 
     public const SKIP = 'skip';
+
+    /** What a run does to a game's line: nothing to state, a first line, a moved one, one that stands, one settled at the close. */
+    public const LINE_NONE = 'none';
+
+    public const LINE_SET = 'set';
+
+    public const LINE_MOVE = 'move';
+
+    public const LINE_HOLDS = 'holds';
+
+    public const LINE_CLOSED = 'closed';
 
     public function __construct(private CfbCalendar $calendar, private PublishSlate $publish) {}
 
@@ -88,7 +104,7 @@ class BuildBowlSlate
      *     contest: ?Contest,
      *     slate: ?Slate,
      *     cfp_release: string,
-     *     rows: list<array{game: Game, action: string, tier: ?int, stored_tier: ?int, stored_line: ?array, reason: ?string, line: string, freeze: ?array, placeholder: bool}>,
+     *     rows: list<array{game: Game, action: string, tier: ?int, stored_tier: ?int, stored_line: ?array, reason: ?string, line: string, write: ?array, placeholder: bool}>,
      * }
      *
      * @throws BowlSlateRefused
@@ -168,16 +184,16 @@ class BuildBowlSlate
                         'game_id' => $game->id,
                         'tier' => $row['tier'],
                         'position' => ++$position,
-                        ...($row['freeze'] ?? []),
+                        ...($row['write'] ?? []),
                     ]);
 
                     $added++;
-                    $lines += $row['freeze'] === null ? 0 : 1;
+                    $lines += $row['write'] === null ? 0 : 1;
 
                     continue;
                 }
 
-                if ($row['action'] === self::RETIER || ($row['action'] === self::KEEP && $row['freeze'] !== null)) {
+                if ($row['action'] === self::RETIER || ($row['action'] === self::KEEP && $row['write'] !== null)) {
                     $slateGame = $slate->games()->where('game_id', $game->id)->sole();
 
                     if ($row['action'] === self::RETIER) {
@@ -185,8 +201,10 @@ class BuildBowlSlate
                         $retiered++;
                     }
 
-                    if ($row['freeze'] !== null) {
-                        $slateGame->fill($row['freeze']);
+                    // Read off the row as it is NOW: a line closed since the
+                    // plan was drawn is never moved again.
+                    if ($row['write'] !== null && $slateGame->line_closed_at === null) {
+                        $slateGame->fill($row['write']);
                         $lines++;
                     }
 
@@ -270,7 +288,7 @@ class BuildBowlSlate
     }
 
     /**
-     * @return array{game: Game, action: string, tier: ?int, stored_tier: ?int, stored_line: ?array, reason: ?string, line: string, freeze: ?array, placeholder: bool}
+     * @return array{game: Game, action: string, tier: ?int, stored_tier: ?int, stored_line: ?array, reason: ?string, line: string, write: ?array, placeholder: bool}
      */
     private function row(Game $game, Week $week, array $ranked, ?SlateGame $existing): array
     {
@@ -281,22 +299,17 @@ class BuildBowlSlate
             'action' => self::SKIP,
             'tier' => $tier,
             'stored_tier' => $existing?->tier,
-            'stored_line' => $existing?->favorite_team_id === null ? null : [
-                'favorite_team_id' => $existing->favorite_team_id,
-                'spread' => (float) $existing->spread,
-                // The book's number, for the plan to print. Null stays null.
-                'market_spread' => $existing->market_spread,
-            ],
+            'stored_line' => $this->storedLine($existing),
             'reason' => $reason,
-            'line' => 'none',
-            'freeze' => null,
+            'line' => self::LINE_NONE,
+            'write' => null,
             'placeholder' => self::isPlaceholderKickoff($game),
         ];
 
         if ($existing !== null) {
             $row['action'] = self::KEEP;
-            $row['line'] = $existing->favorite_team_id === null ? 'none' : 'frozen';
-            $row['freeze'] = $this->lineToFreeze($game, $existing);
+            $row['write'] = $this->lineToWrite($game, $existing);
+            $row['line'] = $this->lineState($existing, $row['stored_line'], $row['write']);
 
             if ($tier !== null && $tier !== $existing->tier) {
                 if ($existing->picks_count > 0) {
@@ -310,8 +323,6 @@ class BuildBowlSlate
                 // back to TBD): it stays as it was. Never removed.
                 $row['tier'] = $existing->tier;
             }
-
-            $row['line'] = $row['freeze'] !== null ? 'freeze' : $row['line'];
 
             return $row;
         }
@@ -333,23 +344,24 @@ class BuildBowlSlate
         }
 
         $row['action'] = self::ADD;
-        $row['freeze'] = $this->lineToFreeze($game, null);
-        $row['line'] = $row['freeze'] === null ? 'none' : 'freeze';
+        $row['write'] = $this->lineToWrite($game, null);
+        $row['line'] = $row['write'] === null ? self::LINE_NONE : self::LINE_SET;
 
         return $row;
     }
 
     /**
-     * The line to write, or null: only before kickoff, only where none is
-     * frozen yet, only from a usable current line. The book's number is
-     * seeded the way every slate game is (ContestLine::seedValues), then
-     * never touched again.
+     * The line to write, or null: only before kickoff, never on a row whose
+     * line has closed, and only when it differs from what the row holds. The
+     * book's own current number (BowlLine::current), rewritten on every run
+     * until the game kicks, so the card moves with the market. Null when the
+     * book shows nothing — what is stored stands.
      *
-     * @return array{spread: float, market_spread: float, favorite_team_id: int, odds_provider: ?string, odds_captured_at: mixed}|null
+     * @return array{spread: ?float, market_spread: float, favorite_team_id: ?int, odds_provider: ?string, odds_captured_at: mixed}|null
      */
-    private function lineToFreeze(Game $game, ?SlateGame $existing): ?array
+    private function lineToWrite(Game $game, ?SlateGame $existing): ?array
     {
-        if ($game->hasKickedOff() || ($existing !== null && $existing->favorite_team_id !== null)) {
+        if ($game->hasKickedOff() || $existing?->line_closed_at !== null) {
             return null;
         }
 
@@ -357,7 +369,61 @@ class BuildBowlSlate
             return null;
         }
 
-        return ContestLine::seedValues($game);
+        $line = BowlLine::current($game);
+
+        if ($line === null || $existing === null) {
+            return $line;
+        }
+
+        // Compared through the model's own casts, on a copy: plan() writes
+        // nothing, the row in hand included.
+        return (clone $existing)->fill($line)->isDirty(array_keys($line)) ? $line : null;
+    }
+
+    /**
+     * The line a row holds, as the plan prints it, or null when it holds
+     * none. A pick'em is a line: the book's number is zero and nobody is the
+     * favorite.
+     *
+     * @return array{favorite_team_id: ?int, market_spread: ?float}|null
+     */
+    private function storedLine(?SlateGame $existing): ?array
+    {
+        if ($existing === null || ($existing->favorite_team_id === null && $existing->market_spread === null)) {
+            return null;
+        }
+
+        return [
+            'favorite_team_id' => $existing->favorite_team_id,
+            'market_spread' => $existing->market_spread,
+        ];
+    }
+
+    /**
+     * What this run does to a row's line. A rewrite that only carries a
+     * newer capture time is the same line still standing, not a move.
+     *
+     * @param  array{favorite_team_id: ?int, market_spread: ?float}|null  $stored
+     */
+    private function lineState(SlateGame $existing, ?array $stored, ?array $write): string
+    {
+        if ($existing->line_closed_at !== null) {
+            return self::LINE_CLOSED;
+        }
+
+        if ($write === null) {
+            return $stored === null ? self::LINE_NONE : self::LINE_HOLDS;
+        }
+
+        if ($stored === null) {
+            return self::LINE_SET;
+        }
+
+        $same = $stored['favorite_team_id'] === $write['favorite_team_id']
+            && $stored['market_spread'] !== null
+            && abs($stored['market_spread']) === abs($write['market_spread']);
+
+        return $same ? self::LINE_HOLDS : self::LINE_MOVE;
     }
 
     /**
