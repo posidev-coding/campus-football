@@ -27,8 +27,15 @@ work and friends of friends — so the app's own mail, push and inbox are the
 main channel to them, not a backstop.
 
 The postseason as production holds it (week id 109): **36 bowls, Dec 15 to
-Jan 2, and 11 playoff games, Dec 18 to Jan 25 — 47 games.** First kickoff is
-**Tue Dec 15, 5:30pm ET**.
+Jan 2, and 11 playoff games, Dec 18 to Jan 25 — 47 games.** The postseason's
+first kickoff is Tue Dec 15, 5:30pm ET.
+
+**The slate starts later than the postseason does (the founder's call,
+2026-12-11): its first day is Fri Dec 18.** The three bowls before it are left
+off — Salute to Veterans and the Frisco Football Classic on Dec 15, the San
+Juan Bowl on Dec 16. **The slate's first kickoff is Fri Dec 18, 11:00am ET**
+(Boca Raton Bowl), then the Gasparilla Bowl at 2:30pm and the first playoff
+game at 8:00pm.
 
 ## Decisions locked with the user — do not re-ask
 
@@ -47,6 +54,7 @@ Jan 2, and 11 playoff games, Dec 18 to Jan 25 — 47 games.** First kickoff is
 | Reminders | Mail, push and the inbox. Mail only to a confirmed address |
 | The Picks area (2026-12-10) | **Pared down while the bowl is open.** The lobby, open rooms and whatever else nobody used are hidden, not deleted. The regular-season group stays reachable and gets a simpler clubhouse — slice 9 |
 | The look (2026-12-10) | **A winter coat over the whole app for the holidays** — slice 10 |
+| Where the slate starts (2026-12-11) | **Fri Dec 18.** The three bowls on Dec 15 and 16 are left off the slate. They stay on Scores like any other game. The copy still says "every bowl": it was already one short (the Celebration Bowl), and nobody will miss these three |
 
 **Next season is a different shape, and it is not this plan:** groups persist
 year-round and a regular-season group gets a "bowl finale". Build nothing for
@@ -81,8 +89,12 @@ with both teams. The 8 without are expected:
 - four quarterfinals waiting on first-round winners (the seeded team is set),
   two semifinals and the title game;
 - the Celebration Bowl, whose teams are FCS and never arrive in the FBS feed.
-  It can never be picked, so **the slate tops out at 46 games, 39 of them
-  pickable on opening day.**
+  It can never be picked, so the postseason offers 46 games, 39 of them
+  with both teams.
+
+With the three bowls before Dec 18 left off, **the slate tops out at 43 games,
+36 of them pickable on opening day.** That is arithmetic from slice 4's dry
+run, not a count anybody has printed: production's `--dry` is what confirms it.
 
 **Production was still TBD at 9:57pm ET on Dec 7**, fifteen minutes after that
 merge and before its first scheduled run (23:45 and 04:10 ET daily). Confirm
@@ -232,7 +244,7 @@ slice.
 | 1 | CFB-169 | **Merged Dec 7, #254** | `FeedRun::begin()` runs outside the guard, so a sweep can die before doing any work. Every new command here uses that trait |
 | 2 | CFB-170 | **Merged Dec 7, #257** | The publish sweep creates a draft before asking whether the Saturday can seat the mode. It will recur on every bowl Saturday until slice 2 lands, and its fix is the half of slice 2 that already has a brief |
 | 3 | CFB-153, then CFB-154 | The opening, Sun Dec 13 | A Redis connect stall 500s any throttled route, and it threw again on Dec 7. The door and the sign-in link are throttled routes. Same root cause: merge 153 first, and 154 should then be mostly verification |
-| 4 | CFB-162 | The first graded game, Tue Dec 15 | The grader moves `picks.updated_at`, so every entrant is counted active on every scoring drive. Unfixed, 47 graded games make this contest read as a success whatever happens |
+| 4 | CFB-162 | The first graded game, Fri Dec 18 | The grader moves `picks.updated_at`, so every entrant is counted active on every scoring drive. Unfixed, 43 graded games make this contest read as a success whatever happens |
 
 - **A card never displaces a slice.** If one grows past its brief, it slips
   down this table and the slices keep moving. CFB-162 can wait longest.
@@ -360,6 +372,13 @@ nothing they cover is being removed.
     `rankings`; Undercard otherwise. A non-playoff bowl with a TBD team cannot
     be tiered yet: leave it off and say so.
   - Freezes a line where one exists and none is frozen.
+  - **Leaves off every game that kicks off before the season's first slate
+    day** (added 2026-12-11, after slice 4 merged). The day is a date in
+    Eastern time, filed per season, and a season with none has no floor —
+    every game is offered, which is slice 4's behavior. A value that cannot be
+    read as a date stops the run. The dry run prints the day and names each
+    game it leaves off. A game already on the slate is never removed, so
+    **this has to be merged before the house slate is built in production.**
   - Re-runnable after each sync. It adds, it never removes, and it never
     changes the tier of a game that has picks.
   - `--dry` prints every game, its tier, its points, its line and any
@@ -609,29 +628,34 @@ is color and ornament. Deleting any pick'em feature: slice 9 hides.
 | Mon Dec 7 | **Done:** CFB-169, Slice 1, CFB-170, Slices 2 and 3 |
 | Tue Dec 8 | **Done:** Slice 4, Slice 2b landed on `main` |
 | Thu Dec 10 | **Done:** Slice 5. Slice 6 running |
-| Fri Dec 11 | Slice 6 merged. Slice 9. CFB-153, then CFB-154. Slice 7b. Build the house slate in production: `--dry`, read it, `--force` |
+| Fri Dec 11 | **Done:** Slices 6, 7 and 9. Still to do: the slate's first day, **then** build the house slate in production: `--dry`, read it, `--force`. CFB-153, then CFB-154 |
 | Sat Dec 12 | Slice 10. Device pass. Rehearse the door in production: `BOWL_OPEN` on in the evening, unannounced |
 | Sun Dec 13 | The founder creates the two Bowl Groups. Send the opening. Share the group links wherever those groups already talk |
 | Mon Dec 14 | Slice 8. CFB-162 |
-| Tue Dec 15 | First kickoff, 5:30pm ET |
+| Thu Dec 17 | The first reminder goes out in the evening, for Friday's 11:00am lock |
+| Fri Dec 18 | First kickoff, 11:00am ET |
 
 CFB-153, CFB-154 and CFB-162 have no day of their own. They go in the gaps
 while a slice waits on a merge, by the deadlines in
 [Slice 0](#slice-0--four-fixes-on-five-board-cards-fitted-around-the-slices).
 
-**What the opening needs, in order:** slice 6, slice 9, CFB-153 and CFB-154,
-slice 7b, the house slate in production, the rehearsal. Slice 10 is not on
+**What the opening needs, in order:** CFB-153 and CFB-154, the slate's first
+day, the house slate in production, the rehearsal. Slice 10 is not on
 that list. If it is not merged by Saturday evening it ships after the opening,
 and it does not move anything above it.
 
-Slice 8 moved to Monday: the first reminder is for Tuesday's games, so it does
-not have to exist on Sunday. If something still has to go, cut in this order:
+Slice 8 stays on Monday, and it now has until Thursday: the first reminder is
+for Friday's games. Starting the slate on Dec 18 puts five days between the
+opening and the first lock instead of two, so anybody who joins by Friday
+morning has a whole entry. That slack is for people to arrive in. It is not a
+reason to move the opening off Sunday. The first lock is 11:00am on a workday,
+so Thursday evening's reminder is the one that matters. If something still has to go, cut in this order:
 slice 10, the deadline nudge, the daily reminder. Self-serve groups go last;
 they are the only way this reaches anyone the founder cannot reach himself.
 
-**The thank-you (slice 7a) was due on Thursday and is not built.** The
-recommendation is to fold the thanks into Sunday's opening and drop 7a. The
-decision above says two messages, so this is the user's to change.
+**The thank-you and the opening were built together as slice 7 (#270, merged
+Dec 11).** The thank-you was due on Thursday, so it goes out late or not at
+all; that is the user's call.
 
 A signed-out stranger's door cannot be rehearsed "as an admin with the flag
 off", which is what this plan first said. Rehearsing it means turning
@@ -644,7 +668,7 @@ No new instruments. A `pickem:bowl-status` command reading tables, zero
 requests: house-group seats per day, accounts created through the door and how
 many confirmed, players with one pick and with ten, picks per game day, Bowl
 Groups and their sizes. CFB-162 has to be merged before the first graded game
-on Dec 15 or the existing activity numbers will overstate all of it.
+on Dec 18 or the existing activity numbers will overstate all of it.
 
 ## Open questions for the user
 
