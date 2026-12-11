@@ -1,5 +1,9 @@
 <?php
 
+use App\Enums\ContestMode;
+use App\Enums\SignInDestination;
+use App\Support\Bowl;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -25,6 +29,27 @@ new #[Layout('components.layouts.auth')] class extends Component
             $this->redirect(route('verification.notice'), navigate: true);
         }
     }
+
+    /**
+     * Where both exits lead: Bowl::confirmationLanding(), the one answer
+     * every landing after a confirmation asks. /bowl for somebody seated in
+     * the bowl house, Home for everybody else — VerifyEmailController sends
+     * the reader who is NOT installed to the same place directly.
+     */
+    #[Computed]
+    public function landing(): SignInDestination
+    {
+        return Bowl::confirmationLanding(auth()->user());
+    }
+
+    /** The button names the place it goes. Plain, like its sibling: it never jokes. */
+    #[Computed]
+    public function landingLabel(): string
+    {
+        return $this->landing === SignInDestination::Bowl
+            ? 'Go to '.ContestMode::Bowl->label()
+            : 'Go to Home';
+    }
 }; ?>
 
 <div class="flex flex-col gap-6 text-center">
@@ -44,20 +69,20 @@ new #[Layout('components.layouts.auth')] class extends Component
 
         {{-- Plain affordance, deliberately subdued: the coaching above is
              the point, this is the escape hatch. --}}
-        <flux:link :href="route('home')" wire:navigate class="text-sm">
+        <flux:link :href="url($this->landing->url())" wire:navigate class="text-sm" data-verified-exit="browser">
             Continue in browser
         </flux:link>
     </div>
 
     {{-- Android link capture landed the click inside the app itself:
-         nothing to coach, one tap home. --}}
+         nothing to coach, one tap home — or to /bowl, for a bowl player. --}}
     <div data-standalone-only class="flex flex-col gap-4">
         <p class="text-sm text-zinc-600 dark:text-zinc-400">
             {{ App\Support\Voice::line('verify.landing.body_app') }}
         </p>
 
-        <flux:button :href="route('home')" wire:navigate variant="primary" class="w-full">
-            Go to Home
+        <flux:button :href="url($this->landing->url())" wire:navigate variant="primary" class="w-full" data-verified-exit="app">
+            {{ $this->landingLabel }}
         </flux:button>
     </div>
 </div>

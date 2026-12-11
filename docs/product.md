@@ -419,15 +419,18 @@ off the intended URL. A seat that never verifies goes with the account at
   captured. The celebration row is one-load by construction; the poll flip
   shows no celebration on purpose (no flash rides an update request — the
   chips ticking up are the app's feedback).
-- **Where the WAITING tab lands is `Bowl::confirmationLanding()`.** The
-  notice screen's three exits — the poll, the already-confirmed bounce and
-  the resend button — leave by one door: an intended URL wins, and without
-  one a reader seated in the bowl house goes back to `/bowl` and everybody
-  else to Home. It is the answer the mailed sign-in-and-confirm link is
-  minted from, so the tab that waited and the tab that clicked agree. The
+- **Every landing after a confirmation asks `Bowl::confirmationLanding()`.**
+  Seated in the bowl house → `/bowl`; everybody else → Home, which is what
+  "Home" means in the bullet above. Four callers and one answer, so the tab
+  that waited and the tab that clicked cannot disagree: the sign-in link a
+  passwordless account is mailed, `VerifyEmailController::landing()` for the
+  browser-only reader, the `/verified` off-ramp's two exits (its button then
+  reads "Go to Bowl Pick'em"), and the notice screen's three exits — the
+  poll, the already-confirmed bounce and the resend button. An intended URL
+  still wins wherever it won before, and still never on the off-ramp. The
   bowl screen's band opens the notice with a plain link that stores no
   intended URL, and Home's onboarding and team picker are on no bowl path.
-  On `/bowl` the flash dies unread, as it does behind the mailed link.
+  On `/bowl` the flash dies unread.
 - **Android captured links reuse the running window**: the manifest's
   `launch_handler: navigate-existing` — two live windows of one PWA
   double-splash and fork session state.

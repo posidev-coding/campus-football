@@ -99,9 +99,12 @@ class Bowl
      * and Home for everybody else. Home opens onboarding and the team
      * picker, which are on no bowl path (bowl-pickem.md, "Not building").
      *
-     * The verify notice screen asks the same question for the tab that
-     * WAITED on that link (auth/verify-email, when no intended URL says
-     * otherwise). One answer for both, so the two tabs cannot disagree.
+     * Every landing after a confirmation asks this, so no two tabs can
+     * disagree: the mailed sign-in link (VerifyEmailNotification,
+     * VerificationReminderNotification), VerifyEmailController::landing()
+     * for an account with a password, the /verified off-ramp's two exits,
+     * and the notice screen for the tab that WAITED (auth/verify-email).
+     * An intended URL still wins wherever it won before.
      */
     public static function confirmationLanding(User $user): SignInDestination
     {

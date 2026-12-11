@@ -1,6 +1,8 @@
 <?php
 
+use App\Models\GroupMember;
 use App\Models\User;
+use App\Support\Bowl;
 use Illuminate\Support\Facades\URL;
 
 /**
@@ -17,6 +19,33 @@ function signedVerifyUrl(User $user): string
         'id' => $user->id,
         'hash' => sha1($user->email),
     ]);
+}
+
+/**
+ * Seat somebody in the bowl house, the way MakeBowlPickTest and
+ * BowlGroupsTest seat one. The readers here HAVE a password: a passwordless
+ * account is mailed a sign-in link instead and never reaches this controller.
+ */
+function seatInBowlHouse(User $user): User
+{
+    bowlPostseason();
+    [$house] = bowlHouse();
+
+    GroupMember::factory()->create(['group_id' => $house->id, 'user_id' => $user->id]);
+
+    expect(Bowl::seatOf($user))->not->toBeNull();
+
+    return $user;
+}
+
+/** The opening tag of one of the off-ramp's two exits, found by its own marker. */
+function verifiedExitTag(string $html, string $which): string
+{
+    preg_match('/<a\b[^>]*data-verified-exit="'.$which.'"[^>]*>/', $html, $tag);
+
+    expect($tag)->not->toBeEmpty();
+
+    return $tag[0];
 }
 
 describe('the landing branch', function () {
@@ -61,6 +90,95 @@ describe('the landing branch', function () {
 
         // The keyed grant pays nothing twice.
         expect($user->fresh()->walletEntries()->count())->toBeLessThanOrEqual(1);
+    });
+});
+
+/**
+ * A BOWL PLAYER'S CLICK. Every landing after a confirmation asks
+ * Bowl::confirmationLanding(): the sign-in link a passwordless account is
+ * mailed, the notice screen's waiting tab, and this controller. Somebody
+ * seated in the bowl house lands on /bowl; Home opens onboarding and the team
+ * picker, which are on no bowl path. Everybody else is untouched.
+ */
+describe('a bowl player\'s click', function () {
+    it('lands a seated bowl player on /bowl, confirmed', function () {
+        $player = seatInBowlHouse(User::factory()->unverified()->create());
+
+        $this->actingAs($player)
+            ->get(signedVerifyUrl($player))
+            ->assertRedirect(route('bowl'));
+
+        expect($player->fresh()->hasVerifiedEmail())->toBeTrue();
+    });
+
+    it('still lands a reader with no bowl seat on Home, with a bowl house standing', function () {
+        bowlPostseason();
+        bowlHouse();
+
+        // A weekly seat is not a bowl seat.
+        $user = User::factory()->unverified()->create();
+        GroupMember::factory()->create(['user_id' => $user->id]);
+
+        expect(Bowl::seatOf($user))->toBeNull();
+
+        $this->actingAs($user)
+            ->get(signedVerifyUrl($user))
+            ->assertRedirect(route('home'))
+            ->assertSessionHas('verify.moment');
+    });
+
+    it('lets an intended URL win over /bowl, as it wins over Home', function () {
+        $player = seatInBowlHouse(User::factory()->unverified()->create());
+
+        $this->withSession(['url.intended' => route('account')])
+            ->actingAs($player)
+            ->get(signedVerifyUrl($player))
+            ->assertRedirect(route('account'));
+    });
+
+    it('lands a stale re-clicked link on /bowl too', function () {
+        $player = seatInBowlHouse(User::factory()->create()); // already verified
+
+        $this->actingAs($player)
+            ->get(signedVerifyUrl($player))
+            ->assertRedirect(route('bowl'));
+    });
+
+    it('still sends an installed bowl player to the off-ramp, whose exits lead to /bowl', function () {
+        $player = seatInBowlHouse(User::factory()->unverified()->installed()->create());
+
+        // The tab's job is still to end: the off-ramp wins over /bowl exactly
+        // as it wins over an intended URL.
+        $this->actingAs($player)
+            ->get(signedVerifyUrl($player))
+            ->assertRedirect(route('verification.done'));
+
+        $html = $this->get(route('verification.done'))->assertOk()->content();
+
+        expect(verifiedExitTag($html, 'browser'))->toContain('href="'.route('bowl').'"')
+            ->and(verifiedExitTag($html, 'app'))->toContain('href="'.route('bowl').'"');
+
+        // The button names the place it goes; the quiet link's label is the
+        // same for everybody.
+        $this->get(route('verification.done'))
+            ->assertSee('Continue in browser')
+            ->assertSee("Go to Bowl Pick'em")
+            ->assertDontSee('Go to Home');
+    });
+
+    it('keeps both off-ramp exits on Home for a reader with no bowl seat', function () {
+        bowlPostseason();
+        bowlHouse();
+
+        $html = $this->actingAs(User::factory()->installed()->create())
+            ->get(route('verification.done'))
+            ->assertOk()
+            ->assertSee('Go to Home')
+            ->assertDontSee("Go to Bowl Pick'em")
+            ->content();
+
+        expect(verifiedExitTag($html, 'browser'))->toContain('href="'.route('home').'"')
+            ->and(verifiedExitTag($html, 'app'))->toContain('href="'.route('home').'"');
     });
 });
 
