@@ -12,9 +12,10 @@ use LogicException;
 /**
  * Bowl Pick'em: every bowl and every playoff game on ONE house slate, and the
  * pick is the WINNER — the one mode that is not against the spread
- * (docs/plans/bowl-pickem.md, decided 2026-12-08). The spread is still frozen
- * onto each game, as information and as the Undercard's upset test, never as
- * a grading line.
+ * (docs/plans/bowl-pickem.md, decided 2026-12-08). The book's line still
+ * rides each game, as information and as the Undercard's upset test, never
+ * as a grading line: it moves until kickoff and the test reads its CLOSE
+ * (decided 2026-12-11).
  *
  * Six stored tiers, decided once by `pickem:bowl-slate` where a person can
  * read them, never re-parsed from `games.note` while grading: the four
@@ -102,13 +103,16 @@ class BowlMode extends ModeEngine
     }
 
     /**
-     * The four conditions, every one required: an Undercard game, a
-     * COMPLETED one (live grading pays the plain 2 and the final regrade adds
-     * the bump — the recompute is idempotent), a frozen favorite to measure
-     * against (no line, no bonus — it is skipped, never guessed), and a
-     * winner who is not that favorite. Called only on a win, so "the picked
-     * team won" is already true; it is re-read off the score here so the
-     * bonus can never be paid on a result computed from a different one.
+     * The five conditions, every one required: an Undercard game, a
+     * COMPLETED one (live grading pays the plain 2 and a later regrade adds
+     * the bump — the recompute is idempotent), a CLOSED line (the line moves
+     * until kickoff, so the favorite on the row is only the upset test once
+     * CloseBowlLine has stamped it — a bonus paid against a line still open
+     * could be taken back), a favorite on that closing line (a pick'em or no
+     * line, no bonus — it is skipped, never guessed), and a winner who is not
+     * that favorite. Called only on a win, so "the picked team won" is
+     * already true; it is re-read off the score here so the bonus can never
+     * be paid on a result computed from a different one.
      *
      * Reads `$slateGame->game`, which PickGrader pins to the live row before
      * grading.
@@ -119,6 +123,7 @@ class BowlMode extends ModeEngine
 
         if ($slateGame->tier !== self::UNDERCARD_TIER
             || ! $game->completed
+            || $slateGame->line_closed_at === null
             || $slateGame->favorite_team_id === null
             || $pick->picked_team_id === $slateGame->favorite_team_id) {
             return 0;

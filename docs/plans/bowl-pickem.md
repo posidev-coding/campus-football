@@ -188,14 +188,48 @@ The three headings (Playoff, Main Card, Undercard) are screen vocabulary. The
 six stored tiers are what grades, so a round is decided once, at build, where a
 person can read it — never re-parsed from `games.note` on a scoring drive.
 
-**The spread is information, and it is frozen.** The first time a slate game
-has a usable current line (`GameQualityScore::usableCurrentOdd()`,
-`ContestLine::seedValues()`), write `spread`, `market_spread`,
-`favorite_team_id`, `odds_provider` and `odds_captured_at` once and never
-rewrite them. The card shows that line and its date. The same frozen favorite
-decides the Undercard bonus, so the "+2 upset" chip can never flip after
-somebody has picked. A game with no line shows no line and pays no bonus — it
-is skipped, never guessed.
+**The line moves until kickoff, and the upset bonus is paid against the
+close.** Decided 2026-12-11, reversing "the spread is frozen" below.
+
+- *Until kickoff* the daily top-up rewrites `spread`, `market_spread`,
+  `favorite_team_id`, `odds_provider` and `odds_captured_at` on every game
+  still to kick, to where the book has it now (`BowlLine::current()`). The
+  card states that line and the day it was read, and on an Undercard game it
+  says the line moves until kickoff: the "+2 upset" chip rides the underdog
+  on the line shown and can change sides. When the book shows nothing, the
+  last line seen stands; a blank is never written over a line.
+- *After the final* `pickem:bowl-close` asks ESPN's per-game odds resource for
+  its own closing line (`SyncOdds::closingLine()`), writes it onto the slate
+  game, stamps `slate_games.line_closed_at` and regrades the game
+  (`CloseBowlLine`). The card then reads "Closing line: …" with no date. One
+  request per game, once.
+- *The bonus* is paid only against a closed line, so it is never paid and then
+  taken back. A game that closes a pick'em has no underdog and pays none.
+- *If ESPN has no close* six hours past kickoff, the last line seen before
+  kickoff stands and the row is closed with it. A game that never had a line
+  closes with none: no line on the card, no bonus. It is skipped, never
+  guessed.
+
+Why it changed: the first build wrote the line once, the first time one
+existed (Dec 7 or 8 for most of the slate) and never rewrote it. A bowl three
+weeks out moves, sometimes across to the other team, and a frozen card would
+have paid the upset bonus on a team the book favored by kickoff. And "the last
+line we synced" is not the close either: the scoreboard drops its odds block
+at kickoff and the weekday pass is at 04:10, so on a finished-game sample the
+last line seen was half a point off ESPN's close, and no game has ever gained
+a `close` row from the scoreboard (0 of 494 finished 2026 games locally). The
+core odds resource does keep a `close` block per side after the final —
+checked on three finished games up to eight weeks old, one of which flipped
+favorites between open and close.
+
+Not verified: whether that `close` block is filled in at kickoff or only
+later. The sweep asks once the game is final, which is the only case
+measured. Read the first bowl day's `bowl-close` runs in Sync Health.
+
+*Originally:* "The spread is information, and it is frozen. The first time a
+slate game has a usable current line, write the five columns once and never
+rewrite them … so the '+2 upset' chip can never flip after somebody has
+picked."
 
 ## The confirmation rule
 
@@ -357,9 +391,10 @@ nothing they cover is being removed.
   a loss and not a push: leave the pick ungraded until somebody leads. Never
   grade a game with a null score.
 - **Points.** `TIER_POINTS = [1 => 20, 2 => 12, 3 => 8, 4 => 5, 5 => 5, 6 => 2]`
-  and `UPSET_BONUS = 2` on tier 6 only, paid when the game is complete, the
-  picked team won, and it is not the frozen favorite. No frozen favorite, no
-  bonus. No Lock, no Tallboy, no Bear.
+  and `UPSET_BONUS = 2` on tier 6 only, paid when the game is complete, its
+  line has closed, the picked team won, and it is not the closing favorite.
+  No closing favorite (a pick'em, or no line at all), no bonus. No Lock, no
+  Tallboy, no Bear.
 - **`slates.saturday` becomes nullable** and the bowl slate stores null: it has
   no Saturday, and a made-up one is the default-for-missing-data bug.
   `week_id` is the real postseason week. Then prove the wall: a test that
@@ -378,20 +413,17 @@ nothing they cover is being removed.
   - Main Card when either team is in the season's final CFP release in
     `rankings`; Undercard otherwise. A non-playoff bowl with a TBD team cannot
     be tiered yet: leave it off and say so.
-  - Freezes a line where one exists and none is frozen.
+  - Writes the book's current line onto every game still to kick, and
+    rewrites it on each run. Never after kickoff, and never over a closed
+    line (see "The line moves until kickoff").
   - **Leaves off every game that kicks off before the season's first slate
-    day** (added 2026-12-11, after slice 4 merged). The day is a date in
-    Eastern time, filed per season, and a season with none has no floor —
+    day. NOT BUILT as of Dec 11, 1:30pm ET:** `main` has no first day, so a
+    build today puts the three early bowls on the slate. The day is a date in
+    Eastern time from `BOWL_FIRST_DAY`, and with none set there is no floor —
     every game is offered, which is slice 4's behavior. A value that cannot be
     read as a date stops the run. The dry run prints the day and names each
     game it leaves off. A game already on the slate is never removed, so
     **this has to be merged before the house slate is built in production.**
-- **The bowl card prints the wrong number as the line** (found 2026-12-11).
-  It prints `slate_games.spread`, the contest burden, which shades a
-  whole-number line down a half point: the book's −7 reads as −6.5, half a
-  point off the Scores tab. The shading stops pushes against the spread and
-  means nothing in a straight-up game. The card should print `market_spread`
-  and state no line when there is none. Display only: nothing frozen changes.
   - Re-runnable after each sync. It adds, it never removes, and it never
     changes the tier of a game that has picks.
   - `--dry` prints every game, its tier, its points, its line and any
@@ -441,8 +473,8 @@ nothing they cover is being removed.
 - **Three tabs, no more** (`x-plate` throws past three): Picks, Standings,
   Groups.
 - **Picks:** games by day, the next unpicked game first, played games folded
-  away. Each card: bowl name, tier and what it pays, the frozen line, the
-  upset chip on the Undercard underdog. A tap saves; there is no submit. A TBD
+  away. Each card: bowl name, tier and what it pays, the line (the closing
+  line once it has been read), the upset chip on the Undercard underdog. A tap saves; there is no submit. A TBD
   game says when its teams are decided and cannot be tapped. A running count
   of picks made out of games available.
 - **Standings:** Overall and each of my Bowl Groups. Rank, name (first name
@@ -641,7 +673,7 @@ is color and ornament. Deleting any pick'em feature: slice 9 hides.
 | Mon Dec 7 | **Done:** CFB-169, Slice 1, CFB-170, Slices 2 and 3 |
 | Tue Dec 8 | **Done:** Slice 4, Slice 2b landed on `main` |
 | Thu Dec 10 | **Done:** Slice 5. Slice 6 running |
-| Fri Dec 11 | **Done:** Slices 6, 7 and 9. Still to do: the slate's first day, **then** build the house slate in production: `--dry`, read it, `--force`. CFB-153, then CFB-154 |
+| Fri Dec 11 | **Done:** Slices 6, 7 and 9, the book's line on the card (#272), the moving line and its close (#273). Still to do: the slate's first day, **then** build the house slate in production: `--dry`, read it, `--force`. CFB-153, then CFB-154 |
 | Sat Dec 12 | Slice 10. Device pass. Rehearse the door in production: `BOWL_OPEN` on in the evening, unannounced |
 | Sun Dec 13 | The founder creates the two Bowl Groups. Send the opening. Share the group links wherever those groups already talk |
 | Mon Dec 14 | Slice 8. CFB-162 |
@@ -699,8 +731,8 @@ With Boost's `record-rule`, not by hand:
 
 - Bowl mode is straight-up; every other mode stays against the spread.
 - A bowl slate has a null `saturday`; every weekly reader must leave it alone.
-- The bowl line is frozen once and is information plus the upset bonus, never
-  a grading line.
+- The bowl line moves until kickoff and closes once, from ESPN's closing
+  line. It is information plus the upset bonus, never a grading line.
 - A null password means the account has none, and any confirmation link sent
   to such an account must sign the reader in.
 - Whether a bowl entry counts is one predicate, asked by the pick action, the

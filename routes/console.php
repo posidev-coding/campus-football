@@ -268,11 +268,10 @@ Schedule::command('cfb:games --tier=postseason --year=current')
 
 /*
  * Bowl Pick'em's house slate, topped up after the morning postseason sync:
- * a matchup decided overnight joins the slate, and a line that appeared
- * since yesterday is frozen while its game is still to kick. A line is only
- * ever frozen BEFORE kickoff, so nobody has to remember to run this on the
- * day a late line posts. Fifteen minutes behind the 04:10 sync, on the same
- * gate.
+ * a matchup decided overnight joins the slate, and every line on a game
+ * still to kick is moved to where the book has it now. A line is only ever
+ * written BEFORE kickoff here — after it, `pickem:bowl-close` below settles
+ * it once. Fifteen minutes behind the 04:10 sync, on the same gate.
  *
  * Without --force it only tops up a slate that exists; creating the house
  * group is a person running --force. Zero ESPN requests — DB only.
@@ -283,6 +282,28 @@ Schedule::command('pickem:bowl-slate')
     ->when($inSeason)
     ->when($postseasonInView)
     ->withoutOverlapping(30);
+
+/*
+ * The closing line. A bowl line moves until kickoff and the Undercard's
+ * upset bonus is paid against where it CLOSED, which only ESPN's per-game
+ * odds resource can say — the scoreboard drops its odds block at kickoff.
+ * So this closes the line on every bowl game that has gone final and
+ * regrades it; BowlMode pays no bonus until it has.
+ *
+ * Every five minutes inside the live window, which is when bowls finish, so
+ * the bonus lands within minutes of the final. The command's first query is
+ * its own guard: with no finished, unclosed bowl game it spends nothing.
+ * Otherwise one request per game (two on a `$ref` stub), once — about one
+ * per bowl across the whole postseason, and a game ESPN has no close for is
+ * given up on six hours past kickoff rather than asked about forever.
+ */
+Schedule::command('pickem:bowl-close')
+    ->everyFiveMinutes()
+    ->timezone($tz)
+    ->between('11:00', '03:00')
+    ->when($inSeason)
+    ->when($postseasonInView)
+    ->withoutOverlapping(10);
 
 /*
  * The player layer. Rosters change slowly and cost one request per team, so

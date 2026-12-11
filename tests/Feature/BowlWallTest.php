@@ -52,6 +52,9 @@ function bowlWalled(string $now): array
         'kickoff_at' => now()->subHours(5), 'status' => 'post', 'completed' => true,
         'home_score' => 10, 'away_score' => 27,
     ]);
+    // Its line has closed (pickem:bowl-close runs every five minutes), so
+    // the Undercard's upset bonus is there for whoever grades it next.
+    bowlClosed($done);
     $next->game->update(['kickoff_at' => now()->addHour()]);
     $title->game->update(['kickoff_at' => now()->addDays(20), 'home_team_id' => null, 'away_team_id' => null]);
 
@@ -108,10 +111,13 @@ function registeredPickemCommands(): array
 }
 
 it('names every pickem command the wall runs', function () {
-    // pickem:bowl-slate is the bowl's own builder, not a weekly reader; it
-    // is covered by BowlSlateCommandTest and deliberately not run here.
+    // pickem:bowl-slate and pickem:bowl-close are the bowl's own builder and
+    // its closing-line sweep, not weekly readers; they are covered by
+    // BowlSlateCommandTest and BowlClosingLineTest and deliberately not run
+    // here.
     expect(registeredPickemCommands())->toBe([
         'pickem:announce',
+        'pickem:bowl-close',
         'pickem:bowl-invite',
         'pickem:bowl-slate',
         'pickem:merge-groups',
@@ -172,7 +178,9 @@ it('leaves a published bowl slate alone through every pickem command', function 
     expect($codes['pickem:announce'])->toBe(1)
         ->and($codes['pickem:merge-groups'])->toBe(1);
 
-    // Grading is the one thing that reaches it: the rescue graded the final.
+    // Grading is the one thing that reaches it: the rescue graded the final,
+    // upset bonus and all. This is also the backstop CloseBowlLine leans on
+    // when its own regrade is dropped by the job's unique lock.
     $graded = Pick::query()->whereHas('slateGame', fn ($q) => $q->where('slate_id', $slate->id))->sole();
     expect($graded->result)->toBe(Pick::WIN)
         ->and($graded->points)->toBe(4);

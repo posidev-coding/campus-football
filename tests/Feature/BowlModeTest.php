@@ -212,12 +212,12 @@ describe('grading', function () {
 
 describe('the upset bonus', function () {
     /*
-     * Four conditions, every one required. The control pays 4; each case
+     * Five conditions, every one required. The control pays 4; each case
      * below breaks exactly one and must pay the plain 2 (or nothing).
      */
-    it('pays the Undercard underdog 4 when the game is final', function () {
+    it('pays the Undercard underdog 4 when the game is final and its line has closed', function () {
         $slate = bowlSlate([6]);
-        $slateGame = $slate->games()->first();
+        $slateGame = bowlClosed($slate->games()->first());
         $pick = bowlPick($slateGame, home: false);
 
         bowlScore($slateGame, 14, 24, final: true);
@@ -228,7 +228,7 @@ describe('the upset bonus', function () {
 
     it('pays no bonus outside the Undercard', function () {
         $slate = bowlSlate([5]);
-        $slateGame = $slate->games()->first();
+        $slateGame = bowlClosed($slate->games()->first());
         $pick = bowlPick($slateGame, home: false);
 
         bowlScore($slateGame, 14, 24, final: true);
@@ -238,7 +238,7 @@ describe('the upset bonus', function () {
 
     it('pays no bonus until the game is complete, then adds it on the final regrade', function () {
         $slate = bowlSlate([6]);
-        $slateGame = $slate->games()->first();
+        $slateGame = bowlClosed($slate->games()->first());
         $pick = bowlPick($slateGame, home: false);
 
         bowlScore($slateGame, 14, 24);
@@ -248,9 +248,28 @@ describe('the upset bonus', function () {
         expect($pick->fresh()->points)->toBe(4);
     });
 
-    it('pays no bonus to a pick on the favorite', function () {
+    /*
+     * The line moves until kickoff, so the favorite on an unclosed row is
+     * only where the book stood the last time we looked. Paying against it
+     * would pay a bonus the close can take back.
+     */
+    it('pays no bonus against a line that has not closed, then adds it once it has', function () {
         $slate = bowlSlate([6]);
         $slateGame = $slate->games()->first();
+        $pick = bowlPick($slateGame, home: false);
+
+        bowlScore($slateGame, 14, 24, final: true);
+        expect($pick->fresh()->result)->toBe(Pick::WIN)
+            ->and($pick->fresh()->points)->toBe(2);
+
+        bowlClosed($slateGame);
+        bowlScore($slateGame, 14, 24, final: true);
+        expect($pick->fresh()->points)->toBe(4);
+    });
+
+    it('pays no bonus to a pick on the favorite', function () {
+        $slate = bowlSlate([6]);
+        $slateGame = bowlClosed($slate->games()->first());
         $pick = bowlPick($slateGame, home: true);
 
         bowlScore($slateGame, 24, 14, final: true);
@@ -258,9 +277,9 @@ describe('the upset bonus', function () {
         expect($pick->fresh()->points)->toBe(2);
     });
 
-    it('pays no bonus where no line was frozen — skipped, never guessed', function () {
+    it('pays no bonus where the line closed with nothing — skipped, never guessed', function () {
         $slate = bowlSlate([6], lined: false);
-        $slateGame = $slate->games()->first();
+        $slateGame = bowlClosed($slate->games()->first());
         $pick = bowlPick($slateGame, home: false);
 
         bowlScore($slateGame, 14, 24, final: true);
@@ -269,13 +288,25 @@ describe('the upset bonus', function () {
             ->and($pick->fresh()->points)->toBe(2);
     });
 
-    it('judges the underdog by the FROZEN favorite, not by the sign of the spread', function () {
+    it('pays no bonus on a game that closed a pick\'em: nobody was the underdog', function () {
+        $slate = bowlSlate([6]);
+        $slateGame = bowlClosed($slate->games()->first(), ['spread' => null, 'market_spread' => 0.0, 'favorite_team_id' => null]);
+        $home = bowlPick($slateGame, home: true);
+        $away = bowlPick($slateGame, home: false);
+
+        bowlScore($slateGame, 14, 24, final: true);
+
+        expect($away->fresh()->points)->toBe(2)
+            ->and($home->fresh()->points)->toBe(0);
+    });
+
+    it('judges the underdog by the CLOSING favorite, not by the sign of the spread', function () {
         $slate = bowlSlate([6]);
         $slateGame = $slate->games()->first();
 
         // Away favored, stored as a positive home handicap (contests.md).
-        $slateGame->update(['spread' => 3.5, 'market_spread' => 3.5, 'favorite_team_id' => $slateGame->game->away_team_id]);
-        $pick = bowlPick($slateGame->fresh(), home: true);
+        $slateGame = bowlClosed($slateGame, ['spread' => 3.5, 'market_spread' => 3.5, 'favorite_team_id' => $slateGame->game->away_team_id]);
+        $pick = bowlPick($slateGame, home: true);
 
         bowlScore($slateGame, 20, 17, final: true);
 
