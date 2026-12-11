@@ -24,8 +24,12 @@ use Illuminate\Console\Command;
  *
  * Re-runnable after every sync. It adds and never removes, and it never
  * changes the tier of a game that has picks. It stops — non-zero, recorded
- * on the ledger — rather than guess: no final CFP release, or a playoff note
- * with no round it knows.
+ * on the ledger — rather than guess: no final CFP release, a playoff note
+ * with no round it knows, or a first day it cannot read.
+ *
+ * Every run that plans, dry or real, prints the slate's first day
+ * (config cfb.bowl_first_day) and how many games it left off, or that none
+ * is set and every game is offered.
  */
 class BowlSlateCommand extends Command
 {
@@ -94,6 +98,8 @@ class BowlSlateCommand extends Command
             $plan['cfp_release'],
         ));
 
+        $this->line($this->firstDayLine($plan));
+
         $headings = [1 => 'Playoff — Title', 2 => 'Playoff — Semi', 3 => 'Playoff — Quarter', 4 => 'Playoff — First Rd', 5 => 'Main Card', 6 => 'Undercard'];
 
         $this->table(
@@ -130,9 +136,36 @@ class BowlSlateCommand extends Command
             $this->warn("Left off: {$this->gameLabel($row['game'])} {$row['reason']}.");
         }
 
+        foreach ($rows->where('before_first_day', true)->where('action', '!==', BuildBowlSlate::SKIP) as $row) {
+            $this->warn("Still on: {$this->gameLabel($row['game'])} {$row['reason']}.");
+        }
+
         foreach ($rows->where('placeholder', true) as $row) {
             $this->warn("Placeholder kickoff? {$this->gameLabel($row['game'])} reads exactly midnight ET; picks lock on that clock.");
         }
+    }
+
+    /**
+     * The slate's first day, stated on every run that plans: the day and how
+     * many games it left off, or that none is set. A game ahead of the day
+     * that was already on the slate is counted apart — it stays.
+     */
+    private function firstDayLine(array $plan): string
+    {
+        if ($plan['first_day'] === null) {
+            return 'No first day set, every game is offered.';
+        }
+
+        $early = collect($plan['rows'])->where('before_first_day', true);
+        $off = $early->where('action', BuildBowlSlate::SKIP)->count();
+        $kept = $early->count() - $off;
+
+        return sprintf(
+            'First day: %s. %d game(s) left off by it%s.',
+            $plan['first_day']->format('D M j'),
+            $off,
+            $kept === 0 ? '' : ", {$kept} ahead of it kept (already on the slate)",
+        );
     }
 
     private function gameLabel($game): string
