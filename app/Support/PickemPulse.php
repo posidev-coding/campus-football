@@ -402,7 +402,11 @@ class PickemPulse
                 && ($group->memberships_count ?? PHP_INT_MAX) <= 2
                 && $group->created_at?->gt(now()->subDays(14)) === true);
 
-        if ($thin !== null) {
+        // Not in the postseason: the weekly game is dark, there is no slate
+        // to invite anybody into, and the clubhouse has put its Invite stop
+        // away (bowl-pickem.md, slice 9). Asked only once a thin group has
+        // been found, so the rung costs an ordinary week nothing new.
+        if ($thin !== null && ! SlateFeasibility::postseason()) {
             return self::entry(
                 key: 'picks.next.invite',
                 replace: ['group' => $thin->name],
@@ -433,7 +437,10 @@ class PickemPulse
 
         // 8 · A WAY IN — no seats anywhere, and rooms are open. Counts at
         // you only with a decision attached: zero open rooms says nothing.
-        if (! $state['hasGroups']) {
+        // Silent while the bowl pick'em is the Picks tab: the Lobby this
+        // points at redirects to /bowl, and a door that lands somewhere
+        // else is not a door.
+        if (! $state['hasGroups'] && ! Bowl::isOpen()) {
             $open = Lobby::openRoomCount($user);
 
             if ($open > 0) {

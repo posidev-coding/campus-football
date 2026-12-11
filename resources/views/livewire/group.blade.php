@@ -424,10 +424,32 @@ new class extends Component
     public function shownCard(): ?Slate
     {
         if ($this->card === null || ! in_array($this->card, array_column($this->cards, 'week_id'), true)) {
-            return $this->slate;
+            // A record has no card in play to open on, so it opens on the
+            // last one played rather than on nothing.
+            return $this->isRecord ? $this->lastCard : $this->slate;
         }
 
         return $this->cardQuery()->whereKey($this->card)->first();
+    }
+
+    /**
+     * The last card this contest PLAYED, by Saturday — what a record's
+     * standings open on. Null for a contest that never published one, and
+     * null renders no table. Never asked outside a record: with a card in
+     * play, that card is the page everyone shares.
+     */
+    #[Computed]
+    public function lastCard(): ?Slate
+    {
+        if ($this->contest === null) {
+            return null;
+        }
+
+        return $this->cardQuery()
+            ->with('week')
+            ->where('status', '!=', Slate::DRAFT)
+            ->orderByDesc('saturday')
+            ->first();
     }
 
     /**
@@ -439,6 +461,14 @@ new class extends Component
     public function shownTitle(): string
     {
         $shown = collect($this->cards)->firstWhere('week_id', $this->shownCard?->id);
+
+        // A record's one played card is on no pager (the strip is empty
+        // below two), and it is not this week's either: it wears its own
+        // label and date, the way a paged-back card does.
+        if ($shown === null && $this->isRecord && $this->shownCard !== null) {
+            return Cadence::displayWeekLabel($this->shownCard->week, $this->shownCard->saturday)
+                .' · '.$this->shownCard->saturday->format('M j');
+        }
 
         return $shown === null || $this->shownCard?->id === $this->slate?->id
             ? 'This week'
@@ -507,6 +537,33 @@ new class extends Component
     {
         return $this->contest !== null
             && ! $this->group->isLobby()
+            && SlateFeasibility::postseason();
+    }
+
+    /**
+     * THE CLUBHOUSE AS A RECORD (bowl-pickem.md, slice 9): a private group
+     * in the postseason, with no card in play. Its weekly game is over for
+     * the year, so the screen stops selling one — no pick surface, no mode
+     * brief, no invitation, no cog — and opens on what was played: the
+     * final standings, the cards behind them, the roster and the thread.
+     * Nothing is deleted, and in an ordinary week this is false and the
+     * screen is the one it always was.
+     *
+     * ONE gate, SlateFeasibility::postseason() — the same one weeklyDark and
+     * the sweeps read, never BOWL_OPEN: the record is about the weekly
+     * season ending, whether or not the bowl pick'em is switched on.
+     *
+     * The card is asked BEFORE the calendar on purpose. A card still being
+     * played keeps its Slate stop whatever the calendar says, and a
+     * published card — every Saturday of the regular season — answers
+     * without spending the calendar's queries at all.
+     */
+    #[Computed]
+    public function isRecord(): bool
+    {
+        return ! $this->group->isLobby()
+            && $this->contest !== null
+            && $this->slate?->isPublished() !== true
             && SlateFeasibility::postseason();
     }
 
@@ -691,7 +748,11 @@ new class extends Component
                 'user' => $row['user'],
                 'team' => $this->memberTeams[$row['user']->id] ?? null,
                 'won' => false,
-                'cells' => [$row['wins'], $row['points'], $row['week'] ?? '—'],
+                // A record has no "this week": the column would be a dash
+                // on every row, so it is not sent at all.
+                'cells' => $this->isRecord
+                    ? [$row['wins'], $row['points']]
+                    : [$row['wins'], $row['points'], $row['week'] ?? '—'],
             ]);
     }
 
@@ -1169,15 +1230,20 @@ new class extends Component
     #[Computed]
     public function tabs(): array
     {
-        $tabs = [
-            'slate' => 'Slate',
-            'standings' => 'Standings',
-            'members' => 'Members',
-        ];
+        // A record keeps Standings, Members and Talk: there is no card to
+        // pick and nobody to invite into a season that is over, matching
+        // normalizedView(), which folds both addresses to the standings.
+        $tabs = $this->isRecord
+            ? ['standings' => 'Standings', 'members' => 'Members']
+            : [
+                'slate' => 'Slate',
+                'standings' => 'Standings',
+                'members' => 'Members',
+            ];
 
         // Rooms never advertise invites, so the stop does not exist for
         // them — matching normalizedView(), which sends the address back.
-        if (! $this->group->isLobby()) {
+        if (! $this->group->isLobby() && ! $this->isRecord) {
             $tabs['invite'] = 'Invite';
         }
 
@@ -1287,7 +1353,10 @@ new class extends Component
 
         $weekRow = $this->weekRow();
 
-        $stats = [
+        // A record has no week being played, so the two weekly columns —
+        // a dash each, all postseason — are not sent; the season's two and
+        // the run under them are the whole line.
+        $stats = $this->isRecord ? [] : [
             /*
              * THE SAME PLACE THE LINE ABOVE THE TABS SAYS, short form: the
              * band carries the field size, so this column spends its width
@@ -1420,6 +1489,7 @@ new class extends Component
             $this->weekStandings, $this->seasonStandings, $this->seasonHasHistory,
             $this->placing, $this->youStrip, $this->picksGrid,
             $this->cards, $this->shownCard, $this->shownStatus, $this->shownStandings,
+            $this->lastCard, $this->isRecord,
         );
     }
 
@@ -1556,7 +1626,19 @@ new class extends Component
             return 'slate';
         }
 
-        return in_array($view, self::VIEWS, true) ? $view : 'slate';
+        $view = in_array($view, self::VIEWS, true) ? $view : 'slate';
+
+        // A RECORD has neither a pick surface nor an invite stop, so both
+        // addresses — and a bare visit, whose default is the slate — land on
+        // the standings: the same law again. `?view=standings` is untouched,
+        // which is the address the season's thank-you mail links to. The
+        // seat is asked first so a stranger meets mount()'s 403 without
+        // this paying for the contest and its card.
+        if (in_array($view, ['slate', 'invite'], true) && $this->seat() !== null && $this->isRecord) {
+            return 'standings';
+        }
+
+        return $view;
     }
 
     /**
@@ -1637,7 +1719,9 @@ new class extends Component
              and the title row gets ~44px back at 390. The band renders NO
              wrapper for a member, whose slot is empty. --}}
         <x-slot:actions>
-            @if ($this->isCommissioner && $this->pivotChoices->isNotEmpty())
+            {{-- No cog on a record: a mode change is a decision about the
+                 next slate, and the postseason has none. --}}
+            @if ($this->isCommissioner && ! $this->isRecord && $this->pivotChoices->isNotEmpty())
                 <flux:modal.trigger name="change-mode">
                     <button
                         type="button"
@@ -1948,6 +2032,18 @@ new class extends Component
             @if ($this->surfaceStatus === 'live') wire:poll.30s.visible @endif
             class="flex flex-col gap-5"
         >
+            {{-- THE POSTSEASON, said once at the head of a record: the
+                 Slate stop that used to say it is gone, and this is the
+                 tab a bare visit opens to. Dashed, the house grammar for
+                 "not now" — and everything under it is the season as it
+                 was played. --}}
+            @if ($this->isRecord)
+                <div class="flex flex-col gap-2 rounded-xl border border-dashed border-zinc-300 px-4 py-4 dark:border-zinc-700">
+                    <p class="text-sm font-medium" data-postseason-dark>No weekly slate in the postseason.</p>
+                    <p class="text-sm text-zinc-500 dark:text-zinc-400">{{ Voice::line('group.slate.postseason') }}</p>
+                </div>
+            @endif
+
             @if ($this->youStrip !== null)
                 {{-- `data-you-strip` the way the week band marks its own copy:
                      the strip and the standings table below it both print an
@@ -1983,7 +2079,7 @@ new class extends Component
                 @if ($this->seasonHasHistory || $this->surfaceStatus !== null)
                     <x-standings-table
                         :rows="$this->seasonStandings"
-                        :headings="['Wins', 'Pts', 'This week']"
+                        :headings="$this->isRecord ? ['Wins', 'Pts'] : ['Wins', 'Pts', 'This week']"
                         title="Season"
                         :status="$this->surfaceStatus === 'live' ? 'live' : null"
                         :names="$this->showsRealNames"
@@ -2187,7 +2283,7 @@ new class extends Component
          plainly, and the announcement is a statement — never a checkbox.
          Three live modes made this a radiogroup: pick the new mode, then
          throw the one lever. --}}
-    @if ($this->isCommissioner && $this->pivotChoices->isNotEmpty() && $this->contest !== null)
+    @if ($this->isCommissioner && ! $this->isRecord && $this->pivotChoices->isNotEmpty() && $this->contest !== null)
         <flux:modal name="change-mode" class="w-full max-w-md">
             <div class="flex flex-col gap-4">
                 <div>

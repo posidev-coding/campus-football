@@ -4,6 +4,7 @@ use App\Actions\GrantWalletEntry;
 use App\Enums\ContestMode;
 use App\Enums\LobbyFlavor;
 use App\Enums\LobbyShelf;
+use App\Support\Bowl;
 use App\Support\Voice;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
@@ -31,6 +32,22 @@ use Livewire\Component;
  */
 new class extends Component
 {
+    /**
+     * THE BOWL PICK'EM IS THE PICKS TAB while it is open (bowl-pickem.md,
+     * slice 9): this screen belongs to the weekly game, which is dark for
+     * the postseason, so its old address goes where the playing is. A
+     * TEMPORARY redirect, the same one /picks and /lobby make — browsers
+     * cache a 301 forever, and in January this door is itself again.
+     */
+    public function mount(): void
+    {
+        if (Bowl::isOpen()) {
+            $this->redirect(Bowl::PATH, navigate: true);
+
+            return;
+        }
+    }
+
     /**
      * THE COOLER, as the three tiers a reader plans a week with.
      *

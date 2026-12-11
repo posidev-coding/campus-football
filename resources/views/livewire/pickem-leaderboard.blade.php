@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\GroupMember;
+use App\Support\Bowl;
 use App\Support\Leaderboard;
 use App\Support\Voice;
 use Livewire\Attributes\Computed;
@@ -26,6 +27,20 @@ new class extends Component
 
     public function mount(): void
     {
+        /*
+         * THE BOWL PICK'EM IS THE PICKS TAB while it is open (bowl-pickem.md,
+         * slice 9): this screen belongs to the weekly game, which is dark
+         * for the postseason, so its old address goes where the playing is.
+         * A TEMPORARY redirect, the same one /picks and /lobby make —
+         * browsers cache a 301 forever, and in January this door is itself
+         * again.
+         */
+        if (Bowl::isOpen()) {
+            $this->redirect(Bowl::PATH, navigate: true);
+
+            return;
+        }
+
         $this->scope = $this->normalizedScope($this->scope);
         $this->view = in_array($this->view, Leaderboard::WINDOWS, true) ? $this->view : 'week';
 

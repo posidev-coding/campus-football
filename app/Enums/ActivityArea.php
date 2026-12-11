@@ -52,6 +52,13 @@ enum ActivityArea: int
      * happened to be on when the rollup ran, and yesterday's breadth would
      * stop matching last week's. The outer list is unconditional, and it is
      * the same list `currentArea()` lights the tab bar from.
+     *
+     * One exception, and it is not a per-viewer one: `bowl` and `bowl.group`
+     * belong to Picks only while App\Support\Bowl says the bowl pick'em is
+     * open (bowl-pickem.md, slice 9). That answer is a config value and the
+     * calendar — the same for a guest, a member and the console — so a
+     * rollup reads what the tab bar read, apart from the one day either
+     * half of the gate flips.
      */
     public static function forRoute(?string $route): ?self
     {

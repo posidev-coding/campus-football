@@ -65,24 +65,39 @@
     // A null week label means the calendar has no week: the rooms are
     // all past by then, and the tables and the Lobby row render BARE.
     // Never a substituted week.
-    $contests = $seats->weekLabel() === null ? null : $seats->weekLabel().' Contests';
-    $open = $seats->openCount();
+    /*
+     * WHILE THE BOWL PICK'EM IS OPEN (bowl-pickem.md, slice 9) the menu is
+     * the bowl screen and the reader's season-long groups, and nothing
+     * else: the overview it used to lead with redirects to /bowl, so the
+     * row says where it goes, and the rooms, the tables and the Lobby door
+     * are the weekly game's, which is dark. The week label and the open-room
+     * count are not asked at all. Closed, the list below is untouched.
+     */
+    if (App\Support\Bowl::isOpen()) {
+        $items = [
+            ['value' => 'all', 'label' => "Bowl Pick'em", 'href' => App\Support\Bowl::PATH],
+            ...$seats->privateGroups()->map(fn ($group) => $row($group, 'My Groups'))->all(),
+        ];
+    } else {
+        $contests = $seats->weekLabel() === null ? null : $seats->weekLabel().' Contests';
+        $open = $seats->openCount();
 
-    $items = [
-        ['value' => 'all', 'label' => 'My groups and rooms', 'menuLabel' => 'All my groups and rooms', 'href' => route('pickem.home')],
-        ...$seats->privateGroups()->map(fn ($group) => $row($group, 'My Groups'))->all(),
-        ...$seats->rooms()->map(fn ($group) => $row($group, $contests))->all(),
-        ...$seats->tables()->map(fn ($group) => $row($group, $contests, 'Always open'))->all(),
-        // "{n} open", never the door's own sentence — My Picks counts
-        // that one exactly once on the screen.
-        [
-            'value' => 'lobby',
-            'label' => 'Browse the Lobby',
-            'href' => route('pickem.lobby'),
-            'group' => $contests,
-            'note' => $open > 0 ? $open.' open' : null,
-        ],
-    ];
+        $items = [
+            ['value' => 'all', 'label' => 'My groups and rooms', 'menuLabel' => 'All my groups and rooms', 'href' => route('pickem.home')],
+            ...$seats->privateGroups()->map(fn ($group) => $row($group, 'My Groups'))->all(),
+            ...$seats->rooms()->map(fn ($group) => $row($group, $contests))->all(),
+            ...$seats->tables()->map(fn ($group) => $row($group, $contests, 'Always open'))->all(),
+            // "{n} open", never the door's own sentence — My Picks counts
+            // that one exactly once on the screen.
+            [
+                'value' => 'lobby',
+                'label' => 'Browse the Lobby',
+                'href' => route('pickem.lobby'),
+                'group' => $contests,
+                'note' => $open > 0 ? $open.' open' : null,
+            ],
+        ];
+    }
 
     $selected = $current === null ? 'all' : 'g-'.$current->id;
 

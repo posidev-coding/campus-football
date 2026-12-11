@@ -1149,8 +1149,12 @@ new class extends Component
              to sit through the install pitch to reach them. Same `?tour=1`
              grammar on a different screen — one verb to remember. Behind
              the pick'em flag, because outside it Picks is a promise and
-             there is nothing to walk. --}}
-        @if (Laravel\Pennant\Feature::active('pickem'))
+             there is nothing to walk. And put away while the bowl pick'em
+             is the Picks tab: My Picks redirects to /bowl then, so the
+             replay would land on a screen with no walk on it. The bowl
+             gate is asked FIRST, so the row's Pennant read is unchanged
+             whenever the bowl is closed. --}}
+        @if (! App\Support\Bowl::isOpen() && Laravel\Pennant\Feature::active('pickem'))
             <flux:button
                 :href="route('pickem.home', ['tour' => 1])"
                 wire:navigate

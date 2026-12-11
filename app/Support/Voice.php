@@ -341,6 +341,24 @@ class Voice
         ],
 
         /*
+         * The same stop a third time: while the bowl pick'em is open the
+         * Picks tab opens the bowl screen and nothing else (bowl-pickem.md,
+         * slice 9), so "grab a seat in the lobby" would be the tour pointing
+         * at a door that is put away. No lobby, no room, no spread.
+         */
+        'tour.picks_bowl.heading' => [
+            'pg' => 'Bowl picks live here',
+            'pg13' => 'Bowl season lives here',
+            'r' => 'Bowl season, on the record',
+        ],
+
+        'tour.picks_bowl.body' => [
+            'pg' => 'Every bowl is on one slate behind this tab. Pick the winners and watch the standings.',
+            'pg13' => 'Every bowl, one slate, pick the winner. This tab is where the standings sort everybody out.',
+            'r' => 'Every bowl, one slate, straight up. This tab keeps the standings, and they are not gentle.',
+        ],
+
+        /*
          * The room beat — the stop that actually SEATS somebody. For an
          * in-season pilot the first-week retention hinge is being in a
          * contest, not having followed a team, and before this no stop,
@@ -562,6 +580,15 @@ class Voice
             'pg' => "Groups, weekly picks and bragging rights with your friends. It's live — get your picks in.",
             'pg13' => "Groups, weekly slates, and a season-long paper trail of everyone's bad calls. Live now.",
             'r' => 'Groups, weekly slates, and receipts on every terrible pick your friends swear they never made. Live now — no excuses.',
+        ],
+
+        // And the same card while the bowl pick'em is open: it is the bowl
+        // screen's door then, for a guest too, so it sells that game and
+        // promises nothing weekly.
+        'home.pickem.bowl' => [
+            'pg' => 'Every bowl on one slate. Pick the winners, no spread, and see where you land.',
+            'pg13' => 'Every bowl, one slate, pick the winner. No spread to sweat, and standings to settle it.',
+            'r' => 'Every bowl, one slate, straight up. No spread to hide behind, and standings that name names.',
         ],
 
         /*
@@ -1312,6 +1339,19 @@ class Voice
             'pg' => ':group is ready. Share the link to fill it.',
             'pg13' => ':group is live. Send the link and fill it up.',
             'r' => ':group is live. Send the link and start the trash talk.',
+        ],
+
+        /*
+         * The Groups tab's door back to a weekly group (slice 9): My Picks
+         * redirects to /bowl while the bowl pick'em is open, so this row is
+         * how a member reaches the season they played. It has to NAME the
+         * regular season in every register — the group's own name is the
+         * title above it, and a Bowl Group can carry the same one.
+         */
+        'bowl.groups.season' => [
+            'pg' => 'Your regular-season group. The final standings are right here.',
+            'pg13' => 'Your regular-season group. Final standings, old slates and the talk, all still here.',
+            'r' => 'Your regular-season group. The final standings, and every bad pick behind them.',
         ],
 
         /*
