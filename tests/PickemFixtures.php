@@ -318,3 +318,16 @@ function bowlSlate(array $tiers = [6], bool $lined = true): Slate
 
     return $slate->fresh();
 }
+
+/**
+ * A bowl slate game whose line has CLOSED, the way CloseBowlLine leaves it:
+ * what is on the row is the closing line, and the Undercard's upset bonus is
+ * paid against it. BowlMode pays no bonus before this stamp. `$line`
+ * overrides what closed (a flipped favorite, a pick'em).
+ */
+function bowlClosed(SlateGame $slateGame, array $line = []): SlateGame
+{
+    $slateGame->update([...$line, 'line_closed_at' => now()]);
+
+    return $slateGame->fresh();
+}

@@ -35,6 +35,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * scored at publish" — a live current line, which the frozen `spread` beside
  * it no longer is — and never zero. See the migration for the measurement.
  *
+ * BOWL slates are the exception to all of the above (BowlMode): the pick is
+ * straight up, so nothing is graded against `spread`. The line moves with
+ * the book until kickoff, `market_spread` is the number the card states, and
+ * `line_closed_at` marks the row as carrying the CLOSING line — the only
+ * line the Undercard's upset bonus is ever paid against. Null there means
+ * "still moving, or the close has not been read yet", never "closed with
+ * nothing". A closing pick'em is `market_spread` 0 with no favorite.
+ *
  * `bear_team_id` is the Bear's side of this matchup on Woodshed slates,
  * stamped at publish by BearPicks and public by design — the Bear is the
  * house's creature, not a Pick row, so privacy-until-kickoff never applied
@@ -43,7 +51,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable([
     'slate_id', 'game_id', 'tier', 'position', 'spread', 'market_spread',
     'favorite_team_id', 'bear_team_id', 'odds_provider', 'odds_captured_at',
-    'quality', 'quality_parts',
+    'line_closed_at', 'quality', 'quality_parts',
 ])]
 class SlateGame extends Model
 {
@@ -56,6 +64,7 @@ class SlateGame extends Model
             'spread' => 'float',
             'market_spread' => 'float',
             'odds_captured_at' => 'datetime',
+            'line_closed_at' => 'datetime',
             'quality' => 'float',
             'quality_parts' => 'array',
         ];

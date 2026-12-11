@@ -19,8 +19,8 @@ use Illuminate\Console\Command;
  *   --force  allowed to CREATE the house group, its contest and its slate.
  *            A person runs this once.
  *   (none)   the scheduled run: tops up a slate that already exists — new
- *            matchups added, lines frozen before kickoff — and creates
- *            nothing.
+ *            matchups added, every line on a game still to kick moved to
+ *            where the book has it now — and creates nothing.
  *
  * Re-runnable after every sync. It adds and never removes, and it never
  * changes the tier of a game that has picks. It stops — non-zero, recorded
@@ -67,7 +67,7 @@ class BowlSlateCommand extends Command
                 $result = $builder->apply($plan, create: (bool) $this->option('force'));
 
                 $this->info(($result['created'] ? 'Created the house group, contest and slate. ' : '')
-                    ."Added {$result['added']} game(s), froze {$result['lines']} line(s), re-tiered {$result['retiered']}."
+                    ."Added {$result['added']} game(s), wrote {$result['lines']} line(s), re-tiered {$result['retiered']}."
                     .($result['published'] === [] ? ' Published.' : ''));
 
                 return $result['added'] + $result['lines'] + $result['retiered'];
@@ -145,20 +145,36 @@ class BowlSlateCommand extends Command
 
     private function lineLabel(array $row): string
     {
-        $line = $row['freeze'] ?? null;
+        $game = $row['game'];
 
         return match ($row['line']) {
-            'freeze' => 'freeze '.$this->favoriteLabel($row['game'], $line['favorite_team_id'], $line['spread']),
-            'frozen' => 'frozen '.$this->favoriteLabel($row['game'], $row['stored_line']['favorite_team_id'], $row['stored_line']['spread']),
+            BuildBowlSlate::LINE_SET => 'set '.$this->lineText($game, $row['write']),
+            BuildBowlSlate::LINE_MOVE => 'move to '.$this->lineText($game, $row['write']).' (was '.$this->lineText($game, $row['stored_line']).')',
+            BuildBowlSlate::LINE_HOLDS => $this->lineText($game, $row['stored_line']),
+            BuildBowlSlate::LINE_CLOSED => 'closed '.($row['stored_line'] === null ? 'with no line' : $this->lineText($game, $row['stored_line'])),
             default => 'none',
         };
     }
 
-    private function favoriteLabel($game, int $favoriteId, float $spread): string
+    /**
+     * A line as the bowl card states it: the favorite and the BOOK's number,
+     * never the half-pointed contest burden stored beside it (book −7 is
+     * stored −6.5, and a straight-up pick carries no burden). No favorite is
+     * a pick'em. A favorite with no book number is named without one; the
+     * burden never stands in.
+     *
+     * @param  array{favorite_team_id: ?int, market_spread: ?float}  $line
+     */
+    private function lineText($game, array $line): string
     {
-        $team = $favoriteId === $game->home_team_id ? $game->homeTeam : $game->awayTeam;
+        if ($line['favorite_team_id'] === null) {
+            return 'pick\'em';
+        }
 
-        return ($team === null ? "team {$favoriteId}" : $this->teamName($team)).' −'.abs($spread);
+        $team = $line['favorite_team_id'] === $game->home_team_id ? $game->homeTeam : $game->awayTeam;
+        $name = $team === null ? "team {$line['favorite_team_id']}" : $this->teamName($team);
+
+        return $line['market_spread'] === null ? "{$name}, no book number" : $name.' −'.abs($line['market_spread']);
     }
 
     private function teamName($team): string

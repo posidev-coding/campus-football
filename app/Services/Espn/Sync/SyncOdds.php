@@ -175,6 +175,86 @@ class SyncOdds
     /** One game's lines from the core API, through the same parser. */
     public function fromCore(Game $game): int
     {
+        return $this->fromCompetition($game->id, [
+            'odds' => $this->coreBlocks($game),
+            'competitors' => [
+                ['homeAway' => 'home', 'team' => ['id' => $game->home_team_id, 'abbreviation' => $game->homeTeam?->abbreviation]],
+                ['homeAway' => 'away', 'team' => ['id' => $game->away_team_id, 'abbreviation' => $game->awayTeam?->abbreviation]],
+            ],
+        ], gameStarted: false);
+    }
+
+    /**
+     * ESPN's own CLOSING line for one game, read and returned. Nothing is
+     * written: the caller decides what a close settles.
+     *
+     * The scoreboard cannot answer this — its odds block is gone the moment
+     * a game starts, which is why no game has ever gained a `close` row from
+     * it (0 of 494 finished 2026 games, measured 2026-12-11). The core odds
+     * resource keeps each side's open/close/current blocks after the final:
+     * verified the same day on three finished games up to eight weeks old,
+     * one of them a favorite that flipped between open and close (MTSU −2.5
+     * to KENN −1.5) and one where our last sighting, eight hours before
+     * kickoff, was half a point off the close (ORE −7 against −6.5).
+     *
+     * One request, two when ESPN answers with a `$ref` stub.
+     *
+     * HOME-RELATIVE, read off the home side's close block and, failing that,
+     * the away side's with its sign turned: home favorite Oregon closed
+     * "-6.5", home underdog MTSU "+1.5". So the favorite is the side the
+     * closing number favors; the `favorite` flags beside it are not
+     * phase-specific and are not read. A closing pick'em is a real line with
+     * no favorite. Null when ESPN carries no close block — callers skip,
+     * they never take the current line for a close.
+     *
+     * @return array{spread: float, favorite_team_id: int|null, provider: string|null}|null
+     */
+    public function closingLine(Game $game): ?array
+    {
+        foreach ($this->coreBlocks($game) as $odds) {
+            $spread = $this->closingNumber($odds['homeTeamOdds']['close']['pointSpread']['american'] ?? null);
+
+            if ($spread === null) {
+                $away = $this->closingNumber($odds['awayTeamOdds']['close']['pointSpread']['american'] ?? null);
+                $spread = $away === null ? null : 0.0 - $away;
+            }
+
+            if ($spread === null) {
+                continue;
+            }
+
+            return [
+                'spread' => $spread,
+                'favorite_team_id' => match (true) {
+                    $spread < 0 => $game->home_team_id,
+                    $spread > 0 => $game->away_team_id,
+                    default => null,
+                },
+                'provider' => is_string($odds['provider']['name'] ?? null) ? $odds['provider']['name'] : null,
+            ];
+        }
+
+        return null;
+    }
+
+    /** "-6.5", "+1.5", "EVEN" → a float; anything else → null. */
+    private function closingNumber(mixed $value): ?float
+    {
+        if (is_string($value) && preg_match('/^\s*(EVEN|PK|PICK)\s*$/i', $value)) {
+            return 0.0;
+        }
+
+        return $this->number($value);
+    }
+
+    /**
+     * One game's provider blocks from the core odds resource, `$ref` stubs
+     * resolved. Empty when ESPN has nothing.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function coreBlocks(Game $game): array
+    {
         $body = $this->espn->core("events/{$game->id}/competitions/{$game->id}/odds", ttl: 0);
 
         $blocks = [];
@@ -190,13 +270,7 @@ class SyncOdds
             }
         }
 
-        return $this->fromCompetition($game->id, [
-            'odds' => $blocks,
-            'competitors' => [
-                ['homeAway' => 'home', 'team' => ['id' => $game->home_team_id, 'abbreviation' => $game->homeTeam?->abbreviation]],
-                ['homeAway' => 'away', 'team' => ['id' => $game->away_team_id, 'abbreviation' => $game->awayTeam?->abbreviation]],
-            ],
-        ], gameStarted: false);
+        return $blocks;
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Models\SlateEntry;
 use App\Models\SlateGame;
 use App\Models\Team;
 use App\Models\User;
+use App\Services\Contests\BowlLine;
 use App\Support\Bowl;
 use App\Support\BowlBoard;
 use App\Support\Voice;
@@ -435,7 +436,7 @@ describe('a TBD game', function () {
     });
 });
 
-describe('the frozen line', function () {
+describe('the line', function () {
     it('shows the line and its date, and the upset chip on the Undercard underdog only', function () {
         $slate = bowlScreen([6, 5]);
         [$undercard, $mainCard] = $slate->games->all();
@@ -444,7 +445,7 @@ describe('the frozen line', function () {
         $html = Livewire::actingAs(bowlScreenPlayer())->test('bowl')->html();
         $card = bowlCardHtml($html, $undercard);
 
-        // bowlSlate() freezes the home team at −6.5, captured Dec 8.
+        // bowlSlate() lines the home team at −6.5, captured Dec 8.
         expect(preg_replace('/\s+/', ' ', strip_tags(substr($card, strpos($card, 'data-bowl-line')))))
             ->toContain('Line: Tulsa −6.5 · as of Dec 8');
 
@@ -462,7 +463,71 @@ describe('the frozen line', function () {
             ->not->toContain('data-bowl-upset');
     });
 
-    it('shows no line and no upset chip where none was frozen — never a zero', function () {
+    /*
+     * The card states the BOOK's number. `spread` beside it is the contest
+     * burden — a whole number shaded down a half point so a weekly pick
+     * cannot push — and a straight-up pick carries none. Each line here is
+     * written the way pickem:bowl-slate writes one (BowlLine::current), so on
+     * a whole number the two columns really do disagree.
+     */
+    it('states the book\'s number, never the half-point burden stored beside it', function (float $book, float $burden, string $favored, string $reads) {
+        $slate = bowlScreen([6], lined: false);
+        $slateGame = $slate->games->first();
+        $game = $slateGame->game;
+        Team::query()->whereKey($game->home_team_id)->update(['location' => 'Tulsa']);
+        Team::query()->whereKey($game->away_team_id)->update(['location' => 'Toledo']);
+
+        pickemOdd($game, [
+            'spread' => $book,
+            'favorite_team_id' => $game->{$favored.'_team_id'},
+            'captured_at' => '2026-12-08 09:00:00',
+        ]);
+
+        $line = BowlLine::current($game->fresh()->load('odds'));
+
+        expect($line['market_spread'])->toBe($book)
+            ->and($line['spread'])->toBe($burden);
+
+        $slateGame->update($line);
+
+        $card = bowlCardHtml(Livewire::actingAs(bowlScreenPlayer())->test('bowl')->html(), $slateGame);
+
+        // The " · as of" after the number is what makes −7 mean −7, not −7.5.
+        expect($card)->toContain('data-bowl-line')
+            ->and(preg_replace('/\s+/', ' ', strip_tags(substr($card, strpos($card, 'data-bowl-line')))))
+            ->toContain($reads);
+    })->with([
+        'a whole number: book −7, burden −6.5' => [-7.0, -6.5, 'home', 'Line: Tulsa −7 · as of Dec 8'],
+        'a half point: book and burden agree' => [-5.5, -5.5, 'home', 'Line: Tulsa −5.5 · as of Dec 8'],
+        'a whole number on the road favorite' => [7.0, 6.5, 'away', 'Line: Toledo −7 · as of Dec 8'],
+    ]);
+
+    it('states no line when the book\'s number is missing — the burden never stands in', function () {
+        $slate = bowlScreen([6]);
+        $slateGame = $slate->games->first();
+        Team::query()->whereKey($slateGame->game->home_team_id)->update(['location' => 'Tulsa']);
+        Team::query()->whereKey($slateGame->game->away_team_id)->update(['location' => 'Toledo']);
+
+        // A favorite and a burden are stored; only the book's number is gone.
+        $slateGame->update(['market_spread' => null]);
+
+        expect($slateGame->fresh()->spread)->toBe(-6.5)
+            ->and($slateGame->fresh()->favorite_team_id)->toBe($slateGame->game->home_team_id);
+
+        $card = bowlCardHtml(Livewire::actingAs(bowlScreenPlayer())->test('bowl')->html(), $slateGame);
+        $text = preg_replace('/\s+/', ' ', strip_tags($card));
+
+        expect($card)->not->toContain('data-bowl-line')
+            ->not->toContain('data-bowl-upset')
+            ->and($text)->not->toContain('Line')
+            ->not->toContain('6.5')
+            ->not->toContain('−0')
+            // Still a game that can be picked, and still worth its tier.
+            ->toContain('Undercard · 2 pts')
+            ->and($card)->toContain('x-on:click="tap(');
+    });
+
+    it('shows no line and no upset chip where there is none — never a zero', function () {
         $slate = bowlScreen([6], lined: false);
         $slateGame = $slate->games->first();
 
@@ -480,7 +545,7 @@ describe('the frozen line', function () {
             ->and($card)->toContain('x-on:click="tap(');
     });
 
-    it('states no line when the frozen favorite is not one of the two teams', function () {
+    it('states no line when the stored favorite is not one of the two teams', function () {
         $slate = bowlScreen([6]);
         $slateGame = $slate->games->first();
         $slateGame->update(['favorite_team_id' => Team::factory()->create()->id]);
@@ -500,6 +565,97 @@ describe('the frozen line', function () {
         expect($card)->toContain('data-bowl-line')
             ->and(strip_tags($card))->not->toContain('as of');
     });
+
+    /*
+     * THE LINE MOVES UNTIL KICKOFF (decided 2026-12-11). The card says so
+     * exactly where it changes what a pick pays: an Undercard game whose
+     * upset chip can still change sides.
+     */
+    it('says the line can still move, on the cards where that changes what a pick pays', function () {
+        $slate = bowlScreen([6, 5]);
+        [$undercard, $mainCard] = $slate->games->all();
+
+        $html = Livewire::actingAs(bowlScreenPlayer())->test('bowl')->html();
+        $line = function (SlateGame $slateGame) use ($html): string {
+            $card = bowlCardHtml($html, $slateGame);
+
+            return preg_replace('/\s+/', ' ', strip_tags(substr($card, strpos($card, 'data-bowl-line'))));
+        };
+
+        expect(bowlCardHtml($html, $undercard))->toContain('data-bowl-line="open"')
+            ->and($line($undercard))->toContain('· as of Dec 8 · moves until kickoff')
+            // No chip on the Main Card, so nothing there can change sides.
+            ->and(bowlCardHtml($html, $mainCard))->toContain('data-bowl-line="open"')
+            ->and($line($mainCard))->toContain('· as of Dec 8')->not->toContain('moves until kickoff');
+    });
+
+    it('stops saying the line can move once the game has kicked off', function () {
+        $slate = bowlScreen([6]);
+        $slateGame = $slate->games->first();
+
+        $this->travelTo($slateGame->game->kickoff_at->addHour());
+        $slateGame->game->update(['status' => 'in', 'home_score' => 7, 'away_score' => 3]);
+
+        $card = bowlCardHtml(Livewire::actingAs(bowlScreenPlayer())->test('bowl')->html(), $slateGame);
+
+        // Still the last line seen, still dated: the close has not been read.
+        expect($card)->toContain('data-bowl-line="open"')
+            ->and(preg_replace('/\s+/', ' ', strip_tags($card)))->toContain('as of Dec 8')
+            ->not->toContain('moves until kickoff')
+            ->not->toContain('Closing line');
+    });
+
+    it('states a closed line as the closing line, and puts the chip on the closing underdog', function () {
+        $slate = bowlScreen([6]);
+        $slateGame = $slate->games->first();
+        $game = $slateGame->game;
+        Team::query()->whereKey($game->home_team_id)->update(['location' => 'Tulsa']);
+        Team::query()->whereKey($game->away_team_id)->update(['location' => 'Toledo']);
+
+        // Tulsa −6.5 all week. It closed Toledo −1.5.
+        $this->travelTo($game->kickoff_at->addHours(5));
+        $game->update(['status' => 'post', 'completed' => true, 'home_score' => 24, 'away_score' => 14]);
+        bowlClosed($slateGame, ['spread' => 1.5, 'market_spread' => 1.5, 'favorite_team_id' => $game->away_team_id]);
+
+        $card = bowlCardHtml(Livewire::actingAs(bowlScreenPlayer())->test('bowl')->html(), $slateGame);
+        $text = preg_replace('/\s+/', ' ', strip_tags(substr($card, strpos($card, 'data-bowl-line'))));
+
+        // No date and nothing left to move: this is the line the bonus is paid against.
+        expect($card)->toContain('data-bowl-line="closed"')
+            ->and($text)->toContain('Closing line: Toledo −1.5')
+            ->not->toContain('as of')
+            ->not->toContain('moves until kickoff');
+
+        $homeSide = substr($card, strpos($card, 'wire:key="bowl-side-'.$slateGame->id.'-'.$game->home_team_id.'"'));
+        $awaySide = substr($card, strpos($card, 'wire:key="bowl-side-'.$slateGame->id.'-'.$game->away_team_id.'"'));
+
+        expect(substr_count($card, 'data-bowl-upset'))->toBe(1)
+            ->and(strpos($homeSide, 'data-bowl-upset'))->toBeLessThan(strpos($homeSide, '</button>'))
+            ->and(str_contains(substr($awaySide, 0, strpos($awaySide, '</button>')), 'data-bowl-upset'))->toBeFalse();
+    });
+
+    it('states a pick\'em as a line, with no upset chip on either side', function (bool $closed, string $reads) {
+        $slate = bowlScreen([6]);
+        $slateGame = $slate->games->first();
+
+        // The book's number IS zero here: a line, not a missing one.
+        $slateGame->update(['spread' => null, 'market_spread' => 0.0, 'favorite_team_id' => null]);
+
+        if ($closed) {
+            bowlClosed($slateGame);
+        }
+
+        $card = bowlCardHtml(Livewire::actingAs(bowlScreenPlayer())->test('bowl')->html(), $slateGame);
+        $text = html_entity_decode(preg_replace('/\s+/', ' ', strip_tags(substr($card, strpos($card, 'data-bowl-line')))), ENT_QUOTES);
+
+        expect($text)->toContain($reads)
+            ->not->toContain('−')
+            ->not->toContain('moves until kickoff')
+            ->and($card)->not->toContain('data-bowl-upset');
+    })->with([
+        'still open' => [false, "Line: Pick'em · as of Dec 8"],
+        'closed' => [true, "Closing line: Pick'em"],
+    ]);
 });
 
 describe('a card', function () {
