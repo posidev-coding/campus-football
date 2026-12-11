@@ -148,17 +148,24 @@ class BowlSlateCommand extends Command
         $line = $row['freeze'] ?? null;
 
         return match ($row['line']) {
-            'freeze' => 'freeze '.$this->favoriteLabel($row['game'], $line['favorite_team_id'], $line['spread']),
-            'frozen' => 'frozen '.$this->favoriteLabel($row['game'], $row['stored_line']['favorite_team_id'], $row['stored_line']['spread']),
+            'freeze' => 'freeze '.$this->favoriteLabel($row['game'], $line['favorite_team_id'], $line['market_spread']),
+            'frozen' => 'frozen '.$this->favoriteLabel($row['game'], $row['stored_line']['favorite_team_id'], $row['stored_line']['market_spread']),
             default => 'none',
         };
     }
 
-    private function favoriteLabel($game, int $favoriteId, float $spread): string
+    /**
+     * The favorite and the BOOK's number — what the bowl card states — never
+     * the half-pointed contest burden frozen beside it (book −7 is stored
+     * −6.5, and a straight-up pick carries no burden). A frozen favorite
+     * with no book number is named without one; the burden never stands in.
+     */
+    private function favoriteLabel($game, int $favoriteId, ?float $bookSpread): string
     {
         $team = $favoriteId === $game->home_team_id ? $game->homeTeam : $game->awayTeam;
+        $name = $team === null ? "team {$favoriteId}" : $this->teamName($team);
 
-        return ($team === null ? "team {$favoriteId}" : $this->teamName($team)).' −'.abs($spread);
+        return $bookSpread === null ? "{$name}, no book number" : $name.' −'.abs($bookSpread);
     }
 
     private function teamName($team): string

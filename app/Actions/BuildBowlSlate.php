@@ -284,6 +284,8 @@ class BuildBowlSlate
             'stored_line' => $existing?->favorite_team_id === null ? null : [
                 'favorite_team_id' => $existing->favorite_team_id,
                 'spread' => (float) $existing->spread,
+                // The book's number, for the plan to print. Null stays null.
+                'market_spread' => $existing->market_spread,
             ],
             'reason' => $reason,
             'line' => 'none',

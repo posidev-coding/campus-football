@@ -252,6 +252,50 @@ describe('the dry run', function () {
             ->and(FeedRun::latestFor('bowl-slate'))->toBeNull();
     });
 
+    /*
+     * The plan prints what the bowl card will state: the BOOK's number. The
+     * burden frozen beside it is a whole number shaded down a half point,
+     * and a straight-up pick carries none.
+     */
+    it('prints the book\'s number, never the half-point burden frozen beside it', function () {
+        $games = bowlSeason();
+        bowlLine($games['unlined'], -7.0);
+
+        $potato = function (): string {
+            expect(Artisan::call('pickem:bowl-slate', ['--dry' => true]))->toBe(0);
+
+            return collect(explode("\n", Artisan::output()))
+                ->first(fn (string $line) => str_contains($line, 'Famous Idaho Potato Bowl'));
+        };
+
+        // The trailing space is the cell's padding: −7, not −7.5.
+        expect($potato())->toContain('freeze')->toContain('−7 ')->not->toContain('−6.5');
+
+        expect(Artisan::call('pickem:bowl-slate', ['--force' => true]))->toBe(0);
+
+        // What was frozen is untouched: the burden beside the book's number.
+        expect(bowlBuilt()[$games['unlined']->id]->spread)->toBe(-6.5)
+            ->and(bowlBuilt()[$games['unlined']->id]->market_spread)->toBe(-7.0);
+
+        expect($potato())->toContain('frozen')->toContain('−7 ')->not->toContain('−6.5');
+    });
+
+    it('names a frozen favorite with no book number without one', function () {
+        $games = bowlSeason();
+
+        expect(Artisan::call('pickem:bowl-slate', ['--force' => true]))->toBe(0);
+
+        SlateGame::query()->where('game_id', $games['undercard']->id)->update(['market_spread' => null]);
+
+        expect(Artisan::call('pickem:bowl-slate', ['--dry' => true]))->toBe(0);
+
+        $row = collect(explode("\n", Artisan::output()))
+            ->first(fn (string $line) => str_contains($line, 'Myrtle Beach Bowl'));
+
+        // No number at all: the stored −6.5 burden never stands in.
+        expect($row)->toContain('frozen')->toContain('no book number')->not->toContain('−');
+    });
+
     it('names a kickoff that reads exactly midnight Eastern', function () {
         bowlSeason();
         bowlGame([
