@@ -244,6 +244,7 @@ enum ContestMode: string
                 'Playoff: title game '.BowlMode::TIER_POINTS[1].', semifinals '.BowlMode::TIER_POINTS[2].', quarterfinals '.BowlMode::TIER_POINTS[3].', first round '.BowlMode::TIER_POINTS[4].'.',
                 'Main Card — a bowl with a CFP-ranked team — pays '.BowlMode::TIER_POINTS[BowlMode::MAIN_CARD_TIER].'.',
                 'Undercard pays '.BowlMode::TIER_POINTS[BowlMode::UNDERCARD_TIER].', and '.(BowlMode::TIER_POINTS[BowlMode::UNDERCARD_TIER] + BowlMode::UPSET_BONUS).' when the underdog wins.',
+                'Lines move until kickoff. The underdog is whoever the closing line says it is.',
             ],
         };
     }

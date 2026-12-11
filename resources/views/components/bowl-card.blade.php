@@ -6,7 +6,7 @@
 
     What it says, top down: the bowl's own name (games.note), when it kicks
     or how it stands, the heading it sits under (Playoff, Main Card,
-    Undercard) and what a win pays, the two teams, then the frozen line.
+    Undercard) and what a win pays, the two teams, then the line.
 
     THE TAP IS OPTIMISTIC AND NEVER A LIE. `pending` fills the tapped side
     and empties the other the instant it is tapped; the server's render is
@@ -25,13 +25,19 @@
     tapped and says so. It never says WHEN: the app holds no such fact.
 
     THE LINE IS INFORMATION, AND IT IS THE BOOK'S. The number stated is
-    `market_spread`: what the book said when the line was frozen. Never
-    `spread` — that is the contest burden, a whole number shaded down a
-    half point so a weekly pick cannot push (book −7 is stored −6.5), and a
-    straight-up pick carries no burden. It renders only where one was
-    frozen — a favorite who is one of these two teams, and the book's
-    number. No line means no line row and no upset chip, never a zero,
-    never "pending", and never the burden standing in for a missing number.
+    `market_spread`: what the book says. Never `spread` — that is the
+    contest burden, a whole number shaded down a half point so a weekly
+    pick cannot push (book −7 is stored −6.5), and a straight-up pick
+    carries no burden. It renders only where there is one — a favorite who
+    is one of these two teams and the book's number, or a pick'em. No line
+    means no line row and no upset chip, never a zero, never "pending", and
+    never the burden standing in for a missing number.
+
+    THE LINE MOVES UNTIL KICKOFF, and the card says which line it is
+    showing. Before the close it is "Line: … · as of" the day it was last
+    read, and the upset chip rides whoever is the underdog on THAT line —
+    it can change sides. Once `line_closed_at` is stamped it is "Closing
+    line: …", with no date, and that is the line the bonus is paid against.
 
     `interactive` false is the same card read-only: a guest, or a reader
     whose entry stopped counting.
@@ -84,18 +90,31 @@
         ->first(fn ($team) => $team !== null && $team->id === $slateGame->favorite_team_id);
 
     /*
-     * The BOOK's number, frozen beside the burden. A null here is no line:
+     * The BOOK's number, stored beside the burden. A null here is no line:
      * `spread` is never read on this card, not even as a fallback. Only the
      * magnitude prints; the favorite says whose it is, never the sign.
      */
     $lined = $favorite !== null && $slateGame->market_spread !== null;
     $bookLine = $lined ? rtrim(rtrim(number_format(abs($slateGame->market_spread), 1), '0'), '.') : null;
-    $lineDate = $lined
+
+    // A pick'em is a line too: the book's number is zero and nobody is the
+    // favorite, so it states itself and pays no upset.
+    $pickem = $slateGame->favorite_team_id === null
+        && $slateGame->market_spread !== null
+        && (float) $slateGame->market_spread === 0.0;
+
+    // Closed is the line the bonus is paid against; until then it can move.
+    $closed = $slateGame->line_closed_at !== null;
+    $lineDate = ($lined || $pickem) && ! $closed
         ? $slateGame->odds_captured_at?->timezone(config('cfb.timezone'))->format('M j')
         : null;
 
-    // The chip rides the side that is NOT the frozen favorite.
+    // The chip rides the side that is NOT the favorite on the line shown.
     $upsetPays = $lined && $bonus !== null;
+
+    // Said once, where it changes what a pick pays: a chip that can still
+    // change sides. Gone at kickoff — nothing can be done about it then.
+    $chipCanMove = $upsetPays && ! $closed && ! $kicked;
 @endphp
 
 <div
@@ -271,11 +290,15 @@
         <p class="border-t border-zinc-100 px-3 py-2 text-micro font-medium text-zinc-500 dark:border-zinc-800/60" data-bowl-tbd>
             {{ App\Support\Voice::line('bowl.tbd') }}
         </p>
-    @elseif ($lined)
+    @elseif ($lined || $pickem)
         {{-- Stated as a fact about the game, not as a number on each side:
              the pick is the winner, and "+6.5" on a button reads as a bet. --}}
-        <p class="border-t border-zinc-100 px-3 py-2 text-micro text-zinc-500 dark:border-zinc-800/60" data-bowl-line>
-            Line: <span class="font-medium text-zinc-700 dark:text-zinc-300">{{ $favorite->placeName() }} −{{ $bookLine }}</span>@if ($lineDate !== null) · as of {{ $lineDate }}@endif
+        <p class="border-t border-zinc-100 px-3 py-2 text-micro text-zinc-500 dark:border-zinc-800/60" data-bowl-line="{{ $closed ? 'closed' : 'open' }}">
+            {{ $closed ? 'Closing line' : 'Line' }}:
+            <span class="font-medium text-zinc-700 dark:text-zinc-300">{{ $pickem ? 'Pick\'em' : $favorite->placeName().' −'.$bookLine }}</span>
+            {{-- Each on its own line: `@endif@if` does not compile. --}}
+            @if ($lineDate !== null) · as of {{ $lineDate }} @endif
+            @if ($chipCanMove) · moves until kickoff @endif
         </p>
     @endif
 
