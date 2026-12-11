@@ -278,7 +278,8 @@ describe('CreateBowlGroup', function () {
 
         $group = Group::query()->bowlGroups()->sole();
 
-        $component->assertRedirect(route('bowl.group', ['code' => $group->code]));
+        // Slice 6: it lands on the Groups tab, where the new group's link is.
+        $component->assertRedirect(route('bowl.group', ['code' => $group->code, 'view' => 'groups']));
     });
 });
 
