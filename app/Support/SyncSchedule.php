@@ -360,6 +360,8 @@ class SyncSchedule
             str_starts_with($command, 'pickem:open-lobbies') => 'open-lobbies',
             // Bowl Pick'em's daily top-up (bowl-pickem.md, slice 4).
             str_starts_with($command, 'pickem:bowl-slate') => 'bowl-slate',
+            // The closing-line sweep: one ESPN request per finished bowl game.
+            str_starts_with($command, 'pickem:bowl-close') => 'bowl-close',
             str_starts_with($command, 'cfb:workbook:reconcile') => 'workbook:reconcile',
             default => null,
         };
