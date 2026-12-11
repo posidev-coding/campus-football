@@ -94,7 +94,12 @@ describe('where the wait ends', function () {
 
         $player = User::factory()->unverified()->passwordless()->create();
 
-        $this->actingAs($player)->get(route('bowl'))->assertOk();
+        // The band is on the page, and its Resend is a link to this screen.
+        $this->actingAs($player)
+            ->get(route('bowl'))
+            ->assertOk()
+            ->assertSee('data-bowl-confirm="window"', escape: false)
+            ->assertSee('href="'.route('verification.notice').'"', escape: false);
 
         expect(Bowl::seatOf($player))->not->toBeNull();
 
