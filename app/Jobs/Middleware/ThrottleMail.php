@@ -62,6 +62,27 @@ class ThrottleMail
         RateLimiter::hit(self::KEY, self::WINDOW);
     }
 
+    /**
+     * How many more bulk mails today's budget covers — or NULL when there is
+     * no budget to speak of (zero or less means uncapped, as everywhere
+     * else here). A read: it never counts anything.
+     *
+     * For a command that is about to queue a send and has to say, before it
+     * does, whether the day can carry it (pickem:season-wrap --dry). The
+     * answer is only as good as the moment it is asked: transactional
+     * sign-in links spend the same allowance in between.
+     */
+    public static function remaining(): ?int
+    {
+        $budget = (int) config('cfb.mail_daily_budget');
+
+        if ($budget <= 0) {
+            return null;
+        }
+
+        return RateLimiter::remaining(self::KEY, $budget);
+    }
+
     public function handle(object $job, Closure $next): mixed
     {
         $budget = (int) config('cfb.mail_daily_budget');

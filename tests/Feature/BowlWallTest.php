@@ -85,6 +85,11 @@ function runEveryPickemCommand(Slate $slate, Group $house): array
         'pickem:merge-groups' => [
             'into' => $house->code, '--from' => [$private->code], '--mode' => 'keep', '--ledger' => 'keep', '--dry' => true,
         ],
+        // The two member messages (slice 7), asked the way an operator asks
+        // first. Neither reads a slate as a weekly card; the thank-you's
+        // audience is picks on WEEKLY slates, so a bowl pick is not one.
+        'pickem:season-wrap' => ['--dry' => true],
+        'pickem:bowl-invite' => ['--dry' => true],
     ];
 
     $codes = [];
@@ -107,12 +112,14 @@ it('names every pickem command the wall runs', function () {
     // is covered by BowlSlateCommandTest and deliberately not run here.
     expect(registeredPickemCommands())->toBe([
         'pickem:announce',
+        'pickem:bowl-invite',
         'pickem:bowl-slate',
         'pickem:merge-groups',
         'pickem:open-lobbies',
         'pickem:preflight',
         'pickem:publish-slates',
         'pickem:remind',
+        'pickem:season-wrap',
         'pickem:settle',
     ]);
 });

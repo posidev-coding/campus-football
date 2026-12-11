@@ -222,6 +222,18 @@ it('speaks every register on the rebuild\'s new families', function (string $key
     'notify.groups_merged.runs_it',
     'notify.groups_merged.inbox.moved',
     'notify.groups_merged.inbox.stayed',
+    // The two member messages (bowl-pickem.md, slice 7). Their subjects
+    // are facts, and `notify.season_wrap.owed` is one plain sentence that
+    // deliberately reads the same on every rung, so those three sit out.
+    'notify.season_wrap.thanks',
+    'notify.season_wrap.bowl',
+    'notify.season_wrap.sign_in',
+    'notify.season_wrap.inbox',
+    'notify.member.yours_alone',
+    'notify.bowl_invite.body',
+    'notify.bowl_invite.groups',
+    'notify.bowl_invite.share',
+    'notify.bowl_invite.inbox',
 ]);
 
 it('leaves no stray token in the weekly loop\'s copy', function () {
@@ -243,6 +255,8 @@ it('leaves no stray token in the weekly loop\'s copy', function () {
         // The merge note names the folded group, the survivor's slate size
         // and the league's deadline.
         'former' => 'Fourth and Long', 'size' => '15', 'deadline' => 'Thu 12:00pm ET',
+        // The member messages name the reader under every sign-in button.
+        'name' => 'Pat',
     ];
 
     foreach ($lines as $key => $variants) {
