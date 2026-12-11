@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Models\User;
+use App\Support\Bowl;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
@@ -45,6 +46,14 @@ class VerifyEmailController
      * URL (the `?verified=1` this replaced was exactly that landmine, and
      * nothing ever read it). Like register(), an intended URL wins over Home
      * and the flash dies unread on that landing — accepted, same precedent.
+     *
+     * "Home" is Bowl::confirmationLanding()'s answer, and for somebody seated
+     * in the bowl house that answer is /bowl: Home opens onboarding and the
+     * team picker, which are on no bowl path. It is the one rule every
+     * landing after a confirmation asks — the sign-in link a passwordless
+     * account is mailed, the notice screen's waiting tab, the off-ramp's two
+     * exits and this — so no two tabs can disagree. The flash dies unread on
+     * /bowl, as it does on an intended URL.
      */
     private function landing(User $user): RedirectResponse
     {
@@ -54,6 +63,6 @@ class VerifyEmailController
 
         session()->flash('verify.moment', true);
 
-        return redirect()->intended(route('home', absolute: false));
+        return redirect()->intended(Bowl::confirmationLanding($user)->url());
     }
 }

@@ -1139,7 +1139,9 @@ Two bodies, split by STYLESHEET and never JS (neither may flash before
 Alpine): the browser variant wears `data-install-only` and coaches back to
 the icon with a quiet "Continue in browser" underneath; the in-app variant
 wears `data-standalone-only` for the Android link-capture case, where the
-click lands inside the PWA and coaching would be nonsense. `mount()` bounces
-unverified visitors to the notice screen — the page must never claim a
-verification that has not happened. `VerifiedLandingTest` pins the branch,
-both bodies, and the ignored `intended()`.
+click lands inside the PWA and coaching would be nonsense. Both exits lead
+where `Bowl::confirmationLanding()` says: Home, or `/bowl` for a reader
+seated in the bowl house, whose button reads "Go to Bowl Pick'em". `mount()`
+bounces unverified visitors to the notice screen — the page must never claim
+a verification that has not happened. `VerifiedLandingTest` pins the branch,
+both bodies, both exits, and the ignored `intended()`.
