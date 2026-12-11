@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Bowl;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
@@ -14,7 +15,7 @@ new #[Layout('components.layouts.auth')] class extends Component
         // The screen exists only while unverified — which is also what
         // licenses the unguarded poll on its root.
         if (Auth::user()->hasVerifiedEmail()) {
-            $this->redirectIntended(default: route('home', absolute: false), navigate: true);
+            $this->leave();
         }
     }
 
@@ -23,7 +24,9 @@ new #[Layout('components.layouts.auth')] class extends Component
      * knocked on — the mail click happens in ANOTHER tab (or another app
      * entirely), and this is how this one finds out. The flash means the
      * Home it lands on celebrates, in the installed app and the browser
-     * alike; the redirect is also what ends the poll.
+     * alike; the redirect is also what ends the poll. On any other landing
+     * — an intended URL, or /bowl — the flash dies unread, as it does behind
+     * the mailed link (VerifyEmailController::landing()).
      */
     public function checkVerified(): void
     {
@@ -33,13 +36,13 @@ new #[Layout('components.layouts.auth')] class extends Component
 
         session()->flash('verify.moment', true);
 
-        $this->redirectIntended(default: route('home', absolute: false), navigate: true);
+        $this->leave();
     }
 
     public function sendVerification(): void
     {
         if (Auth::user()->hasVerifiedEmail()) {
-            $this->redirectIntended(default: route('home', absolute: false), navigate: true);
+            $this->leave();
 
             return;
         }
@@ -47,6 +50,23 @@ new #[Layout('components.layouts.auth')] class extends Component
         Auth::user()->sendEmailVerificationNotification();
 
         $this->sent = true;
+    }
+
+    /**
+     * The one way out for a confirmed reader. An intended URL wins, as it
+     * does everywhere. Without one the landing is Bowl::confirmationLanding()
+     * — the answer the mailed sign-in-and-confirm link is minted from, so the
+     * tab that waited and the tab that clicked agree: /bowl for somebody
+     * seated in the bowl house, Home for everybody else. The bowl screen's
+     * band opens this screen with a plain link that stores no intended URL,
+     * and Home's onboarding and team picker are on no bowl path.
+     *
+     * Asked only on the way out, never on a waiting tick: the poll still
+     * reads one row until the confirmation lands.
+     */
+    private function leave(): void
+    {
+        $this->redirectIntended(default: Bowl::confirmationLanding(Auth::user())->url(), navigate: true);
     }
 
     public function logout(\App\Livewire\Actions\Logout $logout): RedirectResponse

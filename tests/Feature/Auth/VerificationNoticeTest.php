@@ -1,10 +1,31 @@
 <?php
 
 use App\Enums\ContentRating;
+use App\Models\GroupMember;
 use App\Models\User;
+use App\Support\Bowl;
 use App\Support\Voice;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
+
+/**
+ * Somebody the bowl door made: no password, unconfirmed, seated in the bowl
+ * house. Seated the way MakeBowlPickTest and BowlGroupsTest seat one.
+ */
+function noticeBowlPlayer(array $attributes = []): User
+{
+    bowlPostseason();
+    [$house] = bowlHouse();
+
+    $player = User::factory()->unverified()->passwordless()->create($attributes);
+
+    GroupMember::factory()->create(['group_id' => $house->id, 'user_id' => $player->id]);
+
+    expect(Bowl::seatOf($player))->not->toBeNull();
+
+    return $player;
+}
 
 /**
  * The verify notice screen's poll — the reader is standing at the door they
@@ -51,6 +72,105 @@ describe('the waiting surface', function () {
             ->assertOk()
             ->assertSee('data-verified-celebration', escape: false);
     });
+});
+
+/**
+ * WHERE THE WAIT ENDS. The poll, the already-confirmed bounce and the resend
+ * button all leave this screen by one door. With no intended URL in the
+ * session that door asks Bowl::confirmationLanding() — the answer the mailed
+ * sign-in-and-confirm link is minted from, so the tab that waited and the tab
+ * that clicked agree. Somebody seated in the bowl house got here from /bowl's
+ * band, a plain link that stores no intended URL, and Home opens onboarding
+ * and the team picker, which are on no bowl path (bowl-pickem.md, "Not
+ * building"). Everybody else lands on Home, exactly as before.
+ */
+describe('where the wait ends', function () {
+    it('lands a seated bowl player back on /bowl when the poll sees the confirmation', function () {
+        // The real walk: the bowl is open, a signed-in reader is seated on
+        // arrival at /bowl, and the band's Resend opens this screen.
+        bowlSlate([6]);
+        $this->travelTo('2026-12-20 12:00:00');
+        config(['cfb.bowl_open' => true]);
+
+        $player = User::factory()->unverified()->passwordless()->create();
+
+        $this->actingAs($player)->get(route('bowl'))->assertOk();
+
+        expect(Bowl::seatOf($player))->not->toBeNull();
+
+        // Nothing on that walk says where to go back to, so the screen's own
+        // default is the whole answer.
+        $this->get(route('verification.notice'))
+            ->assertOk()
+            ->assertSessionMissing('url.intended');
+
+        $component = Livewire::actingAs($player)->test('auth.verify-email');
+
+        $player->forceFill(['email_verified_at' => now()])->save();
+
+        $component->call('checkVerified')->assertRedirect(route('bowl'));
+
+        $this->get(route('bowl'))->assertOk();
+    });
+
+    it('still lands a reader with no bowl seat on Home, with a bowl house standing', function () {
+        bowlPostseason();
+        bowlHouse();
+
+        // A weekly seat is not a bowl seat.
+        $user = User::factory()->unverified()->create();
+        GroupMember::factory()->create(['user_id' => $user->id]);
+
+        expect(Bowl::seatOf($user))->toBeNull();
+
+        $component = Livewire::actingAs($user)->test('auth.verify-email');
+
+        $user->forceFill(['email_verified_at' => now()])->save();
+
+        $component->call('checkVerified')->assertRedirect(route('home'));
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('data-verified-celebration', escape: false);
+    });
+
+    it('lets an intended URL win over /bowl, as it wins over Home', function () {
+        $player = noticeBowlPlayer();
+
+        session(['url.intended' => route('account', absolute: false)]);
+
+        $component = Livewire::actingAs($player)->test('auth.verify-email');
+
+        $player->forceFill(['email_verified_at' => now()])->save();
+
+        $component->call('checkVerified')->assertRedirect(route('account'));
+    });
+
+    it('bounces an already-confirmed bowl player to /bowl, never to Home', function () {
+        $player = noticeBowlPlayer(['email_verified_at' => now()]);
+
+        $this->actingAs($player)
+            ->get(route('verification.notice'))
+            ->assertRedirect(route('bowl'));
+    });
+
+    it('sends the resend button the same way once the confirmation has landed', function (bool $seated, string $landing) {
+        Notification::fake();
+
+        // Confirmed in the other tab, then Resend tapped before the poll ticked.
+        $reader = $seated ? noticeBowlPlayer() : User::factory()->unverified()->create();
+
+        $component = Livewire::actingAs($reader)->test('auth.verify-email');
+
+        $reader->forceFill(['email_verified_at' => now()])->save();
+
+        $component->call('sendVerification')->assertRedirect(route($landing));
+
+        Notification::assertNothingSent();
+    })->with([
+        'a seated bowl player' => [true, 'bowl'],
+        'everybody else' => [false, 'home'],
+    ]);
 });
 
 describe('the Home celebration', function () {

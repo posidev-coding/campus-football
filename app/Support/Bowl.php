@@ -98,6 +98,10 @@ class Bowl
      * somebody seated in the bowl house — the bowl door's own accounts —
      * and Home for everybody else. Home opens onboarding and the team
      * picker, which are on no bowl path (bowl-pickem.md, "Not building").
+     *
+     * The verify notice screen asks the same question for the tab that
+     * WAITED on that link (auth/verify-email, when no intended URL says
+     * otherwise). One answer for both, so the two tabs cannot disagree.
      */
     public static function confirmationLanding(User $user): SignInDestination
     {
