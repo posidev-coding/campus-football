@@ -21,6 +21,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | resources/views/livewire/pickem-home.blade.php,resources/views/components/group-card.blade.php,app/Support/Lobby.php | .ai/rules/components-support.md |
 | resources/views/components/group-hero.blade.php,resources/views/components/group-icon.blade.php,resources/views/livewire/group.blade.php | .ai/rules/components-views-livewire.md |
 | resources/views/livewire/pickem-home.blade.php,resources/views/livewire/lobby.blade.php,resources/views/components/group-card.blade.php,resources/views/components/group-hero.blade.php | .ai/rules/components.md |
+| app/Support/MemberMessages.php,app/Jobs/SendMemberMessage.php,app/Console/Concerns/SendsMemberMessage.php,app/Notifications/MemberMessageNotification.php | .ai/rules/concerns-notifications.md |
 | resources/views/components/image-file-input.blade.php,app/Support/ImageUpload.php,app/Livewire/Concerns/UploadsImages.php,resources/views/livewire/** | .ai/rules/concerns-views-livewire.md |
 | config/**, config/database.php | .ai/rules/config.md |
 | app/Actions/**,app/Support/**,app/Console/Commands/** | .ai/rules/console-commands.md |
@@ -46,6 +47,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | config/livewire.php,resources/views/livewire/home.blade.php,resources/views/livewire/onboarding.blade.php,resources/views/livewire/tour.blade.php | .ai/rules/livewire-views-livewire-views-livewire.md |
 | app/Support/SlateFeasibility.php,resources/views/livewire/group.blade.php,resources/views/livewire/slate-builder.blade.php,resources/views/livewire/pickem-home.blade.php | .ai/rules/livewire-views-livewire.md |
 | app/Actions/PostToConversation.php,app/Actions/DeleteConversationPost.php,resources/views/livewire/conversation.blade.php | .ai/rules/livewire.md |
+| resources/views/mail/**,resources/views/vendor/mail/**,app/Notifications/** | .ai/rules/mail-notifications.md |
 | app/Http/Middleware/**,bootstrap/app.php,app/Actions/RecordActivity.php | .ai/rules/middleware-actions.md |
 | app/Models/**, database/migrations/**, resources/views/** | .ai/rules/migrations-views.md |
 | app/Support/SignInLink.php,app/Http/Controllers/Auth/SignInLinkController.php,app/Models/User.php,app/Notifications/** | .ai/rules/models-notifications.md |
@@ -62,6 +64,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Support/**, app/Services/** | .ai/rules/services.md |
 | app/Actions/MakeBowlPick.php,app/Support/Bowl.php,app/Actions/BuildBowlSlate.php | .ai/rules/support-actions.md |
 | routes/**,app/Http/Controllers/Ops/**,app/Support/RemoteBoard.php,app/Console/Commands/Issue*.php | .ai/rules/support-console-commands.md |
+| app/Enums/SignInDestination.php,app/Http/Controllers/Auth/SignInLinkController.php,app/Support/SignInLink.php,app/Models/User.php | .ai/rules/support-models.md |
 | app/Actions/GrantWalletEntry.php,app/Actions/EnterFilmRoom.php,app/Support/RankLadder.php,app/Support/PickemPreflight.php | .ai/rules/support-support.md |
 | resources/views/livewire/tour.blade.php,app/Support/Tours.php,resources/views/livewire/pickem-home.blade.php | .ai/rules/support-views-livewire.md |
 | app/Support/**, app/Actions/**, app/Services/CfbCalendar.php | .ai/rules/support.md |
