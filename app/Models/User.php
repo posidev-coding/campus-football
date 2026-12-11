@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ContentRating;
 use App\Notifications\ResetPasswordNotification;
 use App\Notifications\VerifyEmailNotification;
+use App\Services\CfbCalendar;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
@@ -185,6 +186,30 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
         return $this->belongsToMany(Group::class, 'group_members')
             ->withPivot('role')
             ->withTimestamps();
+    }
+
+    /**
+     * This member's OWN weekly group: the private, season-long group they
+     * played this season in — the one "See how the season finished" opens
+     * (SignInDestination::GroupStandings, the season thank-you).
+     *
+     * Private only: a public room is one Saturday, not a season, and a
+     * bowl-kind group has no weekly standings at all. And only a group with
+     * a contest for the season CfbCalendar reports, so the page it opens is
+     * that season's table and never an empty one. Somebody in several gets
+     * the one they have sat in longest; somebody in none gets NULL, and the
+     * caller offers no link — never some other group in its place.
+     */
+    public function seasonGroup(): ?Group
+    {
+        $year = app(CfbCalendar::class)->currentYear();
+
+        return $this->groups()
+            ->where('groups.kind', Group::KIND_PRIVATE)
+            ->whereHas('contests', fn (Builder $contest) => $contest->where('season_year', $year))
+            ->orderByPivot('created_at')
+            ->orderBy('groups.id')
+            ->first();
     }
 
     /**

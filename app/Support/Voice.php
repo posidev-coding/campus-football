@@ -2171,6 +2171,100 @@ class Voice
         ],
 
         /*
+         * THE TWO MEMBER MESSAGES (bowl-pickem.md, slice 7) — the season's
+         * thank-you (pickem:season-wrap) and the bowl opening
+         * (pickem:bowl-invite). Each is sent once, by a person, from a
+         * queued job, so every caller passes `for:`.
+         *
+         * Subjects are the fact and read the same on every rung. `owed` is
+         * ONE PLAIN SENTENCE owning that championship week never got a
+         * slate: it does not joke in any register, and it is a key of its
+         * own so it can be DELETED — the mail skips a line that resolves
+         * empty, and nothing else changes.
+         *
+         * `notify.member.yours_alone` sits under every button that signs
+         * the reader in, and `notify.bowl_invite.share` over every plain
+         * link. Whatever else they say, the first always says the button is
+         * the reader's alone and the second always says this is the link to
+         * share: members forward mail, and a forwarded button is an account.
+         *
+         * The inbox lines carry no day of the week. A mail is read the week
+         * it lands; an inbox row is read whenever, and "opens Sunday" is
+         * wrong from Monday on.
+         */
+        'notify.season_wrap.subject' => [
+            'pg' => 'Thanks for the season. Bowls are next.',
+            'pg13' => 'Thanks for the season. Bowls are next.',
+            'r' => 'Thanks for the season. Bowls are next.',
+        ],
+
+        'notify.season_wrap.thanks' => [
+            'pg' => 'Thank you for playing this season. Every week you made your picks, and the whole thing was better for having you in it.',
+            'pg13' => 'Thanks for playing this year. Every pick, every sweat, every Saturday you were sure you had figured out: it all counted.',
+            'r' => 'Thanks for playing this year. The picks were not always good, but you kept making them, and that is the whole job.',
+        ],
+
+        'notify.season_wrap.bowl' => [
+            'pg' => "Bowl Pick'em opens Sunday. Every bowl is on one slate, and all you do is pick the winner.",
+            'pg13' => "Bowl Pick'em opens Sunday: every bowl, one slate, pick the winner. No spreads to sweat.",
+            'r' => "Bowl Pick'em opens Sunday: every bowl, one slate, straight up. No spread to blame this time.",
+        ],
+
+        'notify.season_wrap.owed' => [
+            'pg' => 'Championship week never got a slate, and that was on us.',
+            'pg13' => 'Championship week never got a slate, and that was on us.',
+            'r' => 'Championship week never got a slate, and that was on us.',
+        ],
+
+        'notify.season_wrap.sign_in' => [
+            'pg' => 'One change you will like: you do not need a password anymore. A button in a message from us signs you in. Your password still works if you would rather use it.',
+            'pg13' => 'One change you will like: no more passwords. A button in a message from us signs you in. Your old password still works, if you two are still speaking.',
+            'r' => 'One change you will like: no more passwords. A button in a message from us signs you in. Your old password still works, if you can find it.',
+        ],
+
+        'notify.season_wrap.inbox' => [
+            'pg' => "Thank you for playing this season. Bowl Pick'em is next: every bowl, one slate, pick the winner.",
+            'pg13' => "Thanks for the season. Bowl Pick'em is next: every bowl, one slate, pick the winner.",
+            'r' => "Thanks for the season. Bowl Pick'em is next, and it is straight up, so there is no spread to blame.",
+        ],
+
+        'notify.member.yours_alone' => [
+            'pg' => 'That button signs you in as :name, with no password. It is yours alone, so please do not forward this email.',
+            'pg13' => 'That button signs you in as :name, no password needed. It is yours alone, so do not forward this email.',
+            'r' => 'That button signs you in as :name, no password needed. It is yours alone. Forward this email and you have handed somebody your picks.',
+        ],
+
+        'notify.bowl_invite.subject' => [
+            'pg' => "Bowl Pick'em is open",
+            'pg13' => "Bowl Pick'em is open",
+            'r' => "Bowl Pick'em is open",
+        ],
+
+        'notify.bowl_invite.body' => [
+            'pg' => "Bowl Pick'em is open. Every bowl is on one slate, and all you do is pick the winner. Each game locks at its own kickoff, so the early bowls are the ones to pick first.",
+            'pg13' => "Bowl Pick'em is open: every bowl, one slate, pick the winner. No spreads to sweat. Each game locks at its own kickoff, and the early bowls will not wait for you.",
+            'r' => "Bowl Pick'em is open: every bowl, one slate, straight up. No spread to hide behind. Each game locks at its own kickoff, and the early bowls do not care that you were busy.",
+        ],
+
+        'notify.bowl_invite.groups' => [
+            'pg' => 'Picking with a group? Join yours below. You make one set of picks, and it counts in every group you are in.',
+            'pg13' => 'Picking with a group? Join yours below. One set of picks counts in every group you are in.',
+            'r' => 'Picking with a group? Join yours below. One set of picks counts in every group you are in, so a bad one follows you everywhere.',
+        ],
+
+        'notify.bowl_invite.share' => [
+            'pg' => 'Want to bring somebody along? This is the link to share. It is safe to forward:',
+            'pg13' => 'Bringing somebody along? Share this link, not this email. It is safe to forward:',
+            'r' => 'Recruiting? Share this link, not this email. It is safe to forward, and it signs nobody in as you:',
+        ],
+
+        'notify.bowl_invite.inbox' => [
+            'pg' => "Bowl Pick'em is open. Every bowl is on one slate, and all you do is pick the winner.",
+            'pg13' => "Bowl Pick'em is open: every bowl, one slate, pick the winner. No spreads to sweat.",
+            'r' => "Bowl Pick'em is open: every bowl, one slate, straight up. No spread to hide behind.",
+        ],
+
+        /*
          * THE WEEKLY LOOP — picks are due, and here is how you did.
          *
          * Every one of these renders from a QUEUED job, so every caller

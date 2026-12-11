@@ -4,6 +4,9 @@ use App\Actions\SendSignInLink;
 use App\Enums\SignInDestination;
 use App\Jobs\MailSignInLink;
 use App\Jobs\Middleware\ThrottleMail;
+use App\Models\Contest;
+use App\Models\Group;
+use App\Models\GroupMember;
 use App\Models\SignInLinkUse;
 use App\Models\User;
 use App\Notifications\SignInLinkNotification;
@@ -207,6 +210,112 @@ describe('refusals', function () {
 
         $this->assertGuest();
         expect(SignInLinkUse::count())->toBe(0);
+    });
+});
+
+describe('the standings destination', function () {
+    /*
+     * GroupStandings (bowl-pickem.md, slice 7) is the one destination that is
+     * not the same place for everybody: it opens the final standings of the
+     * group the link's OWN account sits in. It carries no value to say which.
+     */
+
+    /** A private group with a contest this season, and `$user` seated in it. */
+    function standingsGroupFor(User $user): Group
+    {
+        pickemSeasonWeek();
+
+        $group = Group::factory()->create();
+        Contest::factory()->create(['group_id' => $group->id]);
+        GroupMember::factory()->create(['group_id' => $group->id, 'user_id' => $user->id]);
+
+        return $group;
+    }
+
+    it('lands on the standings of the account\'s own weekly group', function () {
+        $pat = User::factory()->create();
+        $group = standingsGroupFor($pat);
+
+        $this->post(SignInLink::mailed($pat, SignInDestination::GroupStandings))
+            ->assertRedirect(route('pickem.group', ['group' => $group, 'view' => 'standings'], absolute: false));
+
+        $this->assertAuthenticatedAs($pat);
+    });
+
+    it('lands on Home, signed in, when the account has no weekly group — never on somebody else\'s', function () {
+        $pat = User::factory()->create();
+        standingsGroupFor(User::factory()->create());
+
+        $this->post(SignInLink::mailed($pat, SignInDestination::GroupStandings))
+            ->assertRedirect(route('home', absolute: false));
+
+        $this->assertAuthenticatedAs($pat);
+    });
+
+    it('reads the group off the link\'s account, not off whoever holds the browser', function () {
+        $pat = User::factory()->create();
+        $other = User::factory()->create();
+        $patsGroup = standingsGroupFor($pat);
+        $othersGroup = standingsGroupFor($other);
+
+        $this->actingAs($other)
+            ->post(SignInLink::mailed($pat, SignInDestination::GroupStandings))
+            ->assertRedirect(route('pickem.group', ['group' => $patsGroup, 'view' => 'standings'], absolute: false));
+
+        $this->assertAuthenticatedAs($pat);
+        expect($patsGroup->id)->not->toBe($othersGroup->id);
+    });
+
+    it('carries nothing that says which group: there is no value in the link to edit', function () {
+        $pat = User::factory()->create();
+        $group = standingsGroupFor($pat);
+
+        parse_str((string) parse_url(SignInLink::mailed($pat, SignInDestination::GroupStandings), PHP_URL_QUERY), $query);
+
+        expect(array_keys($query))->toEqualCanonicalizing(['expires', 'signature', 'to'])
+            ->and($query['to'])->toBe('group-standings')
+            ->and(implode(' ', $query))->not->toContain((string) $group->code);
+    });
+
+    it('takes no code: none is minted, and a correctly signed one is refused', function () {
+        $pat = User::factory()->create();
+        standingsGroupFor($pat);
+
+        expect(fn () => SignInLink::mailed($pat, SignInDestination::GroupStandings, 'ABCD2345'))
+            ->toThrow(InvalidArgumentException::class);
+
+        $url = URL::temporarySignedRoute('sign-in.link', now()->addHour(), [
+            'user' => $pat->id,
+            'nonce' => str_repeat('a', 40),
+            'to' => SignInDestination::GroupStandings->value,
+            'code' => 'ABCD2345',
+        ]);
+
+        $this->get($url)->assertForbidden();
+        $this->post($url)->assertForbidden();
+
+        $this->assertGuest();
+        expect(SignInLinkUse::count())->toBe(0);
+    });
+
+    it('signs nobody in from a forwarded, spent link, and the group\'s own seat check still turns a stranger away', function () {
+        config(['cfb.pickem_open' => true]);
+
+        $pat = User::factory()->create();
+        $group = standingsGroupFor($pat);
+        $standings = route('pickem.group', ['group' => $group, 'view' => 'standings'], absolute: false);
+        $url = SignInLink::mailed($pat, SignInDestination::GroupStandings);
+
+        $this->post($url);
+        freshBrowser();
+
+        // Somebody else opens the same mail: no session, straight to a door that asks who they are.
+        $this->post($url)->assertRedirect($standings);
+        $this->assertGuest();
+        $this->get($standings)->assertRedirect(route('login'));
+
+        // And a stranger who IS signed in has no seat there.
+        $this->actingAs(User::factory()->create())->get($standings)->assertForbidden();
     });
 });
 
