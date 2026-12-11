@@ -16,6 +16,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Livewire/**, resources/views/** | .ai/rules/boost/livewire-views.md |
 | app/Models/** | .ai/rules/boost/models.md |
 | tests/** | .ai/rules/boost/tests.md |
+| resources/views/components/bowl-card.blade.php,app/Console/Commands/BowlSlateCommand.php,app/Actions/BuildBowlSlate.php | .ai/rules/commands-actions.md |
 | app/Notifications/**, app/Jobs/**, app/Console/Commands/** | .ai/rules/commands.md |
 | resources/views/components/boot-splash.blade.php,resources/css/app.css | .ai/rules/components-css.md |
 | resources/views/livewire/pickem-home.blade.php,resources/views/components/group-card.blade.php,app/Support/Lobby.php | .ai/rules/components-support.md |

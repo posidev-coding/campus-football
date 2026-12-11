@@ -9,6 +9,7 @@ use App\Models\SlateEntry;
 use App\Models\SlateGame;
 use App\Models\Team;
 use App\Models\User;
+use App\Services\Contests\ContestLine;
 use App\Support\Bowl;
 use App\Support\BowlBoard;
 use App\Support\Voice;
@@ -460,6 +461,70 @@ describe('the frozen line', function () {
         // The Main Card shows its line and pays no upset.
         expect(bowlCardHtml($html, $mainCard))->toContain('data-bowl-line')
             ->not->toContain('data-bowl-upset');
+    });
+
+    /*
+     * The card states the BOOK's number. `spread` beside it is the contest
+     * burden — a whole number shaded down a half point so a weekly pick
+     * cannot push — and a straight-up pick carries none. Each line here is
+     * frozen the way pickem:bowl-slate freezes one (ContestLine::seedValues),
+     * so on a whole number the two columns really do disagree.
+     */
+    it('states the book\'s number, never the half-point burden frozen beside it', function (float $book, float $burden, string $favored, string $reads) {
+        $slate = bowlScreen([6], lined: false);
+        $slateGame = $slate->games->first();
+        $game = $slateGame->game;
+        Team::query()->whereKey($game->home_team_id)->update(['location' => 'Tulsa']);
+        Team::query()->whereKey($game->away_team_id)->update(['location' => 'Toledo']);
+
+        pickemOdd($game, [
+            'spread' => $book,
+            'favorite_team_id' => $game->{$favored.'_team_id'},
+            'captured_at' => '2026-12-08 09:00:00',
+        ]);
+
+        $frozen = ContestLine::seedValues($game->fresh()->load('odds'));
+
+        expect($frozen['market_spread'])->toBe($book)
+            ->and($frozen['spread'])->toBe($burden);
+
+        $slateGame->update($frozen);
+
+        $card = bowlCardHtml(Livewire::actingAs(bowlScreenPlayer())->test('bowl')->html(), $slateGame);
+
+        // The " · as of" after the number is what makes −7 mean −7, not −7.5.
+        expect($card)->toContain('data-bowl-line')
+            ->and(preg_replace('/\s+/', ' ', strip_tags(substr($card, strpos($card, 'data-bowl-line')))))
+            ->toContain($reads);
+    })->with([
+        'a whole number: book −7, burden −6.5' => [-7.0, -6.5, 'home', 'Line: Tulsa −7 · as of Dec 8'],
+        'a half point: book and burden agree' => [-5.5, -5.5, 'home', 'Line: Tulsa −5.5 · as of Dec 8'],
+        'a whole number on the road favorite' => [7.0, 6.5, 'away', 'Line: Toledo −7 · as of Dec 8'],
+    ]);
+
+    it('states no line when the book\'s number is missing — the burden never stands in', function () {
+        $slate = bowlScreen([6]);
+        $slateGame = $slate->games->first();
+        Team::query()->whereKey($slateGame->game->home_team_id)->update(['location' => 'Tulsa']);
+        Team::query()->whereKey($slateGame->game->away_team_id)->update(['location' => 'Toledo']);
+
+        // A favorite and a burden are frozen; only the book's number is gone.
+        $slateGame->update(['market_spread' => null]);
+
+        expect($slateGame->fresh()->spread)->toBe(-6.5)
+            ->and($slateGame->fresh()->favorite_team_id)->toBe($slateGame->game->home_team_id);
+
+        $card = bowlCardHtml(Livewire::actingAs(bowlScreenPlayer())->test('bowl')->html(), $slateGame);
+        $text = preg_replace('/\s+/', ' ', strip_tags($card));
+
+        expect($card)->not->toContain('data-bowl-line')
+            ->not->toContain('data-bowl-upset')
+            ->and($text)->not->toContain('Line')
+            ->not->toContain('6.5')
+            ->not->toContain('−0')
+            // Still a game that can be picked, and still worth its tier.
+            ->toContain('Undercard · 2 pts')
+            ->and($card)->toContain('x-on:click="tap(');
     });
 
     it('shows no line and no upset chip where none was frozen — never a zero', function () {
