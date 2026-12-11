@@ -89,12 +89,19 @@ with both teams. The 8 without are expected:
 - four quarterfinals waiting on first-round winners (the seeded team is set),
   two semifinals and the title game;
 - the Celebration Bowl, whose teams are FCS and never arrive in the FBS feed.
-  It can never be picked, so the postseason offers 46 games, 39 of them
-  with both teams.
+  It can never be picked.
 
-With the three bowls before Dec 18 left off, **the slate tops out at 43 games,
-36 of them pickable on opening day.** That is arithmetic from slice 4's dry
-run, not a count anybody has printed: production's `--dry` is what confirms it.
+**Production's dry run on Dec 11 is the count to trust: 48 postseason games,
+47 of them offered, 198 points before upset bonuses.** That is one more than
+this plan carried from Dec 7. By tier: 1 title game, 2 semifinals, 4
+quarterfinals, 4 first-round games, 10 Main Card bowls and 26 Undercard. The
+ten Main Card bowls are exactly the ten that show a ranked team on
+production's scoreboard, and no kickoff reads as a placeholder.
+
+With the three bowls before Dec 18 left off, **the slate tops out at 44 games,
+37 of them pickable on opening day, worth 192 points before upset bonuses.**
+With the first day set, the dry run's summary should read: 48 postseason
+games, 44 to add, 4 left off.
 
 **Production was still TBD at 9:57pm ET on Dec 7**, fifteen minutes after that
 merge and before its first scheduled run (23:45 and 04:10 ET daily). Confirm
@@ -244,7 +251,7 @@ slice.
 | 1 | CFB-169 | **Merged Dec 7, #254** | `FeedRun::begin()` runs outside the guard, so a sweep can die before doing any work. Every new command here uses that trait |
 | 2 | CFB-170 | **Merged Dec 7, #257** | The publish sweep creates a draft before asking whether the Saturday can seat the mode. It will recur on every bowl Saturday until slice 2 lands, and its fix is the half of slice 2 that already has a brief |
 | 3 | CFB-153, then CFB-154 | The opening, Sun Dec 13 | A Redis connect stall 500s any throttled route, and it threw again on Dec 7. The door and the sign-in link are throttled routes. Same root cause: merge 153 first, and 154 should then be mostly verification |
-| 4 | CFB-162 | The first graded game, Fri Dec 18 | The grader moves `picks.updated_at`, so every entrant is counted active on every scoring drive. Unfixed, 43 graded games make this contest read as a success whatever happens |
+| 4 | CFB-162 | The first graded game, Fri Dec 18 | The grader moves `picks.updated_at`, so every entrant is counted active on every scoring drive. Unfixed, 44 graded games make this contest read as a success whatever happens |
 
 - **A card never displaces a slice.** If one grows past its brief, it slips
   down this table and the slices keep moving. CFB-162 can wait longest.
@@ -379,6 +386,12 @@ nothing they cover is being removed.
     read as a date stops the run. The dry run prints the day and names each
     game it leaves off. A game already on the slate is never removed, so
     **this has to be merged before the house slate is built in production.**
+- **The bowl card prints the wrong number as the line** (found 2026-12-11).
+  It prints `slate_games.spread`, the contest burden, which shades a
+  whole-number line down a half point: the book's −7 reads as −6.5, half a
+  point off the Scores tab. The shading stops pushes against the spread and
+  means nothing in a straight-up game. The card should print `market_spread`
+  and state no line when there is none. Display only: nothing frozen changes.
   - Re-runnable after each sync. It adds, it never removes, and it never
     changes the tier of a game that has picks.
   - `--dry` prints every game, its tier, its points, its line and any
