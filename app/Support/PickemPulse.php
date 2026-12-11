@@ -150,7 +150,9 @@ class PickemPulse
             return self::emptyState();
         }
 
-        $groups = $user->groups()->withCount('memberships')->get();
+        // Weekly seats only: a bowl-kind group is never a weekly group, and
+        // the house's contest would otherwise read as one awaiting a slate.
+        $groups = $user->groups()->weekly()->withCount('memberships')->get();
 
         if ($groups->isEmpty()) {
             return self::emptyState();

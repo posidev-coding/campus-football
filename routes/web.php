@@ -61,6 +61,18 @@ Route::permanentRedirect('picks/groups', 'picks')->name('picks.groups');
 Route::livewire('join/{code?}', 'join')->name('pickem.join');
 
 /*
+ * BOWL PICK'EM (bowl-pickem.md, slice 5): /bowl is the house, /bowl/{CODE}
+ * a Bowl Group's link. Public — the door is for a guest — and outside the
+ * pickem flag, because the bowl's own switch is BOWL_OPEN, read through
+ * App\Support\Bowl and asked in mount(): closed, a non-admin reads "not open
+ * yet" and nothing behind it writes. No pattern on the code on purpose: a
+ * dead code is answered on the page, never with a 404. Two names, one
+ * screen; the existing /join machinery is not part of it.
+ */
+Route::livewire('bowl', 'bowl')->name('bowl');
+Route::livewire('bowl/{code}', 'bowl')->name('bowl.group');
+
+/*
  * Brand artifacts, generated rather than served as static files, because their
  * contents are editable from the App Branding admin page.
  *

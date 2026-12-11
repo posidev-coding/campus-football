@@ -19,7 +19,7 @@ use Illuminate\Notifications\Notification;
  */
 class SignInLinkNotification extends Notification
 {
-    public function __construct(public SignInDestination $to = SignInDestination::Home) {}
+    public function __construct(public SignInDestination $to = SignInDestination::Home, public ?string $code = null) {}
 
     /**
      * @return list<string>
@@ -35,7 +35,7 @@ class SignInLinkNotification extends Notification
             ->subject('Your sign-in link — '.Brand::name())
             ->greeting('Hey, '.$notifiable->first_name.'.')
             ->line(Voice::line('mail.link.intro', for: $notifiable))
-            ->action('Sign me in', SignInLink::requested($notifiable, $this->to))
+            ->action('Sign me in', SignInLink::requested($notifiable, $this->to, $this->code))
             ->line('The link works once and expires in '.SignInLink::REQUESTED_MINUTES.' minutes. If you did not ask for it, ignore this — nobody gets in without it.')
             ->salutation('— '.Brand::name());
     }

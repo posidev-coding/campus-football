@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Support\Bowl;
 use App\Support\Brand;
 use App\Support\SignInLink;
 use App\Support\Voice;
@@ -65,7 +66,10 @@ class VerifyEmailNotification extends Notification implements ShouldQueue
          * confirms the address and signs them in. Same mail, one mail.
          */
         if (! $notifiable->hasPassword()) {
-            return SignInLink::mailed($notifiable);
+            // Seated in the bowl house — the bowl door's own accounts — the
+            // link lands back on /bowl, never on Home's onboarding and team
+            // picker, which are on no bowl path (bowl-pickem.md, slice 5).
+            return SignInLink::mailed($notifiable, Bowl::confirmationLanding($notifiable));
         }
 
         return URL::temporarySignedRoute(

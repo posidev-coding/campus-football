@@ -2,7 +2,11 @@
 
 namespace App\Support;
 
+use App\Enums\ContestMode;
+use App\Enums\SignInDestination;
+use App\Models\Group;
 use App\Models\GroupMember;
+use App\Models\Slate;
 use App\Models\User;
 use App\Services\CfbCalendar;
 use Carbon\CarbonInterface;
@@ -27,10 +31,9 @@ use Carbon\CarbonInterface;
 class Bowl
 {
     /**
-     * Where the bowl pick'em lives. A path rather than a named route while
-     * the screen that answers it is still being built (bowl-pickem.md,
-     * slice 5); nothing sends anybody here until BOWL_OPEN is set, and the
-     * flag is not set until that screen exists.
+     * Where the bowl pick'em lives: the `bowl` route. Kept as a path for the
+     * pick'em doors' redirects, which nothing sends anybody through until
+     * BOWL_OPEN is set; BowlDoorTest pins it equal to route('bowl').
      */
     public const PATH = '/bowl';
 
@@ -48,6 +51,68 @@ class Bowl
     {
         return config('cfb.bowl_open') === true
             && app(CfbCalendar::class)->postseasonInView();
+    }
+
+    /**
+     * Whether this reader gets the real bowl pick'em: everybody once it is
+     * open, and a signed-in ADMIN before that, so the founder can start his
+     * Bowl Groups and rehearse with BOWL_OPEN off. A guest and every other
+     * member get the "not open yet" page, and nothing behind it writes.
+     */
+    public static function availableTo(?User $user): bool
+    {
+        return self::isOpen() || ($user?->isAdmin() ?? false);
+    }
+
+    /**
+     * THE BOWL HOUSE: the group that owns this season's Bowl contest
+     * (Contest::scopeBowlHouse), or null before pickem:bowl-slate --force
+     * has made it. The one name for the one answer — never find it by kind
+     * alone, because a Bowl Group shares the kind.
+     */
+    public static function house(): ?Group
+    {
+        return Group::query()
+            ->bowlHouse(app(CfbCalendar::class)->currentYear())
+            ->orderBy('id')
+            ->first();
+    }
+
+    /**
+     * The person's seat in the bowl house — the membership whose created_at
+     * starts their confirmation window — or null when there is no house or
+     * they hold no seat in it.
+     */
+    public static function seatOf(User $user, ?Group $house = null): ?GroupMember
+    {
+        $house ??= self::house();
+
+        return $house === null ? null : GroupMember::query()
+            ->where('group_id', $house->id)
+            ->where('user_id', $user->id)
+            ->first();
+    }
+
+    /**
+     * Where an unasked confirmation link for this account lands: /bowl for
+     * somebody seated in the bowl house — the bowl door's own accounts —
+     * and Home for everybody else. Home opens onboarding and the team
+     * picker, which are on no bowl path (bowl-pickem.md, "Not building").
+     */
+    public static function confirmationLanding(User $user): SignInDestination
+    {
+        return self::seatOf($user) === null ? SignInDestination::Home : SignInDestination::Bowl;
+    }
+
+    /** The house's one slate, or null while there is no house or no slate. */
+    public static function houseSlate(?Group $house = null): ?Slate
+    {
+        $house ??= self::house();
+
+        return $house === null ? null : Slate::query()
+            ->whereHas('contest', fn ($contest) => $contest->where('group_id', $house->id)->where('mode', ContestMode::Bowl))
+            ->orderBy('id')
+            ->first();
     }
 
     /**

@@ -106,7 +106,7 @@ describe('building', function () {
 
         $this->artisan('pickem:bowl-slate --force')->assertSuccessful();
 
-        $group = Group::query()->where('kind', Group::KIND_BOWL)->sole();
+        $group = Group::query()->bowlHouse(2026)->sole();
         $contest = Contest::query()->where('group_id', $group->id)->sole();
         $slate = Slate::query()->where('contest_id', $contest->id)->sole();
 
@@ -299,7 +299,7 @@ describe('topping up', function () {
         $this->artisan('pickem:bowl-slate --force')->assertSuccessful();
         $this->artisan('pickem:bowl-slate')->assertSuccessful();
 
-        expect(Group::query()->where('kind', Group::KIND_BOWL)->count())->toBe(1)
+        expect(Group::query()->bowlHouse(2026)->count())->toBe(1)
             ->and(Contest::query()->where('mode', ContestMode::Bowl)->count())->toBe(1)
             ->and(Slate::query()->whereNull('saturday')->count())->toBe(1)
             ->and($snapshot())->toBe($before);

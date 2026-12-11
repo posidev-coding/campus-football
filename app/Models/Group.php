@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Enums\ContestMode;
 use App\Enums\LobbyFlavor;
 use App\Support\ConferenceMarks;
 use Database\Factories\GroupFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -39,10 +41,17 @@ class Group extends Model
     public const KIND_LOBBY = 'lobby';
 
     /**
-     * Bowl Pick'em's house group: one per season, created by
-     * `pickem:bowl-slate --force`, holding the one bowl contest and its one
-     * slate. Never a weekly group — nothing weekly is built for it, and its
-     * slate carries no Saturday.
+     * Bowl Pick'em, and TWO things share this kind (bowl-pickem.md, slice 5):
+     *
+     *  - THE BOWL HOUSE: the group that owns the season's Bowl contest
+     *    (Contest::scopeBowlHouse), created by `pickem:bowl-slate --force`,
+     *    holding the one house slate. Find it with scopeBowlHouse() or
+     *    App\Support\Bowl::house() and never by kind alone.
+     *  - A BOWL GROUP: a name, a code and members, and no contest of its own.
+     *    Its board is the house slate filtered to its members.
+     *
+     * Neither is a weekly group: nothing weekly is built for either, the
+     * weekly screens read scopeWeekly(), and the house slate has no Saturday.
      */
     public const KIND_BOWL = 'bowl';
 
@@ -79,9 +88,54 @@ class Group extends Model
         return $this->belongsTo(Week::class);
     }
 
+    /** Bowl-kind: the bowl house OR a Bowl Group. Never a weekly group. */
     public function isBowl(): bool
     {
         return $this->kind === self::KIND_BOWL;
+    }
+
+    /**
+     * Whether this is the bowl house — the group that owns a Bowl contest.
+     * One query; a Bowl Group shares the kind and answers false.
+     */
+    public function isBowlHouse(): bool
+    {
+        return $this->isBowl()
+            && Contest::query()->where('group_id', $this->id)->where('mode', ContestMode::Bowl)->exists();
+    }
+
+    /**
+     * THE BOWL HOUSE for a season: the group that owns that season's Bowl
+     * contest. The one name for the one answer (see Contest::scopeBowlHouse).
+     *
+     * @param  Builder<Group>  $query
+     */
+    public function scopeBowlHouse(Builder $query, int $year): void
+    {
+        $query->whereHas('contests', fn (Builder $contest) => $contest->bowlHouse($year));
+    }
+
+    /**
+     * Bowl Groups: bowl-kind and owning no Bowl contest in any season.
+     *
+     * @param  Builder<Group>  $query
+     */
+    public function scopeBowlGroups(Builder $query): void
+    {
+        $query->where('kind', self::KIND_BOWL)
+            ->whereDoesntHave('contests', fn (Builder $contest) => $contest->where('mode', ContestMode::Bowl));
+    }
+
+    /**
+     * Every group the WEEKLY pick'em may show: private groups, rooms and
+     * tables — never a bowl-kind group. Seats and PickemPulse read through
+     * this, so a bowl seat never surfaces as a private weekly group.
+     *
+     * @param  Builder<Group>  $query
+     */
+    public function scopeWeekly(Builder $query): void
+    {
+        $query->where('groups.kind', '!=', self::KIND_BOWL);
     }
 
     public function isLobby(): bool

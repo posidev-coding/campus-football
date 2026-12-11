@@ -1255,6 +1255,65 @@ class Voice
          * (App\Support\Bowl). The group keeps its season; this only says
          * where the game went. The title beside it stays plain.
          */
+        /*
+         * THE BOWL SCREEN, slice 5's door half (bowl-pickem.md). Pick'em is a
+         * LOUD surface. `bowl.door.sent` is said only to an address that has
+         * an account; the door's design cannot hide that, the limits bound it.
+         */
+        'bowl.closed' => [
+            'pg' => "Bowl Pick'em isn't open yet. Check back when bowl season kicks off.",
+            'pg13' => "Bowl Pick'em isn't open yet. The bowls are coming; the door opens before they do.",
+            'r' => "Bowl Pick'em isn't open yet. Patience. The bowls aren't going anywhere, and neither is this door.",
+        ],
+
+        'bowl.pitch' => [
+            'pg' => 'Every bowl, one slate. Pick the winners. Name and email, and you are in.',
+            'pg13' => 'Every bowl, one slate, pick the winner. No spread to sweat. Name and email gets you in.',
+            'r' => 'Every bowl, one slate, straight up. No spread to hide behind. Name, email, go.',
+        ],
+
+        'bowl.pitch_group' => [
+            'pg' => ':group is picking every bowl. Name and email, and you are in with them.',
+            'pg13' => ':group is picking every bowl straight up. Name and email puts you in with them.',
+            'r' => ':group is picking every bowl straight up and keeping score. Name, email, get in there.',
+        ],
+
+        'bowl.door.sent' => [
+            'pg' => 'That email already has an account. We sent a sign-in link to it — tap it and you are in.',
+            'pg13' => 'That email is already one of ours. A sign-in link is on its way — tap it and you are seated.',
+            'r' => 'That email is already on the roster. Your sign-in link is in the mail — tap it and take your seat.',
+        ],
+
+        'bowl.door.dead' => [
+            'pg' => "That group link doesn't work anymore. You can still play: every bowl is on the slate.",
+            'pg13' => "That group link is a dud. Ask for a fresh one — or just play, every bowl's on the slate.",
+            'r' => "That group link is dead. Get a new one from whoever sent it, or play anyway — the bowls don't care.",
+        ],
+
+        'bowl.seated' => [
+            'pg' => "You're in. Every bowl is yours to pick.",
+            'pg13' => "You're in. Every bowl, straight up. Make them count.",
+            'r' => "You're in. Every bowl, straight up, no excuses.",
+        ],
+
+        'bowl.seated_group' => [
+            'pg' => "You're in, and you're with :group. Every bowl is yours to pick.",
+            'pg13' => "You're in with :group. Every bowl, straight up. Make them count.",
+            'r' => "You're in with :group. Every bowl, straight up. Now beat them.",
+        ],
+
+        'bowl.groups.start' => [
+            'pg' => 'Start a group and share the link. Everybody picks one slate; your group gets its own standings.',
+            'pg13' => 'Start a group, share the link. Same slate for everybody, your own standings to brag about.',
+            'r' => 'Start a group, send the link, and find out which of your friends knows ball.',
+        ],
+
+        'bowl.groups.created' => [
+            'pg' => ':group is ready. Share the link to fill it.',
+            'pg13' => ':group is live. Send the link and fill it up.',
+            'r' => ':group is live. Send the link and start the trash talk.',
+        ],
+
         'group.bowl.door' => [
             'pg' => 'The weekly slates are done for the year. Every bowl is on one slate now: pick the winners.',
             'pg13' => 'The weekly grind is over. Every bowl, one slate, pick the winner. Your season stays right here.',

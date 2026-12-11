@@ -8,6 +8,7 @@ use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 
 /**
  * The emailed link that signs a person in to their own account, ONCE.
@@ -45,14 +46,15 @@ final class SignInLink
     /** The session key a signed-in session carries its account's epoch under. */
     public const EPOCH_KEY = 'auth.session_epoch';
 
-    public static function requested(User $user, SignInDestination $to = SignInDestination::Home): string
+    /** `$code` is a Bowl Group code, for SignInDestination::Bowl only. */
+    public static function requested(User $user, SignInDestination $to = SignInDestination::Home, ?string $code = null): string
     {
-        return self::mint($user, $to, now()->addMinutes(self::REQUESTED_MINUTES));
+        return self::mint($user, $to, now()->addMinutes(self::REQUESTED_MINUTES), $code);
     }
 
-    public static function mailed(User $user, SignInDestination $to = SignInDestination::Home): string
+    public static function mailed(User $user, SignInDestination $to = SignInDestination::Home, ?string $code = null): string
     {
-        return self::mint($user, $to, now()->addDays(self::MAILED_DAYS));
+        return self::mint($user, $to, now()->addDays(self::MAILED_DAYS), $code);
     }
 
     /**
@@ -92,12 +94,21 @@ final class SignInLink
         $user->save();
     }
 
-    private static function mint(User $user, SignInDestination $to, CarbonInterface $expiresAt): string
+    /**
+     * @throws InvalidArgumentException for a code the destination does not take —
+     *                                  the app never mints a link it would refuse
+     */
+    private static function mint(User $user, SignInDestination $to, CarbonInterface $expiresAt, ?string $code = null): string
     {
-        return URL::temporarySignedRoute('sign-in.link', $expiresAt, [
+        if (! $to->accepts($code)) {
+            throw new InvalidArgumentException("Refusing to mint a {$to->value} link with that code.");
+        }
+
+        return URL::temporarySignedRoute('sign-in.link', $expiresAt, array_filter([
             'user' => $user->getKey(),
             'nonce' => Str::random(40),
             'to' => $to->value,
-        ]);
+            'code' => $code,
+        ], fn ($value) => $value !== null));
     }
 }

@@ -404,7 +404,7 @@ describe('the weekly build door', function () {
             ->assertDontSee('Build the slate');
     });
 
-    it('never calls the bowl house group dark on My Picks: it was never weekly', function () {
+    it('never shows the bowl house on My Picks, dark or otherwise: it was never weekly', function () {
         // Published while its games are ahead, then a Sunday inside the
         // postseason: the house slate is open for picks.
         bowlSlate([6]);
@@ -417,9 +417,12 @@ describe('the weekly build door', function () {
 
         expect(app(CfbCalendar::class)->postseasonInView())->toBeTrue();
 
+        // Slice 5: a bowl-kind seat is not a private weekly group, so it has
+        // no card at all here (Seats reads weekly groups only) — and so it
+        // can never be called dark. It lives on /bowl.
         $this->actingAs($member)->get(route('pickem.home'))
             ->assertOk()
-            ->assertSee($house->name)
+            ->assertDontSeeHtml('wire:key="play-'.$house->id.'"')
             ->assertDontSeeHtml('data-postseason-dark');
     });
 

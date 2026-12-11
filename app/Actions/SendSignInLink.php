@@ -35,9 +35,10 @@ class SendSignInLink
 
     /**
      * Returns null when the link was queued, or the seconds until this
-     * address and IP may ask again.
+     * address and IP may ask again. `$code` is a Bowl Group code and rides
+     * only with SignInDestination::Bowl (the bowl door).
      */
-    public function handle(string $email, ?string $ip, SignInDestination $to = SignInDestination::Home): ?int
+    public function handle(string $email, ?string $ip, SignInDestination $to = SignInDestination::Home, ?string $code = null): ?int
     {
         $email = Str::lower(trim($email));
 
@@ -56,7 +57,7 @@ class SendSignInLink
             RateLimiter::hit($key, $window);
         }
 
-        MailSignInLink::dispatch($email, $to);
+        MailSignInLink::dispatch($email, $to, $code);
 
         return null;
     }

@@ -74,9 +74,11 @@ class GroupResource extends Resource
             Section::make('The group')->columns(2)->schema([
                 TextEntry::make('code')->label('Invite code')->fontFamily('mono')->copyable(),
                 TextEntry::make('kind')
-                    ->formatStateUsing(fn (string $state): string => $state === Group::KIND_LOBBY
-                        ? 'Lobby room'
-                        : 'Private group'),
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        Group::KIND_LOBBY => 'Lobby room',
+                        Group::KIND_BOWL => 'Bowl',
+                        default => 'Private group',
+                    }),
                 TextEntry::make('flavor')
                     ->label('Flavor')
                     ->state(fn (Group $record): ?string => $record->flavorEnum()?->label())
@@ -96,8 +98,16 @@ class GroupResource extends Resource
             ->columns([
                 TextColumn::make('name')->searchable()->weight('medium'),
                 TextColumn::make('kind')->badge()
-                    ->formatStateUsing(fn (string $state): string => $state === Group::KIND_LOBBY ? 'Lobby' : 'Private')
-                    ->color(fn (string $state): string => $state === Group::KIND_LOBBY ? 'gray' : 'info'),
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        Group::KIND_LOBBY => 'Lobby',
+                        Group::KIND_BOWL => 'Bowl',
+                        default => 'Private',
+                    })
+                    ->color(fn (string $state): string => match ($state) {
+                        Group::KIND_LOBBY => 'gray',
+                        Group::KIND_BOWL => 'success',
+                        default => 'info',
+                    }),
                 TextColumn::make('flavor')
                     ->label('Flavor')
                     // A retired flavor degrades to the placeholder rather than
@@ -123,6 +133,7 @@ class GroupResource extends Resource
                 SelectFilter::make('kind')->options([
                     Group::KIND_PRIVATE => 'Private',
                     Group::KIND_LOBBY => 'Lobby',
+                    Group::KIND_BOWL => 'Bowl',
                 ]),
                 SelectFilter::make('flavor')->options(collect(LobbyFlavor::cases())->mapWithKeys(
                     fn (LobbyFlavor $flavor): array => [$flavor->value => $flavor->label()],

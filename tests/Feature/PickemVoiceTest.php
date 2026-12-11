@@ -17,7 +17,7 @@ it('never says "board" on a pick\'em surface, in any register', function () {
     $families = [
         'picks.', 'groups.', 'group.', 'lobby.', 'contest.', 'create.',
         'mode.', 'wizard.', 'history.', 'leaderboard.', 'notify.',
-        'join.', 'talk.', 'help.',
+        'join.', 'talk.', 'help.', 'bowl.',
     ];
 
     $violations = [];
@@ -82,6 +82,16 @@ it('speaks every register on the rebuild\'s new families', function (string $key
     'group.slate.thin',
     'group.slate.lines_pending',
     'group.bowl.door',
+    // Bowl Pick'em's door and seat (bowl-pickem.md, slice 5).
+    'bowl.closed',
+    'bowl.pitch',
+    'bowl.pitch_group',
+    'bowl.door.sent',
+    'bowl.door.dead',
+    'bowl.seated',
+    'bowl.seated_group',
+    'bowl.groups.start',
+    'bowl.groups.created',
     'group.slate.postseason',
     'group.room.no_card',
     'group.season.empty',

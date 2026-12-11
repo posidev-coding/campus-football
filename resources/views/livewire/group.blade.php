@@ -161,6 +161,16 @@ new class extends Component
 
         abort_unless($group->isLobby() || $this->seat() !== null, 403);
 
+        // A bowl-kind group is never a weekly clubhouse: the bowl house and
+        // every Bowl Group live on the bowl screen. AFTER the seat check on
+        // purpose — the redirect names a Bowl Group's code, and a stranger
+        // walking /groups/{id} must get the 403, never the code.
+        if ($group->isBowl()) {
+            $this->redirect($group->isBowlHouse() ? route('bowl') : route('bowl.group', $group->code), navigate: true);
+
+            return;
+        }
+
         // Each kind lives at its own address: a shared link always reads
         // /contests/... for a room and /groups/... for a group. Keyed on
         // the WRONG address specifically, so a component mounted outside
