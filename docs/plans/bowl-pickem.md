@@ -45,6 +45,8 @@ Jan 2, and 11 playoff games, Dec 18 to Jan 25 — 47 games.** First kickoff is
 | Groups | **New Bowl Groups.** The existing unified group is not split, moved or touched |
 | Who can start a Bowl Group | **Any player** |
 | Reminders | Mail, push and the inbox. Mail only to a confirmed address |
+| The Picks area (2026-12-10) | **Pared down while the bowl is open.** The lobby, open rooms and whatever else nobody used are hidden, not deleted. The regular-season group stays reachable and gets a simpler clubhouse — slice 9 |
+| The look (2026-12-10) | **A winter coat over the whole app for the holidays** — slice 10 |
 
 **Next season is a different shape, and it is not this plan:** groups persist
 year-round and a regular-season group gets a "bowl finale". Build nothing for
@@ -486,49 +488,155 @@ signs in the right account and lands where it says.
 - Tests: a member with every game picked hears nothing; a second run the same
   day sends nothing; an unconfirmed address gets the nudge and no reminder.
 
+### Slice 9 — the Picks area, pared down
+
+Asked for on Dec 10. It starts after slice 6 is merged: both work in the bowl
+screen and its neighbors.
+
+What the last 28 days say members opened in the Picks area (telemetry, Dec 7):
+
+| Screen | Views | People |
+|---|---|---|
+| The group clubhouse | 180 | 11 |
+| My Picks | 110 | 7 |
+| Leaderboard | 15 | 5 |
+| Lobby | 14 | 5 |
+| History | 9 | 3 |
+| A public room | 2 | — |
+| Start a group | 2 | — |
+| How it works | 1 | — |
+| Slate builder, the invite landing | 0 | — |
+
+A dash is a count the snapshot does not report, not a zero. Two screens were
+used. In the last seven days nobody picked, talked, joined, invited or opened
+the lobby.
+
+- **Hide, never delete.** No route, table, action or test is removed. Every
+  hidden thing comes back by itself when its gate goes false, so next season's
+  shape is still an open decision and this slice does not make it.
+- **Two gates that already exist, no new one.** Doors and navigation follow
+  `Bowl::isOpen()`, the answer that already redirects `/picks` and `/lobby`.
+  The clubhouse follows `SlateFeasibility::postseason()`, the answer that
+  already closed its build door.
+- **While the bowl is open, the Picks tab is the bowl screen and nothing
+  else.** `/bowl` lights the Picks tab. No section chips: no My Picks, Lobby,
+  Leaderboard or History. Home, the group switcher, search, help topics and
+  tours stop offering the lobby, rooms, "start a group" and "how it works".
+  A hidden screen opened by its old URL goes to `/bowl`, temporarily, never
+  a 404 and never a 301.
+- **The regular-season group stays one tap away.** A member of a weekly group
+  gets one row for it on the bowl screen's Groups tab, named as the regular
+  season. Slice 2 already put the card pointing the other way.
+- **The clubhouse in the postseason is a record, not a lobby.** It opens on
+  the final standings. It keeps the played slates and their results, and
+  Talk. It drops what can do nothing now: the build call, the invite tab,
+  wagers and their explanations, and any prompt to act on a week that will
+  not come. Nothing about the group's data changes.
+- **The keep-and-hide list is the user's to approve.** Before changing
+  anything, the session lists every element on My Picks, the clubhouse and
+  the Picks navigation with what it proposes, and waits. This is the one
+  slice that stops for an answer before it builds.
+- Tests: with the gates on, each hidden door is gone from every surface that
+  offered it and its URL lands on `/bowl`; with the gates off, every one of
+  those surfaces is exactly as it was. The existing suites for the lobby,
+  rooms and the clubhouse stay whole and green, because nothing they cover is
+  removed.
+
+### Slice 10 — a winter coat
+
+Asked for on Dec 10. Cosmetic, and built so that it cannot hold up the
+opening: **if it is not merged by Saturday evening, it ships after the
+opening.**
+
+- **A skin, not a redesign.** One attribute on the root element, set from one
+  config value (`cfb.skin`, `CFB_SKIN`). Unset is the default and means the
+  app is exactly as it is today. The skin re-points color tokens and adds
+  ornaments in the stylesheet, which is how it reaches every screen without
+  editing every screen.
+- **No layout changes.** Nothing moves, resizes or reflows because of the
+  skin. Ornaments are decorative layers: hidden from screen readers, never
+  catching a tap, never covering a control, and never scrolling the page
+  sideways.
+- **What it touches:** the action color and the brand accent, the page and
+  plate backgrounds, the header and the bottom nav, the bowl screen's top,
+  and the mail header so the opening message matches the app.
+- **What it leaves alone:** team-colored surfaces (`TeamPalette`), the admin
+  panel, the app icon, the favicon and the boot splash. Installed copies
+  cache those, and most members are on an installed copy.
+- **Two settings, because Christmas ends and bowl season does not.**
+  `holiday` is winter plus Christmas touches; `winter` is the same skin
+  without them. Winter carries it: snow, evergreen, a cold night with warm
+  light. Christmas-only symbols live in the `holiday` layer alone, so they
+  come off with a config change after Christmas.
+- **Words stay as they are.** No new Voice lines: every one is three
+  registers, and the opening mail (slice 7b) is where the season gets said.
+- **Legibility is still the floor.** Every re-pointed color is checked for
+  contrast in light and dark. At most one slow animation, and none under
+  reduced motion.
+- Tests: unset, the root carries no skin and the rendered chrome is unchanged;
+  set, the attribute is present on the app and auth layouts and absent from
+  the admin panel; an unknown value is treated as unset. `ChromeConsistencyTest`
+  stays green. Browser at 390 and 768, light and dark, with the skin on: Home,
+  Scores, a game, the bowl screen in each state, the clubhouse, Account, a
+  team page and the login screen.
+
+The zero-code version exists today: the App Branding page in the admin
+retints the three brand colors at runtime. It does not reach the action
+color or add an ornament.
+
 ## After launch, by the date it is needed
 
 | By | What |
 |---|---|
 | Dec 19 | Confirm the evening sync puts quarterfinal teams on the slate the night the first round ends |
+| Dec 27 | Set `CFB_SKIN` from `holiday` to `winter` |
 | Jan 15 | The tiebreaker: combined points in the title game, asked when that game becomes pickable. `EnterTiebreaker` gates on a handle; this needs its own action |
-| Jan 26 | Settlement: one run after the title game is final, confirmed entries only, then the announcement |
+| Jan 26 | Settlement: one run after the title game is final, confirmed entries only, then the announcement. Unset `CFB_SKIN` |
+| After Jan 26 | Decide, with the bowl numbers in hand, whether the lobby and rooms come back next season. Slice 9 hid them; it did not settle this |
 
 ## Not building
 
 Phone sign-in, Twilio and text reminders. Removing passwords. Tallboys, the
 Lock and the Bear. XP or currency for bowl picks. Talk for Bowl Groups. Tours,
 the team picker and the handle claim on any bowl path. A lobby. Account
-merging. A new `UxSignal`.
+merging. A new `UxSignal`. A redesign of any screen for the holidays: slice 10
+is color and ornament. Deleting any pick'em feature: slice 9 hides.
 
 ## Schedule
 
 | Day | Work |
 |---|---|
-| Mon Dec 7 | **Done:** CFB-169, Slice 1, CFB-170 |
-| Tue Dec 8 | Confirm production shows the matchups. Slice 2. Slice 3 |
-| Wed Dec 9 | Slice 7a. Slice 4 starts |
-| Thu Dec 10 | Send the thank-you. Slice 4 merged. Dry-run the builder on real data |
-| Fri Dec 11 | Slices 5 and 6 |
-| Sat Dec 12 | Slices 7b and 8. Device pass. Rehearse in production with `BOWL_OPEN` off, as an admin |
-| Sun Dec 13 | The founder creates the two Bowl Groups. Open it. Send the opening. Share the group links wherever those groups already talk |
+| Mon Dec 7 | **Done:** CFB-169, Slice 1, CFB-170, Slices 2 and 3 |
+| Tue Dec 8 | **Done:** Slice 4, Slice 2b landed on `main` |
+| Thu Dec 10 | **Done:** Slice 5. Slice 6 running |
+| Fri Dec 11 | Slice 6 merged. Slice 9. CFB-153, then CFB-154. Slice 7b. Build the house slate in production: `--dry`, read it, `--force` |
+| Sat Dec 12 | Slice 10. Device pass. Rehearse the door in production: `BOWL_OPEN` on in the evening, unannounced |
+| Sun Dec 13 | The founder creates the two Bowl Groups. Send the opening. Share the group links wherever those groups already talk |
+| Mon Dec 14 | Slice 8. CFB-162 |
 | Tue Dec 15 | First kickoff, 5:30pm ET |
 
 CFB-153, CFB-154 and CFB-162 have no day of their own. They go in the gaps
 while a slice waits on a merge, by the deadlines in
 [Slice 0](#slice-0--four-fixes-on-five-board-cards-fitted-around-the-slices).
 
-Monday's work landed a day early. **The day goes to slice 4, not to an earlier
-opening**: the engine now has Wednesday and Thursday instead of Thursday
-alone. Slice 3 is the one pull request here that is a way into somebody's
-account, so it gets a security review before it is merged, not after.
+**What the opening needs, in order:** slice 6, slice 9, CFB-153 and CFB-154,
+slice 7b, the house slate in production, the rehearsal. Slice 10 is not on
+that list. If it is not merged by Saturday evening it ships after the opening,
+and it does not move anything above it.
 
-It is a full week, and the engine (slice 4) is now the largest piece. **If
-slice 4 is not merged by the end of Friday, stop and say so** rather than
-shipping a screen on an engine nobody has dry-run. If something has to go, cut
-in this order: the upset bonus, the deadline nudge, the daily reminder.
-Self-serve groups go last; they are the only way this reaches anyone the
-founder cannot reach himself.
+Slice 8 moved to Monday: the first reminder is for Tuesday's games, so it does
+not have to exist on Sunday. If something still has to go, cut in this order:
+slice 10, the deadline nudge, the daily reminder. Self-serve groups go last;
+they are the only way this reaches anyone the founder cannot reach himself.
+
+**The thank-you (slice 7a) was due on Thursday and is not built.** The
+recommendation is to fold the thanks into Sunday's opening and drop 7a. The
+decision above says two messages, so this is the user's to change.
+
+A signed-out stranger's door cannot be rehearsed "as an admin with the flag
+off", which is what this plan first said. Rehearsing it means turning
+`BOWL_OPEN` on, so Saturday evening is a soft opening: any member who taps
+Picks lands on the bowl screen a day before the mail goes out.
 
 ## How we will know
 
