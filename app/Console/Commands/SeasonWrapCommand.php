@@ -70,6 +70,6 @@ class SeasonWrapCommand extends Command
     {
         $group = $user->seasonGroup();
 
-        return $group === null ? 'none: no weekly group' : "{$group->name} standings";
+        return $group === null ? 'none: no weekly group' : $this->typed($group->name).' standings';
     }
 }

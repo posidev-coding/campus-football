@@ -7,6 +7,7 @@ use App\Models\Group;
 use App\Models\User;
 use App\Support\MemberMessages;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /**
  * "Bowl Pick'em is open" — the opening, sent once by pickem:bowl-invite to
@@ -27,7 +28,9 @@ use Illuminate\Support\Collection;
  * when the mail is built, so one deleted since the send was queued is left
  * out rather than mailed as a dead link. A group's name appears only as a
  * button label, which the mail renders as escaped HTML — never in a line of
- * Markdown, where a name somebody typed could become a link.
+ * Markdown, where a name somebody typed could become a link. The label is
+ * squished to ONE line first: the button is an HTML block, a blank line
+ * ends an HTML block, and whatever followed one would be Markdown again.
  */
 class BowlInvite extends MemberMessageNotification
 {
@@ -71,7 +74,7 @@ class BowlInvite extends MemberMessageNotification
 
             $blocks = [
                 ...$blocks,
-                ...$this->button($notifiable, 'Join '.$group->name, SignInDestination::Bowl, $group->code, $plain),
+                ...$this->button($notifiable, 'Join '.Str::squish($group->name), SignInDestination::Bowl, $group->code, $plain),
                 ...$this->shareLink('notify.bowl_invite.share', $notifiable, $plain),
             ];
         }

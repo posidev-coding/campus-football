@@ -13,6 +13,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Throwable;
 
 /**
@@ -95,7 +96,7 @@ trait SendsMemberMessage
             $user = $this->account((string) $who);
 
             if ($user === null) {
-                $this->error("No account matches --user={$who}. Nothing sent.");
+                $this->error('No account matches --user='.$this->typed((string) $who).'. Nothing sent.');
 
                 return self::FAILURE;
             }
@@ -300,6 +301,17 @@ trait SendsMemberMessage
 
     private function label(User $user): string
     {
-        return "#{$user->getKey()} {$user->first_name} {$user->last_name} <{$user->email}>";
+        return $this->typed("#{$user->getKey()} {$user->first_name} {$user->last_name} <{$user->email}>");
+    }
+
+    /**
+     * Text somebody typed — a name, a group's name — made safe to print.
+     * The console reads `<info>…</info>` as markup, so a member who named
+     * themself that way could restyle, or reword, the dry run a person reads
+     * before deciding to send.
+     */
+    protected function typed(string $text): string
+    {
+        return OutputFormatter::escape($text);
     }
 }

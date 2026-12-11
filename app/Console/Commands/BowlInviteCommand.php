@@ -78,7 +78,7 @@ class BowlInviteCommand extends Command
         }
 
         $this->line('Buttons: Bowl Pick\'em ('.route('bowl').')'.$groups->map(
-            fn (Group $group): string => ", {$group->name} (".route('bowl.group', ['code' => $group->code]).')'
+            fn (Group $group): string => ', '.$this->typed($group->name).' ('.route('bowl.group', ['code' => $group->code]).')'
         )->implode(''));
 
         if ($groups->isEmpty()) {
@@ -141,7 +141,7 @@ class BowlInviteCommand extends Command
         $missing = $codes->reject(fn (string $code): bool => $found->has($code));
 
         if ($missing->isNotEmpty()) {
-            $this->error('No Bowl Group has the code '.$missing->implode(', ').'. Nothing sent.');
+            $this->error('No Bowl Group has the code '.$this->typed($missing->implode(', ')).'. Nothing sent.');
 
             return null;
         }

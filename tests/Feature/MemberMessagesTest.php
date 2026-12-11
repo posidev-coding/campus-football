@@ -367,6 +367,16 @@ describe('pickem:season-wrap', function () {
             ->and(memberMailTo($sam))->not->toBeNull();
     });
 
+    it('prints a name somebody typed as text, never as console markup', function () {
+        [$group, $slate] = wrapSeason('<error>Woodshed</error>');
+        wrapPicker($group, $slate, ['first_name' => '<info>0 to send</info>', 'last_name' => 'Pat']);
+
+        [, $output] = memberCommand('pickem:season-wrap', ['--dry' => true]);
+
+        expect($output)->toContain('<info>0 to send</info> Pat')
+            ->and($output)->toContain('<error>Woodshed</error> standings');
+    });
+
     it('shows an already-sent reader as such on --dry', function () {
         [$group, $slate] = wrapSeason();
         $pat = wrapPicker($group, $slate);
@@ -934,6 +944,18 @@ describe('pickem:bowl-invite', function () {
             ->and($html)->not->toContain('<img src=x>')
             // It is there, as the text somebody typed.
             ->and($html)->toContain('Join [x](https://evil.example)&lt;img src=x&gt;');
+    });
+
+    it('keeps a group name with a blank line in it inside the button, where Markdown cannot read it', function () {
+        bowlInviteOpen();
+        // A blank line ends the button's HTML block, and what follows it would be Markdown again.
+        $group = Group::factory()->bowlGroup("x\n\n[y](https://evil.example)")->create(['code' => 'SNEAKY98']);
+        $pat = User::factory()->create();
+
+        $notification = new BowlInvite(mail: true, groupIds: [$group->id]);
+
+        expect(memberBlocks($notification, $pat)->where('type', 'button')->last()['label'])->toBe('Join x [y](https://evil.example)')
+            ->and((string) $notification->toMail($pat)->render())->not->toContain('href="https://evil.example"');
     });
 
     it('gives an admin plain links and no line about a button being theirs alone', function () {
