@@ -28,6 +28,16 @@ new class extends Component
 {
     public string $bodyKey = 'verify.callout.body';
 
+    /**
+     * What the body line needs filled in — the bowl screen's band names its
+     * confirmation deadline (`:deadline`). Empty everywhere else, which is
+     * every line that carries no token. Display only, and plain like its
+     * siblings: a forged value changes the forger's own row and nothing else.
+     *
+     * @var array<string, string>
+     */
+    public array $bodyReplace = [];
+
     public bool $dismissable = true;
 
     /** Extra classes for the row — Account spans its grid with this. */
@@ -96,7 +106,7 @@ new class extends Component
             <flux:icon.envelope class="size-4 shrink-0 text-amber-600 dark:text-amber-500" />
 
             <p class="min-w-0 flex-1 text-sm text-zinc-700 dark:text-zinc-300">
-                {{ App\Support\Voice::line($bodyKey) }}
+                {{ App\Support\Voice::line($bodyKey, $bodyReplace) }}
 
                 {{-- Plain affordance: the label never jokes, and the notice
                      screen it opens owns the actual resend button. --}}

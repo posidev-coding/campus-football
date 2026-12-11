@@ -25,13 +25,15 @@ Before planning or editing, find the row whose globs match the file's path and r
 | config/**, config/database.php | .ai/rules/config.md |
 | app/Actions/**,app/Support/**,app/Console/Commands/** | .ai/rules/console-commands.md |
 | app/Services/Contests/** | .ai/rules/contests.md |
-| resources/views/livewire/**, resources/views/mail/**, app/Support/Voice.php, app/Notifications/**, app/Enums/ContentRating.php, app/Enums/TiebreakerMetric.php, app/Support/Cadence.php | .ai/rules/copy-and-voice.md |
+| resources/views/livewire/**, resources/views/mail/**, app/Support/Voice.php, app/Notifications/**, app/Enums/ContentRating.php, app/Enums/TiebreakerMetric.php, app/Support/Cadence.php, resources/views/livewire/bowl.blade.php | .ai/rules/copy-and-voice.md |
 | resources/views/**, resources/css/** | .ai/rules/css.md |
 | public/brand/currency/** | .ai/rules/currency.md |
 | app/Models/**, database/migrations/**, database/factories/**, app/Models/Slate.php | .ai/rules/data-model.md |
+| resources/views/dev/device.blade.php | .ai/rules/dev.md |
 | app/Actions/RecordUxEvent.php,app/Support/TelemetrySnapshot.php,app/Enums/UxSignal.php | .ai/rules/enums.md |
 | app/Services/Espn/**, app/Console/Commands/**, app/Jobs/**, routes/console.php, routes/** | .ai/rules/espn-sync.md |
 | app/Services/Espn/Sync/SyncGames.php,app/Services/Espn/** | .ai/rules/espn.md |
+| resources/views/livewire/verify-callout.blade.php,tests/Feature/SearchLockedPropertiesTest.php | .ai/rules/feature.md |
 | resources/views/filament/**,app/Filament/** | .ai/rules/filament.md |
 | routes/**,app/Http/** | .ai/rules/http.md |
 | app/Console/Commands/PublishSlatesCommand.php,app/Console/Commands/OpenLobbiesCommand.php,app/Jobs/SpawnSuccessorRoom.php,app/Support/PickemPreflight.php,app/Support/Bowl.php,tests/PickemFixtures.php | .ai/rules/jobs-support-support.md |
@@ -67,9 +69,11 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Models/Standing.php,app/Services/Espn/Sync/SyncStandings.php | .ai/rules/sync.md |
 | tests/**,resources/views/livewire/onboarding.blade.php | .ai/rules/tests-views-livewire.md |
 | tests/** | .ai/rules/tests.md |
+| resources/views/components/bowl-card.blade.php,resources/views/livewire/bowl.blade.php | .ai/rules/views-components-views-livewire.md |
 | app/Services/Espn/Sync/SyncGames.php,app/Support/Networks.php,resources/views/components/network-logo.blade.php,resources/views/components/group-icon.blade.php | .ai/rules/views-components.md |
 | resources/views/components/layouts/**,resources/js/app.js,app/Providers/Filament/**,resources/views/filament/** | .ai/rules/views-filament.md |
 | app/Models/Slate.php,resources/views/livewire/group.blade.php,resources/views/livewire/pickem-home.blade.php,app/Support/** | .ai/rules/views-livewire-support.md |
 | app/Actions/PublishSlate.php,app/Support/Cadence.php,app/Models/Slate.php,resources/views/livewire/group.blade.php,resources/views/livewire/pickem-home.blade.php,app/Actions/MergeGroups.php | .ai/rules/views-livewire-views-livewire.md |
 | app/Enums/ContestMode.php,app/Enums/LobbyFlavor.php,resources/views/livewire/group.blade.php,resources/views/livewire/join.blade.php | .ai/rules/views-livewire.md |
+| resources/views/livewire/bowl.blade.php,resources/views/components/bowl-card.blade.php,resources/views/partials/bowl-days.blade.php | .ai/rules/views-partials.md |
 | resources/views/**, resources/css/** | .ai/rules/views.md |

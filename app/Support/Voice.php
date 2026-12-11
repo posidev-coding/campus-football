@@ -1314,6 +1314,78 @@ class Voice
             'r' => ':group is live. Send the link and start the trash talk.',
         ],
 
+        /*
+         * THE BOWL SCREEN, slice 6's three tabs. Every line a card says
+         * after a tap states what happened to the pick first, plainly, in
+         * every register: the reader has to know whether it saved before
+         * they are owed a joke. `bowl.pick.failed` is the one the BROWSER
+         * shows, when the request never came back, so it cannot name a
+         * cause; the rest are MakeBowlPick's refusals.
+         */
+        'bowl.pick.locked' => [
+            'pg' => 'That game kicked off, and picks lock at kickoff. Nothing changed.',
+            'pg13' => 'That game kicked. Picks lock at kickoff, so nothing changed.',
+            'r' => 'Too late, that one kicked. Nothing changed.',
+        ],
+
+        'bowl.pick.unconfirmed' => [
+            'pg' => 'That pick was not saved. Confirm your email and you can pick again.',
+            'pg13' => 'That pick did not save. Your email is unconfirmed, so your entry is on hold.',
+            'r' => 'That pick did not save. No confirmed email, no entry. Fix it and come back.',
+        ],
+
+        'bowl.pick.no_seat' => [
+            'pg' => 'That pick was not saved. Reload the page to get back in.',
+            'pg13' => 'That pick did not save. Your seat went missing; reload the page to get it back.',
+            'r' => 'That pick did not save. You lost your seat somewhere. Reload and take it back.',
+        ],
+
+        'bowl.pick.changed' => [
+            'pg' => 'That pick was not saved. This game changed while you were looking; take another look.',
+            'pg13' => 'That pick did not save. The game changed under you. Look again, then pick.',
+            'r' => 'That pick did not save. The game moved on without you. Look again.',
+        ],
+
+        'bowl.pick.failed' => [
+            'pg' => 'That pick did not save. Tap again, and reload the page if it keeps happening.',
+            'pg13' => 'That pick did not go through. Tap again, and reload if it keeps ghosting you.',
+            'r' => 'That pick went nowhere. Tap again, and reload if it keeps ghosting you.',
+        ],
+
+        /*
+         * A TBD game. It never says WHEN: the app holds no fact about when a
+         * matchup is decided, and a guessed date is a promise nobody made.
+         */
+        'bowl.tbd' => [
+            'pg' => 'Teams not set yet. You can pick this one when they are.',
+            'pg13' => 'Teams not set yet. Picks open the moment they are.',
+            'r' => 'Teams not set yet. Nobody to pick, nobody to blame.',
+        ],
+
+        /*
+         * The unconfirmed band (bowl-pickem.md, "The confirmation rule").
+         * Inside the window it names the deadline; past it the screen says
+         * one thing. Both are about the EMAIL: neither may read as the
+         * contest closing or a game locking.
+         */
+        'bowl.confirm.window' => [
+            'pg' => 'Confirm your email by :deadline to keep your picks on the standings.',
+            'pg13' => 'Confirm your email by :deadline, or your picks come off the standings.',
+            'r' => 'Confirm your email by :deadline or your picks get benched.',
+        ],
+
+        'bowl.confirm.lapsed' => [
+            'pg' => 'Confirm your email to get back on the standings. Your picks are saved and waiting.',
+            'pg13' => 'Confirm your email to get back on. Your picks are saved; they just do not count until you do.',
+            'r' => 'Confirm your email to get back on. Your picks are benched until you do.',
+        ],
+
+        'bowl.standings.empty' => [
+            'pg' => 'Nobody is on the standings yet. Make a pick and be the first.',
+            'pg13' => 'Nobody on the standings yet. First pick in gets the top spot, for now.',
+            'r' => 'The standings are empty. Make a pick and enjoy first place while it lasts.',
+        ],
+
         'group.bowl.door' => [
             'pg' => 'The weekly slates are done for the year. Every bowl is on one slate now: pick the winners.',
             'pg13' => 'The weekly grind is over. Every bowl, one slate, pick the winner. Your season stays right here.',
