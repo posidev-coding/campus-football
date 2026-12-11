@@ -2,6 +2,7 @@
 
 use App\Models\SlateEntry;
 use App\Models\Slate;
+use App\Support\Bowl;
 use App\Support\Cadence;
 use App\Support\Voice;
 use Illuminate\Support\Collection;
@@ -21,6 +22,22 @@ use Livewire\Component;
  */
 new class extends Component
 {
+    /**
+     * THE BOWL PICK'EM IS THE PICKS TAB while it is open (bowl-pickem.md,
+     * slice 9): this screen belongs to the weekly game, which is dark for
+     * the postseason, so its old address goes where the playing is. A
+     * TEMPORARY redirect, the same one /picks and /lobby make — browsers
+     * cache a 301 forever, and in January this door is itself again.
+     */
+    public function mount(): void
+    {
+        if (Bowl::isOpen()) {
+            $this->redirect(Bowl::PATH, navigate: true);
+
+            return;
+        }
+    }
+
     /** @return Collection<int, SlateEntry> newest settled week first */
     #[Computed]
     public function entries(): Collection

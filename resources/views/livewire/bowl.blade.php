@@ -17,6 +17,7 @@ use App\Models\SlateGame;
 use App\Models\User;
 use App\Support\Bowl;
 use App\Support\BowlBoard;
+use App\Support\Seats;
 use App\Support\Voice;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\AuthenticationException;
@@ -221,6 +222,30 @@ new class extends Component
             ->whereHas('memberships', fn ($seat) => $seat->where('user_id', $user->id))
             ->orderBy('name')
             ->get();
+    }
+
+    /**
+     * The reader's REGULAR-SEASON groups, one row each at the foot of the
+     * Groups tab (bowl-pickem.md, slice 9). While the bowl pick'em is open
+     * the Picks tab is this screen and My Picks redirects here, so these
+     * rows are the one tap that still reaches a weekly clubhouse and its
+     * final standings.
+     *
+     * Read through Seats, the same read the group switcher stands on, so
+     * the two can never list a different set; a lobby is never on it.
+     * Empty for a guest, and empty while the bowl pick'em is closed: an
+     * admin rehearsing before the opening sees the tab exactly as it was.
+     *
+     * @return Collection<int, Group>
+     */
+    #[Computed]
+    public function seasonGroups(): Collection
+    {
+        $user = auth()->user();
+
+        return $user === null || ! Bowl::isOpen()
+            ? collect()
+            : Seats::for($user)->privateGroups();
     }
 
     /** The reader's seat in the bowl house; its created_at starts their confirmation window. */
@@ -763,6 +788,27 @@ new class extends Component
                                 Start a group
                             </flux:button>
                         </form>
+
+                        {{-- THE REGULAR SEASON, one tap away. My Picks sends
+                             everybody here while the bowl pick'em is open, so
+                             this is the door back to a weekly group: its final
+                             standings, its played slates and its thread. A dashed
+                             row because it goes ELSEWHERE, and at the foot
+                             because the tab's own business is Bowl Groups. --}}
+                        @if ($this->seasonGroups->isNotEmpty())
+                            <div class="flex flex-col gap-2" data-bowl-season>
+                                @foreach ($this->seasonGroups as $group)
+                                    <x-link-row
+                                        wire:key="bowl-season-{{ $group->id }}"
+                                        :href="route('pickem.group', $group)"
+                                        :title="$group->name"
+                                        data-bowl-season-group="{{ $group->id }}"
+                                    >
+                                        <span class="block pt-0.5 text-sm text-zinc-500 dark:text-zinc-400">{{ Voice::line('bowl.groups.season') }}</span>
+                                    </x-link-row>
+                                @endforeach
+                            </div>
+                        @endif
                     </div>
                 @endif
             </div>

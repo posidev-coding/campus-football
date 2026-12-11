@@ -203,26 +203,83 @@ final class HelpTopics
         ['question' => 'What does a room cost?', 'topic' => 'lobby.cost'],
     ];
 
+    /**
+     * WITHHELD WHILE THE BOWL PICK'EM IS OPEN (bowl-pickem.md, slice 9): the
+     * topics that explain a door the Picks area has put away. Each of these
+     * answers with "take me there", and "there" — the Lobby, the room
+     * price list, the new-group wizard, the rules screen with its wagers —
+     * redirects to /bowl for the length of the postseason. An answer that
+     * walks a reader to a different screen than the one it described is
+     * worse than a decline, and a decline already offers to send the
+     * question to a person.
+     *
+     * The other weekly topics stay: they explain things a member can still
+     * look at in a group's record (who saw which pick, how a tie broke).
+     *
+     * @var list<string>
+     */
+    public const BOWL_WITHHELD = [
+        'picks.lock_wager',
+        'picks.tallboy',
+        'picks.scoring',
+        'groups.create',
+        'lobby.rooms',
+        'lobby.cost',
+        'wallet.tallboys',
+    ];
+
+    /**
+     * The topics on offer RIGHT NOW: all of them, less the withheld ones
+     * while App\Support\Bowl says the bowl pick'em is the Picks tab.
+     *
+     * Every reader below goes through here, which is what keeps ONE LIST
+     * FEEDING BOTH ENDS true with a gate in the middle: the prompt, the
+     * schema enum, the three examples and the resolver all lose the same
+     * keys on the same answer, so the model cannot name a topic the app
+     * then declines. The config half of the gate is asked first, so the
+     * regular season spends no query here.
+     *
+     * @return array<string, array{title: string, route: string, params: array<string, mixed>, summary: string}>
+     */
+    public static function offered(): array
+    {
+        return Bowl::isOpen()
+            ? array_diff_key(self::TOPICS, array_flip(self::BOWL_WITHHELD))
+            : self::TOPICS;
+    }
+
     /** @return list<string> */
     public static function keys(): array
     {
-        return array_keys(self::TOPICS);
+        return array_keys(self::offered());
     }
 
     /** One line per topic, for the prompt — the same list the schema enumerates. */
     public static function vocabulary(): string
     {
+        $topics = self::offered();
+
         return implode("\n", array_map(
             fn (string $key, array $topic): string => "- `{$key}` — {$topic['summary']}",
-            array_keys(self::TOPICS),
-            array_values(self::TOPICS),
+            array_keys($topics),
+            array_values($topics),
         ));
     }
 
-    /** @return list<array{question: string, topic: string}> */
+    /**
+     * The example questions whose topic is on offer. Re-indexed, because
+     * the help sheet asks for one by its position in THIS list.
+     *
+     * @return list<array{question: string, topic: string}>
+     */
     public static function examples(): array
     {
-        return self::EXAMPLES;
+        $topics = self::offered();
+
+        return array_values(array_filter(
+            self::EXAMPLES,
+            fn (array $example): bool => isset($topics[$example['topic']]),
+        ));
     }
 
     /**
@@ -234,7 +291,9 @@ final class HelpTopics
      */
     public static function answer(string $key, ?User $for): ?array
     {
-        $topic = self::TOPICS[$key] ?? null;
+        // offered(), not TOPICS: a classification cached yesterday can still
+        // name a topic that is withheld today, and it gets the decline.
+        $topic = self::offered()[$key] ?? null;
 
         if ($topic === null) {
             return null;

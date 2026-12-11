@@ -525,6 +525,19 @@ new class extends Component
                         && (config('cfb.pickem_open') === true || (bool) auth()->user()?->isAdmin())
                     ? 'picks_live'
                     : $key;
+
+                /*
+                 * The same law a third time: while the bowl pick'em is the
+                 * Picks tab, that tab opens the bowl screen, so the stop
+                 * says so — "grab a seat in the lobby" walked to a tab with
+                 * no lobby behind it is the tour lying again. Checked only
+                 * on the one stop it can change. The room stop needs no
+                 * branch: Home drops its anchor while the bowl is open, and
+                 * a stop with no anchor steps over itself.
+                 */
+                if ($key === 'picks' && App\Support\Bowl::isOpen()) {
+                    $copyKey = 'picks_bowl';
+                }
             @endphp
             <div x-show="step === {{ $i }}" wire:key="tour-step-{{ $key }}" class="flex flex-col gap-1">
                 <flux:heading size="lg">{{ App\Support\Voice::line("tour.{$copyKey}.heading") }}</flux:heading>

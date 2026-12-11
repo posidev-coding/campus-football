@@ -4,6 +4,7 @@ use App\Actions\CreateGroup;
 use App\Enums\ContestMode;
 use App\Exceptions\PickemParticipationGated;
 use App\Models\Group;
+use App\Support\Bowl;
 use App\Support\InviteTemplates;
 use App\Support\Voice;
 use Livewire\Attributes\Computed;
@@ -33,6 +34,22 @@ new class extends Component
     public ?int $groupId = null;
 
     public string $code = '';
+
+    /**
+     * THE BOWL PICK'EM IS THE PICKS TAB while it is open (bowl-pickem.md,
+     * slice 9): this screen belongs to the weekly game, which is dark for
+     * the postseason, so its old address goes where the playing is. A
+     * TEMPORARY redirect, the same one /picks and /lobby make — browsers
+     * cache a 301 forever, and in January this door is itself again.
+     */
+    public function mount(): void
+    {
+        if (Bowl::isOpen()) {
+            $this->redirect(Bowl::PATH, navigate: true);
+
+            return;
+        }
+    }
 
     /** The link a group travels by, crediting the creator when handled. */
     #[Computed]

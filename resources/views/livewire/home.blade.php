@@ -434,7 +434,10 @@ new class extends Component
     #[Computed]
     public function pickemCards()
     {
-        if (auth()->guest()) {
+        // While the bowl pick'em is the Picks tab the strip yields to the
+        // teaser, which is the bowl's door then: "All your picks" would
+        // only redirect there (bowl-pickem.md, slice 9).
+        if (auth()->guest() || $this->bowlOpen) {
             return collect();
         }
 
@@ -447,6 +450,18 @@ new class extends Component
                 $card['firstKick']?->getTimestamp() ?? PHP_INT_MAX,
             ])
             ->values();
+    }
+
+    /**
+     * Whether the bowl pick'em is the Picks tab right now — App\Support\Bowl's
+     * one answer, asked ONCE for the three places Home reads it: the picks
+     * strip, the teaser and the foot door. The config half is asked first,
+     * so the regular season spends no query here.
+     */
+    #[Computed]
+    public function bowlOpen(): bool
+    {
+        return \App\Support\Bowl::isOpen();
     }
 
     /**
@@ -985,7 +1000,7 @@ new class extends Component
             @endforeach
         </section>
     @else
-        <x-pickem-teaser />
+        <x-pickem-teaser :bowl="$this->bowlOpen" />
     @endif
 
     @if ($this->games->isNotEmpty())
@@ -1045,7 +1060,9 @@ new class extends Component
          flag is open, the League otherwise. No data-tour here; the picks
          slot above already carries the room anchor. --}}
     @auth
-        @php $footOpen = config('cfb.pickem_open') === true || (bool) auth()->user()?->isAdmin(); @endphp
+        {{-- Not the Lobby while the bowl pick'em is open: that door
+             redirects to /bowl, so the League takes the slot instead. --}}
+        @php $footOpen = ! $this->bowlOpen && (config('cfb.pickem_open') === true || (bool) auth()->user()?->isAdmin()); @endphp
 
         @if ($footOpen)
             <x-link-row :href="route('pickem.lobby')" title="Find a room">
