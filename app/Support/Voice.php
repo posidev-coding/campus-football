@@ -1413,7 +1413,51 @@ class Voice
         'bowl.lines.move' => [
             'pg' => 'Lines move until kickoff, and the :bonus for an upset can switch teams with them.',
             'pg13' => 'Lines move until kickoff, and the :bonus for an upset moves too. Underdogs are fickle.',
-            'r' => 'Lines move until kickoff, and the :bonus for an upset moves too. Bitch at Vegas, not us.',
+            'r' => 'Lines move until kickoff, and the :bonus for an upset moves too. Take it up with Vegas, not us.',
+        ],
+
+        /*
+         * THE GLOBAL BOWL CHALLENGE (Bowl::CHALLENGE): everybody who plays,
+         * and the only standings with a prize. These lines and the ones
+         * about a private group have to name which is which in every
+         * register: a reader who thinks their family group pays out has
+         * been misled, not teased. `rules` is fact and reads the same on
+         * every rung.
+         */
+        'bowl.challenge.prize' => [
+            'pg' => 'First place wins a :prize. Everybody who plays is in it, and it is free.',
+            'pg13' => "First place wins a :prize. Everybody who plays is in it, and it's free.",
+            'r' => 'First place wins a :prize. Everybody who plays is in it, and second place wins nothing.',
+        ],
+
+        'bowl.challenge.rules' => [
+            'pg' => "Most points after the national title game wins. The gift card is digital and goes to the winner's email address, so confirm yours.",
+            'pg13' => "Most points after the national title game wins. The gift card is digital and goes to the winner's email address, so confirm yours.",
+            'r' => "Most points after the national title game wins. The gift card is digital and goes to the winner's email address, so confirm yours.",
+        ],
+
+        'bowl.challenge.meta' => [
+            'pg' => 'Every bowl, one slate, pick the winners. Free to play, and first place in the :challenge wins a :prize.',
+            'pg13' => 'Every bowl, one slate, pick the winners. Free to play, and first place in the :challenge wins a :prize.',
+            'r' => 'Every bowl, one slate, pick the winners. Free to play, and first place in the :challenge wins a :prize.',
+        ],
+
+        'bowl.challenge.meta_group' => [
+            'pg' => ':group is picking every bowl. Join them, and you are in the :challenge for a :prize too.',
+            'pg13' => ":group is picking every bowl. Join them, and you're in the :challenge for a :prize too.",
+            'r' => ":group is picking every bowl and keeping score. Get in there, and you're in the :challenge for a :prize too.",
+        ],
+
+        'bowl.groups.same' => [
+            'pg' => 'You make one set of picks. It counts in the :challenge and in every group you join.',
+            'pg13' => 'One set of picks. It counts in the :challenge and in every group you join.',
+            'r' => 'One set of picks. It counts in the :challenge and in every group you join, so a bad one follows you everywhere.',
+        ],
+
+        'bowl.groups.private' => [
+            'pg' => 'Just this group, using the same picks. The :prize is for first place in the :challenge.',
+            'pg13' => 'Just your people, same picks. Bragging rights only: the :prize is for first place in the :challenge.',
+            'r' => 'Just your people, same picks. All you win here is the right to be unbearable: the :prize is for first place in the :challenge.',
         ],
 
         'bowl.groups.start' => [
@@ -1437,19 +1481,6 @@ class Voice
             'pg' => 'Invite with the link or the code.',
             'pg13' => 'Invite with the link, or read out the code.',
             'r' => 'Invite with the link, or shout the code.',
-        ],
-
-        /*
-         * The Standings screen's door back to a weekly group (slice 9): My Picks
-         * redirects to /bowl while the bowl pick'em is open, so this row is
-         * how a member reaches the season they played. It has to NAME the
-         * regular season in every register — the group's own name is the
-         * title above it, and a Bowl Group can carry the same one.
-         */
-        'bowl.groups.season' => [
-            'pg' => 'Your regular-season group. The final standings are right here.',
-            'pg13' => 'Your regular-season group. Final standings, old slates and the talk, all still here.',
-            'r' => 'Your regular-season group. The final standings, and every bad pick behind them.',
         ],
 
         /*
@@ -1538,7 +1569,7 @@ class Voice
         'bowl.standings.waiting' => [
             'pg' => 'The standings start with the first final score.',
             'pg13' => "The standings start with the first final. Until then, everybody's undefeated.",
-            'r' => "The standings start with the first final. Until then you're all undefeated. Enjoy the damn lie.",
+            'r' => "The standings start with the first final. Until then you're all undefeated. Enjoy the lie.",
         ],
 
         /*
@@ -1553,44 +1584,44 @@ class Voice
         'bowl.home.none' => [
             'pg' => ':games. None picked.',
             'pg13' => ':games. None picked. Bold strategy.',
-            'r' => ':games. None picked. The hell are you waiting for?',
+            'r' => ':games. None picked. What exactly are you waiting for?',
         ],
 
         'bowl.home.some' => [
             'pg' => ':lit lit. :left to go.',
-            'pg13' => ":lit lit. :left to go. It's dark as hell out here.",
-            'r' => ':lit lit. :left to go. Light the damn thing.',
+            'pg13' => ":lit lit. :left to go. It's awfully dark out here.",
+            'r' => ":lit lit. :left to go. This string won't light itself.",
         ],
 
         'bowl.home.all' => [
             'pg' => ':all lit.',
             'pg13' => ":all lit. Now that's a sight.",
-            'r' => ':all lit. Pretty as hell.',
+            'r' => ':all lit. Shame if the picks were bad.',
         ],
 
         'bowl.home.live' => [
             'pg' => ':games on right now.',
             'pg13' => ':games on right now. Get in here.',
-            'r' => ':games on right now. Get your ass in here.',
+            'r' => ':games on right now. Your picks are out there unsupervised.',
         ],
 
         'bowl.home.results' => [
             'pg' => ':standing',
-            'pg13' => ':standing Plenty left to screw up.',
-            'r' => ':standing Plenty left to piss away.',
+            'pg13' => ':standing Plenty left to get wrong.',
+            'r' => ':standing Plenty of time to blow it.',
         ],
 
         'bowl.home.idle' => [
             'pg' => ':standing',
             'pg13' => ':standing Nothing to do but wait.',
-            'r' => ':standing Not a damn thing to do but wait.',
+            'r' => ':standing Nothing to do but sit there and sweat.',
         ],
 
         // On the pine card, above a group's name field.
         'bowl.home.groups' => [
             'pg' => 'Start a group, send the link, get your own standings.',
             'pg13' => 'Start a group, send the link, and find out who actually knows ball.',
-            'r' => 'Start a group, send the link, and talk your shit with standings to back it up.',
+            'r' => 'Start a group, send the link, and talk trash with standings to back it up.',
         ],
 
         'group.bowl.door' => [
@@ -2451,6 +2482,17 @@ class Voice
             'pg' => "Bowl Pick'em is open. Every bowl is on one slate, and all you do is pick the winner. Each game locks at its own kickoff, so the early bowls are the ones to pick first.",
             'pg13' => "Bowl Pick'em is open: every bowl, one slate, pick the winner. No spreads to sweat. Each game locks at its own kickoff, and the early bowls will not wait for you.",
             'r' => "Bowl Pick'em is open: every bowl, one slate, straight up. No spread to hide behind. Each game locks at its own kickoff, and the early bowls do not care that you were busy.",
+        ],
+
+        /*
+         * The prize, a line of its own under the opening. It stays OUT of
+         * the subject: a gift card in a subject line is what a scam looks
+         * like, to a reader and to a spam filter.
+         */
+        'notify.bowl_invite.prize' => [
+            'pg' => 'Everybody who plays is in the :challenge, and first place wins a :prize. It is free. You can also start a private group for your own friends and family, and the same picks count there.',
+            'pg13' => "Everybody who plays is in the :challenge, and first place wins a :prize. It's free. Start a private group for your own people too: same picks, your own standings.",
+            'r' => 'Everybody who plays is in the :challenge, and first place wins a :prize. Second place wins nothing. Start a private group for your own people too: same picks, smaller room to be wrong in.',
         ],
 
         'notify.bowl_invite.groups' => [

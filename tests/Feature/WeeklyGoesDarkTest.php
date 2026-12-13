@@ -234,20 +234,16 @@ describe('the pick\'em doors', function () {
 });
 
 describe('the clubhouse', function () {
-    it('gains one bowl card while the bowl pick\'em is open, and keeps its season', function () {
+    it('is archived while the bowl pick\'em is open, and its address lands on the bowl', function () {
         config()->set('cfb.bowl_open', true);
         armyNavyWeek();
         [$commissioner, $group] = pickemContest();
 
-        $html = $this->actingAs($commissioner)->get(route('pickem.group', $group))
-            ->assertOk()
-            ->getContent();
+        $this->actingAs($commissioner)->get(route('pickem.group', $group))->assertRedirect(Bowl::PATH);
 
-        expect(substr_count($html, 'data-bowl-door='))->toBe(1)
-            ->and($html)->toContain('href="'.Bowl::PATH.'"')
-            ->and($html)->toContain(e(Voice::line('group.bowl.door', for: $commissioner)))
-            // The season is still there: the tab strip is untouched.
-            ->and($html)->toContain('Standings');
+        // Archived, not deleted: closed, the clubhouse is itself again.
+        config()->set('cfb.bowl_open', false);
+        $this->get(route('pickem.group', $group))->assertOk()->assertSee('Standings');
     });
 
     it('carries no bowl card while BOWL_OPEN is off', function () {

@@ -47,6 +47,30 @@ class Bowl
      */
     public const CONFIRMATION_DAYS = 7;
 
+    /**
+     * What everybody who plays is in: the house contest, under the one name
+     * every screen and mail says. Never "Everybody" or "Overall" beside it,
+     * or the reader is left working out which of their standings pays.
+     */
+    public const CHALLENGE = 'Global Bowl Challenge';
+
+    /**
+     * What first place in it wins (the founder's call, 2026-12-13), sent by
+     * the founder to the winner's email address. A private group's standings
+     * win nothing, and say so.
+     */
+    public const PRIZE = '$25 Amazon gift card';
+
+    /**
+     * The two of them as Voice replacements, so no line spells either out.
+     *
+     * @return array{challenge: string, prize: string}
+     */
+    public static function challenge(): array
+    {
+        return ['challenge' => self::CHALLENGE, 'prize' => self::PRIZE];
+    }
+
     public static function isOpen(): bool
     {
         return config('cfb.bowl_open') === true

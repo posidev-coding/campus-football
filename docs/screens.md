@@ -103,7 +103,9 @@ holds every state (bowl-season-refresh.md, checkpoint 3).
 Signed in, top to bottom:
 
 1. **The scene** (`x-bowl-scene`): the wordmark and a search button on a phone,
-   the string of lights, one headline, one line of fact.
+   the string of lights, one headline, one line of fact. With `sticky` the string
+   is its own box and stays at the top while the page scrolls, as on Picks; a
+   guest has nothing to light, so theirs stays in the scene.
 2. **One button**, on the snow. It and the headline are one state:
 
    | State | Headline | Button |
@@ -114,16 +116,18 @@ Signed in, top to bottom:
    | `none` / `some` | "37 games. None picked." / "12 lit. 25 to go." | Make your picks / Keep picking |
    | `all` | "All 37 lit." | Invite your people (down the page) |
 
-3. The "you're confirmed" row or the confirm band, when either applies.
+3. **The Global Bowl Challenge** (`x-bowl-challenge`), with its prize, linking to
+   the standings. Then the "you're confirmed" row or the confirm band, when either applies.
 4. **Up next**: three games, live first, then unpicked, then picked. The ids are
    chosen in `mount()` and locked for the visit (`upNextIds`), so neither a pick
    nor a kickoff moves a card.
-5. **Standings**: the top three and the reader's row. Before the first final
+5. **Global Bowl Challenge**: the top three and the reader's row. Before the first final
    there is no order, so it says how many are in and when it starts.
-6. **Play your own people**: the group's invite, or Start a group.
+6. **Your private groups**: that one set of picks counts in all of them, then the
+   group's invite and Start another, or Start a group.
 7. News · Teams · League stats, the only way to League without its tab.
 
-A guest gets the low scene, the door and three read-only games. The door lands
+A guest gets the low scene, the Challenge card, the door and three read-only games. The door lands
 back on Home.
 
 **Reading Home seats nobody.** `/bowl` and Standings seat a signed-in reader on
@@ -1291,11 +1295,18 @@ nothing, so the table lists who is in with no places and no points, under how
 many that is and when the first game kicks off. Both facts are read off the
 slate.
 
-**Whose standings is one menu** (`x-filter-menu`, `?group=CODE`): everybody, or
-one of the reader's own groups. A code they are not in reads as everybody. With
+**Two kinds of standings, never mistaken for each other.** The Global Bowl
+Challenge is everybody who plays, and it alone pays (`Bowl::CHALLENGE`,
+`Bowl::PRIZE`): it wears `x-bowl-challenge`, with how it is won. A private group
+wears its own name and one line saying the prize is not here. Say neither name
+nor prize by hand: every line takes them from `Bowl::challenge()`.
+
+**Whose standings is one menu** (`x-filter-menu`, `?group=CODE`): the Challenge, or
+one of the reader's own groups. A code they are not in reads as the Challenge. With
 a group chosen its `x-invite-panel` is under the table, open: a group is only
 worth having with people in it. With everybody, "Start a group" is there
-instead. The regular season's groups are link rows at the foot. A guest reads
+instead. The regular season's groups are archived while the bowl is open and are
+offered nowhere; their addresses redirect to `/bowl`. A guest reads
 the same table and gets one button, to the door.
 
 **The page a confirmation lands on says so.** A browser reader's confirming

@@ -5,7 +5,6 @@ use App\Livewire\Concerns\ReadsBowlStandings;
 use App\Livewire\Concerns\StartsBowlGroup;
 use App\Models\Group;
 use App\Support\Bowl;
-use App\Support\Seats;
 use App\Support\Voice;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -16,8 +15,13 @@ use Livewire\Component;
 /**
  * THE STANDINGS TAB while the bowl pick'em is open — /bowl/standings
  * (bowl-season-refresh.md, checkpoint 2). Top to bottom: where the reader
- * stands, whose standings these are, the table, the way to play your own
- * people, and the regular season's groups.
+ * stands, whose standings these are, the table, and the way to play your
+ * own people.
+ *
+ * TWO KINDS, NEVER MISTAKEN FOR EACH OTHER. The Global Bowl Challenge wears
+ * its card, with the prize and how it is won; a private group wears its own
+ * name and a line saying the prize is not here. The regular season's groups
+ * are archived while the bowl is open and are offered nowhere.
  *
  * WHO COUNTS is BowlBoard's and Bowl::entryCounts()'s answer. This screen
  * decides nothing: ReadsBowlStandings shapes the rows, for this table and for
@@ -50,6 +54,8 @@ new class extends Component
 
         // #[Url] hydrates without firing updatedScope().
         $this->scope = $this->normalizedScope($this->scope);
+
+        $this->describe();
     }
 
     public function updatedScope(string $value): void
@@ -70,29 +76,6 @@ new class extends Component
     public function standingsGroup(): ?Group
     {
         return $this->scope === self::OVERALL ? null : $this->myGroups->firstWhere('code', $this->scope);
-    }
-
-    /**
-     * The reader's REGULAR-SEASON groups, one row each at the foot
-     * (bowl-pickem.md, slice 9). While the bowl pick'em is open My Picks
-     * redirects to the bowl, so these rows are the one tap that still
-     * reaches a weekly clubhouse and its final standings.
-     *
-     * Read through Seats, the same read the group switcher stands on, so
-     * the two can never list a different set; a lobby is never on it.
-     * Empty for a guest, and empty while the bowl pick'em is closed: an
-     * admin rehearsing before the opening has My Picks itself.
-     *
-     * @return Collection<int, Group>
-     */
-    #[Computed]
-    public function seasonGroups(): Collection
-    {
-        $user = auth()->user();
-
-        return $user === null || ! Bowl::isOpen()
-            ? collect()
-            : Seats::for($user)->privateGroups();
     }
 }; ?>
 
@@ -128,7 +111,7 @@ new class extends Component
         @if ($this->myGroups->isNotEmpty())
             <x-filter-menu
                 :items="[
-                    ['value' => 'overall', 'label' => 'Everybody'],
+                    ['value' => 'overall', 'label' => Bowl::CHALLENGE],
                     ...$this->myGroups->map(fn ($group) => ['value' => $group->code, 'label' => $group->name])->all(),
                 ]"
                 :selected="$this->standingsGroup?->code ?? 'overall'"
@@ -136,6 +119,15 @@ new class extends Component
                 label="Standings for"
                 key-prefix="bowl-scope"
             />
+        @endif
+
+        @if ($this->standingsGroup === null)
+            <x-bowl-challenge rules />
+        @else
+            <div class="flex flex-col gap-0.5" data-bowl-private>
+                <h2 class="text-base leading-tight font-bold break-words">{{ $this->standingsGroup->name }}</h2>
+                <p class="text-sm text-zinc-500 dark:text-zinc-400">{{ Voice::line('bowl.groups.private', Bowl::challenge()) }}</p>
+            </div>
         @endif
 
         @if ($this->standings->isEmpty())
@@ -170,25 +162,8 @@ new class extends Component
             @if ($this->standingsGroup !== null)
                 @include('partials.bowl-group-invite', ['group' => $this->standingsGroup, 'open' => true])
             @else
-                @include('partials.bowl-start', ['pitch' => Voice::line('bowl.groups.start')])
-            @endif
-
-            {{-- THE REGULAR SEASON, one tap away. My Picks sends everybody to
-                 the bowl while it is open, so this is the door back to a
-                 weekly group: its final standings, its played slates and its
-                 thread. A dashed row because it goes ELSEWHERE. --}}
-            @if ($this->seasonGroups->isNotEmpty())
-                <div class="flex flex-col gap-2" data-bowl-season>
-                    @foreach ($this->seasonGroups as $group)
-                        <x-link-row
-                            wire:key="bowl-season-{{ $group->id }}"
-                            :href="route('pickem.group', $group)"
-                            :title="$group->name"
-                            data-bowl-season-group="{{ $group->id }}"
-                        >
-                            <span class="block pt-0.5 text-sm text-zinc-500 dark:text-zinc-400">{{ Voice::line('bowl.groups.season') }}</span>
-                        </x-link-row>
-                    @endforeach
+                <div id="bowl-start" class="scroll-mt-[calc(var(--chrome-offset)+1rem)]">
+                    @include('partials.bowl-start', ['pitch' => Voice::line('bowl.groups.start')])
                 </div>
             @endif
         @endauth

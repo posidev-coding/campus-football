@@ -245,19 +245,6 @@ describe('the Picks navigation', function () {
         }
     });
 
-    it('keeps the Picks tab lit on a clubhouse, pointing at the bowl screen, with no chip over it', function () {
-        paredBowlOpen();
-        [$commissioner, , $group] = paredSeason();
-
-        $html = $this->actingAs($commissioner)->get(route('pickem.group', $group))->assertOk()->getContent();
-
-        expect(array_column(paredPicksTabs($html), 'current'))->toBe([true, true])
-            ->and(array_column(paredPicksTabs($html), 'href'))->toBe([route('bowl'), route('bowl')])
-            ->and($html)->not->toContain('href="'.route('pickem.leaderboard').'"')
-            ->and($html)->not->toContain('href="'.route('pickem.history').'"')
-            ->and($html)->not->toContain('href="'.route('pickem.lobby').'"');
-    });
-
     it('is the navigation it always was', function (string $how) {
         paredGateOff($how);
         $this->actingAs(paredMember());
@@ -325,8 +312,27 @@ describe('the old addresses', function () {
         $this->actingAs(paredMember())->get(route($route))->assertOk();
     })->with('hidden screens')->with('either gate off');
 
-    it('keeps the clubhouse at its address, and its standings and thread addresses with it', function () {
+    it('archives the clubhouse, its thread and its slate builder, temporarily and for members only', function () {
         paredBowlOpen();
+        [$commissioner, $member, $group] = paredSeason();
+
+        foreach ([$commissioner, $member] as $reader) {
+            foreach ([[], ['view' => 'standings'], ['view' => 'talk']] as $address) {
+                $response = $this->actingAs($reader)->get(route('pickem.group', [$group, ...$address]));
+
+                $response->assertRedirect(Bowl::PATH);
+                expect($response->getStatusCode())->toBe(302);
+            }
+        }
+
+        $this->actingAs($commissioner)->get(route('pickem.build', $group))->assertRedirect(Bowl::PATH);
+
+        // A stranger still gets the refusal, never a hint that it exists.
+        $this->actingAs(paredMember())->get(route('pickem.group', $group))->assertForbidden();
+    });
+
+    it('gives the clubhouse back, with everything in it, when the bowl closes', function () {
+        paredPostseasonOnly();
         [$commissioner, , $group] = paredSeason();
         $this->actingAs($commissioner);
 
@@ -564,25 +570,25 @@ describe('the group switcher', function () {
         );
     };
 
-    it('leads with the bowl pick\'em and lists only season-long groups while it is open', function () use ($seated, $menu) {
+    it('leads with the bowl pick\'em and offers no weekly group while it is open', function () use ($seated, $menu) {
         config(['cfb.bowl_open' => true, 'cfb.pickem_open' => true]);
         [$member, $group, $room, $table] = $seated();
         [, $week] = pickemSeasonWeek();
         paredFinalWeek($week);
         expect(Bowl::isOpen())->toBeTrue();
 
-        $html = $menu->call($this, $member, $group);
+        // A room is the one page that can still draw it.
+        $html = $menu->call($this, $member, $room);
 
         expect($html)->toContain('href="'.Bowl::PATH.'"')
             ->and($html)->toContain(e("Bowl Pick'em"))
-            ->and($html)->toContain('Rocky Top Regulars')
-            ->and($html)->toContain(route('pickem.group', $group))
+            ->and($html)->toContain(e($room->name))
+            ->and($html)->not->toContain('Rocky Top Regulars')
+            ->and($html)->not->toContain(route('pickem.group', $group))
             ->and($html)->not->toContain('All my groups and rooms')
             ->and($html)->not->toContain(route('pickem.home'))
             ->and($html)->not->toContain('Browse the Lobby')
             ->and($html)->not->toContain(route('pickem.lobby'))
-            ->and($html)->not->toContain(e($room->name))
-            ->and($html)->not->toContain(route('pickem.room', $room))
             ->and($html)->not->toContain('The Open Table')
             ->and($html)->not->toContain('Always open');
     });
@@ -621,60 +627,22 @@ describe('the group switcher', function () {
     });
 });
 
-describe('the bowl standings\' door back to the season', function () {
-    /** Seated in the bowl house and in one weekly group. */
-    $player = function (): array {
+describe('the bowl screens and the season', function () {
+    it('names no weekly group on any of them', function () {
+        paredBowlOpen();
         [$house] = bowlHouse();
         $user = paredMember();
         $group = Group::factory()->create(['name' => 'Rocky Top Regulars']);
 
-        GroupMember::factory()->create(['group_id' => $house->id, 'user_id' => $user->id]);
-        GroupMember::factory()->create(['group_id' => $group->id, 'user_id' => $user->id]);
+        foreach ([$house, $group] as $seat) {
+            GroupMember::factory()->create(['group_id' => $seat->id, 'user_id' => $user->id]);
+        }
 
-        return [$user, $group];
-    };
-
-    it('offers each regular-season group one row, at the foot, named as the regular season', function () use ($player) {
-        paredBowlOpen();
-        [$user, $group] = $player();
-
-        // A table the reader also sits at: a lobby is never a row here.
-        $table = Group::factory()->lobby()->create(['name' => 'The Open Table']);
-        GroupMember::factory()->create(['group_id' => $table->id, 'user_id' => $user->id]);
-
-        $html = Livewire::actingAs($user)->test('bowl-standings')->assertOk()->html();
-
-        expect(substr_count($html, 'data-bowl-season-group='))->toBe(1)
-            ->and($html)->toContain('data-bowl-season-group="'.$group->id.'"')
-            ->and($html)->toContain('href="'.route('pickem.group', $group).'"')
-            ->and($html)->toContain('Rocky Top Regulars')
-            ->and($html)->toContain(e(Voice::line('bowl.groups.season', for: $user)))
-            ->and($html)->not->toContain('The Open Table')
-            // At the foot: under the screen's own business, starting a Bowl Group.
-            ->and(strpos($html, 'data-bowl-season'))->toBeGreaterThan(strpos($html, 'data-bowl-start'));
-    });
-
-    it('shows no row to a player with no weekly group', function () {
-        paredBowlOpen();
-        [$house] = bowlHouse();
-        $user = paredMember();
-        GroupMember::factory()->create(['group_id' => $house->id, 'user_id' => $user->id]);
-
-        Livewire::actingAs($user)->test('bowl-standings')
-            ->assertSeeHtml('data-bowl-start')
-            ->assertDontSeeHtml('data-bowl-season');
-    });
-
-    it('is the screen without it before the opening, for the admin rehearsing on it', function () use ($player) {
-        bowlSlate([6]);
-        paredPostseasonOnly();
-        [, $group] = $player();
-        $admin = pickemAdmin();
-        GroupMember::factory()->create(['group_id' => $group->id, 'user_id' => $admin->id]);
-
-        Livewire::actingAs($admin)->test('bowl-standings')
-            ->assertSeeHtml('data-bowl-start')
-            ->assertDontSeeHtml('data-bowl-season');
+        foreach (['home', 'bowl', 'bowl.standings', 'account'] as $route) {
+            $this->actingAs($user)->get(route($route))->assertOk()
+                ->assertDontSee('Rocky Top Regulars')
+                ->assertDontSee(route('pickem.group', $group));
+        }
     });
 });
 
@@ -919,15 +887,7 @@ describe('the new lines', function () {
                 ->and($line)->not->toMatch('/:[a-z_]+/');
         }
     })->with([
-        'bowl.groups.season',
         'tour.picks_bowl.heading',
         'tour.picks_bowl.body',
     ]);
-
-    it('names the regular season on the bowl screen\'s row, in every register', function () {
-        foreach (ContentRating::cases() as $rating) {
-            expect(Voice::line('bowl.groups.season', for: User::factory()->make(['content_rating' => $rating])))
-                ->toContain('regular-season');
-        }
-    });
 });
