@@ -27,8 +27,15 @@ work and friends of friends — so the app's own mail, push and inbox are the
 main channel to them, not a backstop.
 
 The postseason as production holds it (week id 109): **36 bowls, Dec 15 to
-Jan 2, and 11 playoff games, Dec 18 to Jan 25 — 47 games.** First kickoff is
-**Tue Dec 15, 5:30pm ET**.
+Jan 2, and 11 playoff games, Dec 18 to Jan 25 — 47 games.** The postseason's
+first kickoff is Tue Dec 15, 5:30pm ET.
+
+**The slate starts later than the postseason does (the founder's call,
+2026-12-11): its first day is Fri Dec 18.** The three bowls before it are left
+off — Salute to Veterans and the Frisco Football Classic on Dec 15, the San
+Juan Bowl on Dec 16. **The slate's first kickoff is Fri Dec 18, 11:00am ET**
+(Boca Raton Bowl), then the Gasparilla Bowl at 2:30pm and the first playoff
+game at 8:00pm.
 
 ## Decisions locked with the user — do not re-ask
 
@@ -43,10 +50,13 @@ Jan 2, and 11 playoff games, Dec 18 to Jan 25 — 47 games.** First kickoff is
 | Member mail | **Two messages:** a thank-you this week, the opening on Sunday — slice 7 |
 | Weekly pick'em | **Dark for this postseason.** The Picks tab is the bowl pick'em and nothing else |
 | Groups | **New Bowl Groups.** The existing unified group is not split, moved or touched |
+| The opening (2026-12-13) | **One site-wide pool and private groups, not two founder groups.** Everybody who joins is in the house contest, the Campus Football site pool, open to the public. The founder starts one Bowl Group of his own for friends and family and shares its link himself. Anyone can start and share their own. The opening mail offers the site pool only: a group button would put work colleagues in the founder's family group |
 | Who can start a Bowl Group | **Any player** |
 | Reminders | Mail, push and the inbox. Mail only to a confirmed address |
 | The Picks area (2026-12-10) | **Pared down while the bowl is open.** The lobby, open rooms and whatever else nobody used are hidden, not deleted. The regular-season group stays reachable and gets a simpler clubhouse — slice 9 |
 | The look (2026-12-10) | **A winter coat over the whole app for the holidays** — slice 10 |
+| The first impression (2026-12-12) | **The winter coat and the pared-down Picks area are in place before the first invite goes out.** The invite waits for slice 10. Slice 9 is merged and switches on with `BOWL_OPEN` |
+| Where the slate starts (2026-12-11) | **Fri Dec 18.** The three bowls on Dec 15 and 16 are left off the slate. They stay on Scores like any other game. The copy still says "every bowl": it was already one short (the Celebration Bowl), and nobody will miss these three |
 
 **Next season is a different shape, and it is not this plan:** groups persist
 year-round and a regular-season group gets a "bowl finale". Build nothing for
@@ -60,8 +70,9 @@ that now, but do not block it — see [Next season](#next-season).
    there — `/work CFB-n` starts a named card whatever its status. Do not click
    "Mark ready" on them: a ready card is one a cloud routine may claim on its
    own schedule.
-2. **Two Bowl Groups on launch morning** — Friends & Family and UT Work —
-   created on the bowl screen, so the opening message can offer both.
+2. **One Bowl Group of his own** for friends and family, created on the bowl
+   screen's Groups tab, its link shared by him. The opening mail names none
+   (decided 2026-12-13).
 3. **Answers to the open questions** at the end.
 
 ## Things to know before starting
@@ -81,8 +92,20 @@ with both teams. The 8 without are expected:
 - four quarterfinals waiting on first-round winners (the seeded team is set),
   two semifinals and the title game;
 - the Celebration Bowl, whose teams are FCS and never arrive in the FBS feed.
-  It can never be picked, so **the slate tops out at 46 games, 39 of them
-  pickable on opening day.**
+  It can never be picked.
+
+**Production's dry run on Dec 11 is the count to trust: 48 postseason games,
+47 of them offered, 198 points before upset bonuses.** That is one more than
+this plan carried from Dec 7. By tier: 1 title game, 2 semifinals, 4
+quarterfinals, 4 first-round games, 10 Main Card bowls and 26 Undercard. The
+ten Main Card bowls are exactly the ten that show a ranked team on
+production's scoreboard, and no kickoff reads as a placeholder.
+
+With the three bowls before Dec 18 left off, **the slate tops out at 44 games,
+37 of them pickable on opening day, worth 192 points before upset bonuses.**
+With the first day set, the dry run's summary should read: 48 postseason
+games, 44 to add, 4 left off. The four are the three early bowls and the
+Celebration Bowl, which now carries the first day as its reason.
 
 **Production was still TBD at 9:57pm ET on Dec 7**, fifteen minutes after that
 merge and before its first scheduled run (23:45 and 04:10 ET daily). Confirm
@@ -266,7 +289,7 @@ slice.
 | 1 | CFB-169 | **Merged Dec 7, #254** | `FeedRun::begin()` runs outside the guard, so a sweep can die before doing any work. Every new command here uses that trait |
 | 2 | CFB-170 | **Merged Dec 7, #257** | The publish sweep creates a draft before asking whether the Saturday can seat the mode. It will recur on every bowl Saturday until slice 2 lands, and its fix is the half of slice 2 that already has a brief |
 | 3 | CFB-153, then CFB-154 | The opening, Sun Dec 13 | A Redis connect stall 500s any throttled route, and it threw again on Dec 7. The door and the sign-in link are throttled routes. Same root cause: merge 153 first, and 154 should then be mostly verification |
-| 4 | CFB-162 | The first graded game, Tue Dec 15 | The grader moves `picks.updated_at`, so every entrant is counted active on every scoring drive. Unfixed, 47 graded games make this contest read as a success whatever happens |
+| 4 | CFB-162 | The first graded game, Fri Dec 18 | The grader moves `picks.updated_at`, so every entrant is counted active on every scoring drive. Unfixed, 44 graded games make this contest read as a success whatever happens |
 
 - **A card never displaces a slice.** If one grows past its brief, it slips
   down this table and the slices keep moving. CFB-162 can wait longest.
@@ -397,6 +420,16 @@ nothing they cover is being removed.
   - Writes the book's current line onto every game still to kick, and
     rewrites it on each run. Never after kickoff, and never over a closed
     line (see "The line moves until kickoff").
+  - **Leaves off every game that kicks off before the slate's first day**
+    (#274, merged Dec 12). The day is `BOWL_FIRST_DAY`, a `YYYY-MM-DD` date
+    read as the start of that day in Eastern time. With the variable absent
+    there is no first day and every game is offered, which is slice 4's
+    behavior. Any other value, a blank one included, stops the run. Every run
+    that plans prints the day and names each game it leaves off. A game
+    already on the slate is never removed, so **`BOWL_FIRST_DAY=2026-12-18`
+    has to be set and deployed in production before `--force`.** The dry
+    run's second line is the proof: `First day: Fri Dec 18. 4 game(s) left
+    off by it.` If it reads `No first day set`, stop.
   - Re-runnable after each sync. It adds, it never removes, and it never
     changes the tier of a game that has picks.
   - `--dry` prints every game, its tier, its points, its line and any
@@ -499,10 +532,10 @@ founder's call. The recommendation is one plain sentence owning it: these are
 people who noticed.
 
 **7b — the opening, on launch day.** `pickem:bowl-invite {--dry}
-{--groups=}`: "Bowl Pick'em is open", signing them in to `/bowl`. The merge
-deleted the old groups, so the app does not know who was Friends & Family and
-who was UT Work. Name the founder's two Bowl Groups with `--groups` and the
-message offers a button for each; people sort themselves.
+{--groups=}`: "Bowl Pick'em is open", signing them in to `/bowl`. Sent
+WITHOUT `--groups` (decided 2026-12-13): the mail goes to every account, and a
+group button would invite all of them into one private group. It offers the
+site pool; private groups travel by their own links.
 
 **Two sends, then quiet.** After the opening, the only thing these members
 hear is slice 8's game-day reminder, and only on a day they have open picks.
@@ -513,13 +546,23 @@ signs in the right account and lands where it says.
 
 ### Slice 8 — game-day reminders
 
-- `pickem:bowl-remind`, each morning ET on a day with a bowl kickoff. The
-  audience is house-group **members** whose entry counts and who have a
-  pickable, unpicked game today — memberships, never entries, or it reminds
-  only people who already played.
-- One per person per day, enforced by a key, not by the slate's stamps.
+**Not built as of Dec 12.** Due before Thu Dec 17: the first lock is Fri Dec 18
+at 11:00am ET, and the first confirmation windows close on Dec 20.
+
+- `pickem:bowl-remind {--dry} {--user=} {--day=}`, at 8:00am ET on a day with
+  a slate game still to kick. The audience is house-group **members** whose
+  entry counts and who have a pickable, unpicked game that day — memberships,
+  never entries, or it reminds only people who already played.
+- One per person per game day, enforced by a key on the `member_messages`
+  ledger, not by the slate's stamps. `--day` names the game day, so a person
+  can send Friday's reminder on Thursday evening and the morning run then
+  sends nothing to anyone who has it.
 - Channels: mail for a confirmed email on the pick'em list; push where
   subscribed; the inbox always.
+- **Proposed, the founder's to strike: mail stops after three reminders in a
+  row with no pick made since.** The inbox and push carry on. There are 16
+  game days, and somebody who joined and never picks should not get 16 mails
+  from a friend's app. Picking everything ends the reminders by itself.
 - **The deadline nudge:** one mail to each unconfirmed entrant the day before
   their window closes, carrying the sign-in-and-confirm link. Once, by key.
 - Tests: a member with every game picked hears nothing; a second run the same
@@ -581,17 +624,34 @@ the lobby.
 
 ### Slice 10 — a winter coat
 
-Asked for on Dec 10. Cosmetic, and built so that it cannot hold up the
-opening: **if it is not merged by Saturday evening, it ships after the
-opening.**
+Asked for on Dec 10. **Merged Dec 13 (#275) and on in production as
+`holiday`.** Since Dec 12 the invite waits for it (the founder's call). The door can open and be rehearsed
+without it; the mail does not go out until the skin is on and has been looked
+at on a phone. The first lock is Fri Dec 18 at 11:00am ET, so every day the
+invite waits is a day fewer for people to arrive: Monday is the last sensible
+day to send.
 
-- **A skin, not a redesign.** One attribute on the root element, set from one
+- **Three parts, in this order, since Dec 12:** the confirmation copy, the
+  skin, then an audit of the invitee's path with fixes. The founder asked for
+  the whole UI to be audited against this plan and made beautiful and
+  obvious to use. The audit is bounded so it can ship: it changes how the
+  bowl path looks and reads, never what it does, and it is committed apart
+  from the other two parts so it can be cut if it runs long.
+- **The audit walks what an invited person sees, at 390px:** the opening
+  mail, the sign-in page, the door, the first visit, Picks in every card
+  state, Standings, Groups, the confirm band, the confirmation mail, the
+  page after confirming, Home, the header and bottom nav, the pared-down
+  clubhouse, Account and the sign-in screens. Findings are written down
+  before anything is changed. Fixes go to the bowl path first, then Home and
+  the chrome, then the clubhouse and Account. Scores, League and team pages
+  get the skin and a list of findings, not a rework.
+- **The skin is not a redesign.** One attribute on the root element, set from one
   config value (`cfb.skin`, `CFB_SKIN`). Unset is the default and means the
   app is exactly as it is today. The skin re-points color tokens and adds
   ornaments in the stylesheet, which is how it reaches every screen without
   editing every screen.
-- **No layout changes.** Nothing moves, resizes or reflows because of the
-  skin. Ornaments are decorative layers: hidden from screen readers, never
+- **The skin changes no layout.** Nothing moves, resizes or reflows because
+  of the skin; layout changes belong to the audit, on the screens it names. Ornaments are decorative layers: hidden from screen readers, never
   catching a tap, never covering a control, and never scrolling the page
   sideways.
 - **What it touches:** the action color and the brand accent, the page and
@@ -605,8 +665,17 @@ opening.**
   without them. Winter carries it: snow, evergreen, a cold night with warm
   light. Christmas-only symbols live in the `holiday` layer alone, so they
   come off with a config change after Christmas.
-- **Words stay as they are.** No new Voice lines: every one is three
-  registers, and the opening mail (slice 7b) is where the season gets said.
+- **Words stay as they are, with one exception (the founder's call,
+  2026-12-12): the confirmation copy stops selling a Tallboy.** The mail a
+  bowl-door account gets says "Confirming pays out your first Tallboy and XP
+  — and unlocks Pick'em when it opens." That reader is already in and
+  already picking, Tallboys and XP are no part of Bowl Pick'em, and the
+  weekly game is dark. For somebody seated in the bowl house the mail says
+  the one true thing: confirm by their deadline to keep their picks on the
+  standings. For everybody else it says what confirming does, plainly. The
+  same sentence comes off Home's callout, the page a mail click opens, Home's
+  celebration row and the day-11 warning. The grant itself is left alone;
+  the copy stops advertising it. Every line in all three registers.
 - **Legibility is still the floor.** Every re-pointed color is checked for
   contrast in light and dark. At most one slow animation, and none under
   reduced motion.
@@ -636,8 +705,33 @@ color or add an ornament.
 Phone sign-in, Twilio and text reminders. Removing passwords. Tallboys, the
 Lock and the Bear. XP or currency for bowl picks. Talk for Bowl Groups. Tours,
 the team picker and the handle claim on any bowl path. A lobby. Account
-merging. A new `UxSignal`. A redesign of any screen for the holidays: slice 10
-is color and ornament. Deleting any pick'em feature: slice 9 hides.
+merging. A new `UxSignal`. A change to what any screen does for the holidays:
+slice 10 is a skin, a copy fix and a polish pass on the invitee's path. Deleting any pick'em feature: slice 9 hides.
+
+## Where this stands (Sun Dec 13, noon ET)
+
+**Built, merged and in production:** slices 1 to 7, 9 and 10, the slate's
+first day, the book's line and its close, CFB-169 and CFB-170. The house
+slate is built: 44 games from Fri Dec 18.
+
+**The door is open and the holiday skin is on.** `/picks` lands on `/bowl`,
+a guest sees the form, and the slate under it starts with the Boca Raton
+Bowl. Nobody has been told: the invite has not gone out.
+
+**Not done:**
+
+| What | Needed by |
+|---|---|
+| More UI work, which the founder wants before the invite | The invite |
+| The founder's friends-and-family group, a test send, the opening mail (no `--groups`), the group link | Mon Dec 14 at the latest |
+| CFB-153, then CFB-154 (a Redis stall 500s the door and the sign-in link) | The invite, if quick |
+| Slice 8: reminders and the deadline nudge | Thu Dec 17 |
+| CFB-162 (activity numbers overstate every graded game) | Fri Dec 18, 11:00am ET |
+| Live scores on the bowl screen | Fri Dec 18 |
+| `pickem:bowl-status`, the only measure of whether this worked | Sun Dec 20 |
+| `CFB_SKIN` from `holiday` to `winter` | Dec 27 |
+| The tiebreaker | Jan 15 |
+| Settlement and the announcement | Jan 26 |
 
 ## Schedule
 
@@ -646,29 +740,33 @@ is color and ornament. Deleting any pick'em feature: slice 9 hides.
 | Mon Dec 7 | **Done:** CFB-169, Slice 1, CFB-170, Slices 2 and 3 |
 | Tue Dec 8 | **Done:** Slice 4, Slice 2b landed on `main` |
 | Thu Dec 10 | **Done:** Slice 5. Slice 6 running |
-| Fri Dec 11 | Slice 6 merged. Slice 9. CFB-153, then CFB-154. Slice 7b. Build the house slate in production: `--dry`, read it, `--force` |
-| Sat Dec 12 | Slice 10. Device pass. Rehearse the door in production: `BOWL_OPEN` on in the evening, unannounced |
-| Sun Dec 13 | The founder creates the two Bowl Groups. Send the opening. Share the group links wherever those groups already talk |
+| Fri Dec 11 | **Done:** Slices 6, 7 and 9, the book's line on the card (#272), the moving line and its close (#273) |
+| Sat Dec 12 | **Done:** the slate's first day (#274), and **the house slate is built in production** (8:49pm ET): 44 games, 37 with a line, 192 points before upset bonuses, the four early games left off by name. Still to do: rehearse the door in production with `BOWL_OPEN` on, unannounced, as the device pass. CFB-153, then CFB-154 |
+| Sun Dec 13 | **Done:** slice 10 merged, `CFB_SKIN=holiday`, `BOWL_OPEN` on. Still to do: the founder's friends-and-family group, a test send, then the opening without `--groups`, and the group link shared by hand. Monday at the latest |
 | Mon Dec 14 | Slice 8. CFB-162 |
-| Tue Dec 15 | First kickoff, 5:30pm ET |
+| Thu Dec 17 | The first reminder goes out in the evening, for Friday's 11:00am lock |
+| Fri Dec 18 | First kickoff, 11:00am ET |
 
 CFB-153, CFB-154 and CFB-162 have no day of their own. They go in the gaps
 while a slice waits on a merge, by the deadlines in
 [Slice 0](#slice-0--four-fixes-on-five-board-cards-fitted-around-the-slices).
 
-**What the opening needs, in order:** slice 6, slice 9, CFB-153 and CFB-154,
-slice 7b, the house slate in production, the rehearsal. Slice 10 is not on
-that list. If it is not merged by Saturday evening it ships after the opening,
-and it does not move anything above it.
+**What the opening still needs, in order:** the rehearsal, then CFB-153 and
+CFB-154 if they are quick. The slate is built. Since Dec 12 the invite also
+waits for slice 10.
 
-Slice 8 moved to Monday: the first reminder is for Tuesday's games, so it does
-not have to exist on Sunday. If something still has to go, cut in this order:
-slice 10, the deadline nudge, the daily reminder. Self-serve groups go last;
+Slice 8 stays on Monday, and it now has until Thursday: the first reminder is
+for Friday's games. Starting the slate on Dec 18 puts five days between the
+opening and the first lock instead of two, so anybody who joins by Friday
+morning has a whole entry. That slack is for people to arrive in. It is not a
+reason to move the opening off Sunday. The first lock is 11:00am on a workday,
+so Thursday evening's reminder is the one that matters. If something still has to go, cut the
+deadline nudge before the daily reminder. Self-serve groups go last;
 they are the only way this reaches anyone the founder cannot reach himself.
 
-**The thank-you (slice 7a) was due on Thursday and is not built.** The
-recommendation is to fold the thanks into Sunday's opening and drop 7a. The
-decision above says two messages, so this is the user's to change.
+**The thank-you and the opening were built together as slice 7 (#270, merged
+Dec 11).** The thank-you was due on Thursday, so it goes out late or not at
+all; that is the user's call.
 
 A signed-out stranger's door cannot be rehearsed "as an admin with the flag
 off", which is what this plan first said. Rehearsing it means turning
@@ -681,7 +779,7 @@ No new instruments. A `pickem:bowl-status` command reading tables, zero
 requests: house-group seats per day, accounts created through the door and how
 many confirmed, players with one pick and with ten, picks per game day, Bowl
 Groups and their sizes. CFB-162 has to be merged before the first graded game
-on Dec 15 or the existing activity numbers will overstate all of it.
+on Dec 18 or the existing activity numbers will overstate all of it.
 
 ## Open questions for the user
 
