@@ -77,7 +77,7 @@ refuses, it prints the note straight back — that text exists nowhere else, so
 ## 7. Verify in CLAUDE.md's order
 
 1. `php artisan test --compact --filter=SomeTest` on what you touched, then the
-   whole suite.
+   whole suite once, with `php artisan test --parallel`.
 2. `vendor/bin/pint --dirty --format agent` if any PHP changed. **Never
    `--test`.**
 3. `npm run build` if any Blade changed, or new Tailwind utilities are missing

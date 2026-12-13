@@ -13,6 +13,8 @@ use App\Support\TeamGlance;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Redis;
 use Tests\TestCase;
 
 require_once __DIR__.'/PickemFixtures.php';
@@ -50,6 +52,15 @@ pest()->extend(TestCase::class)
     // for Brand, the previous test's colors and wordmark.
     ->beforeEach(function () {
         $this->travelTo(SUITE_NOW);
+
+        // Every run, and every worker in a parallel one, keeps its own corner
+        // of the shared Redis store. Without this, two of them count each
+        // other's page views.
+        config(['database.redis.pulse.prefix' => testRedisPrefix()]);
+
+        // The queue is `sync` here, so a follow runs its news job on the spot.
+        // Unfaked, that was a real request to ESPN, five seconds at a time.
+        Http::preventStrayRequests();
 
         TeamGlance::flush();
         GameRanks::flush();
@@ -106,4 +117,40 @@ function deadlockOnce(string $table, string $sqlstate = '40001'): void
 
         throw new QueryException('mysql', $sql, [], $previous);
     });
+}
+
+/**
+ * Point the app at a bucket-shaped disk without needing a bucket. Credentials
+ * are never used: every assertion below that touches this is about the URL, and
+ * url() is string building.
+ */
+function useR2(): void
+{
+    config([
+        'cfb.upload_disk' => 'r2',
+        'filesystems.disks.r2.key' => 'test-key',
+        'filesystems.disks.r2.secret' => 'test-secret',
+        'filesystems.disks.r2.bucket' => 'test-bucket',
+        'filesystems.disks.r2.endpoint' => 'https://account.r2.cloudflarestorage.com',
+        'filesystems.disks.r2.url' => 'https://cdn.campusfootball.net',
+    ]);
+}
+
+/** This checkout's, and this parallel worker's, own key prefix in Redis. */
+function testRedisPrefix(): string
+{
+    return 'test-'.substr(md5(base_path()), 0, 8).'-'.(getenv('TEST_TOKEN') ?: '0').':';
+}
+
+/**
+ * Empty the pulse store for THIS worker only. Never `flushdb()` in a test: it
+ * takes every other worker's and every other checkout's keys with it.
+ */
+function flushTestRedis(): void
+{
+    $redis = Redis::connection('pulse');
+
+    foreach ($redis->keys('*') as $key) {
+        $redis->del(substr($key, strlen(testRedisPrefix())));
+    }
 }

@@ -471,6 +471,8 @@ describe('today and since', function () {
 
 describe('the command', function () {
     it('drains before it rolls, so the day it states is complete', function () {
+        flushTestRedis();
+
         // Anything still buffered when the rollup runs would simply be
         // missing from the day, and no later pass would notice: the day
         // would already have rows in it.

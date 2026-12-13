@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Redis;
  */
 
 beforeEach(function () {
-    Redis::connection('pulse')->flushdb();
+    flushTestRedis();
 });
 
 /** Point the pulse connection at a closed port. The manager snapshots config. */

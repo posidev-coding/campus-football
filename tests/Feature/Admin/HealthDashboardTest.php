@@ -15,7 +15,6 @@ use App\Models\Group;
 use App\Models\User;
 use App\Support\OpsReport;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Redis;
 use Livewire\Livewire;
 
 /*
@@ -28,7 +27,7 @@ use Livewire\Livewire;
  */
 
 beforeEach(function () {
-    Redis::connection('pulse')->flushdb();
+    flushTestRedis();
 
     $this->admin = User::factory()->create();
     $this->admin->forceFill(['admin' => true])->save();

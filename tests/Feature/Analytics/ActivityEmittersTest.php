@@ -22,7 +22,7 @@ use Livewire\Livewire;
  */
 
 beforeEach(function () {
-    Redis::connection('pulse')->flushdb();
+    flushTestRedis();
 });
 
 /** Every kind on the stream, in order. */
@@ -163,7 +163,7 @@ describe('what the emitters actually count', function () {
 
     it('counts a search on every surface that has a box', function () {
         foreach (['search-panel', 'search-page', 'search'] as $surface) {
-            Redis::connection('pulse')->flushdb();
+            flushTestRedis();
 
             Livewire::test($surface)->set('q', 'tennessee');
 

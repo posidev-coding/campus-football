@@ -432,7 +432,7 @@ it('counts a codeless open on the signal that already exists', function () {
      */
     Feature::define('pickem', true);
 
-    Redis::connection('pulse')->flushdb();
+    flushTestRedis();
 
     Livewire::test('join')->assertOk();
 

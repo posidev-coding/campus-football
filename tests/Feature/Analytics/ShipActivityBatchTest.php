@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Redis;
  */
 
 beforeEach(function () {
-    Redis::connection('pulse')->flushdb();
+    flushTestRedis();
 
     Bus::fake();
     Http::preventStrayRequests();

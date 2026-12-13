@@ -95,5 +95,9 @@ So: assert on something only the subject renders — a `wire:key`, a `data-` att
 
 No static sweep can catch this, because whether a string is unique to its subject is a judgment. The check that does: BREAK the behaviour the test names and confirm it reds. One that stays green is passing for the wrong reason, which is how both of these were found.
 
-## Redis is shared across worktrees too — isolate it like the test database
-A per-worktree DB_DATABASE does not isolate Redis. `phpunit.xml` pins the `pulse` connection to REDIS_PULSE_DB=15 for every worktree, so a parallel session's run flushes or appends to your activity stream mid-test. Seen on 2026-11-16 (CFB-122): 7–8 failures across PageViewSensorTest, ActivityEmittersTest and ActivityDrainTest, a DIFFERENT test each rerun ("expected 1 stream entry, got 2", "expected ['searched'], got []"), all green on an isolated Redis db. While other sessions run suites, give the run its own db as well: `REDIS_PULSE_DB=<n> DB_DATABASE=campusfootball_test_<name> php artisan test` (the env var beats phpunit.xml's, which does not force). REDIS_PREFIX does NOT isolate it — the keys kept the default prefix when it was set. Delete your db's keys afterwards. Symptom: analytics/stream counts that change between runs of identical code.
+## The suite runs in parallel, so a test owns nothing but its own rows
+`php artisan test --parallel` runs ten workers at once. Laravel gives each its own database; `tests/Pest.php` gives each its own Redis key prefix (`testRedisPrefix()`, which also separates checkouts). So:
+- Clear Redis with `flushTestRedis()`, never `flushdb()`, and do it in any test that READS the pulse store: every page load in the suite writes to it.
+- A helper used by more than one test file lives in `tests/Pest.php`. Declared in a test file, it does not exist in a worker that never loaded that file.
+- `Http::preventStrayRequests()` is on for every Feature test. The queue is `sync`, so following a team runs its ESPN job; fake it.
+- Two sessions in ONE checkout still share test databases. Give a second run its own: `DB_DATABASE=campusfootball_test_<name>`.
