@@ -16,7 +16,7 @@ dark, and Home on a desktop. Its scene and lights are written to be lifted.
 | 2 | Tabs and Standings | `bowl-refresh-2-tabs` | Merged: [PR 279](https://github.com/posidev-coding/campus-football/pull/279) |
 | 3 | Home | `bowl-refresh-3-home` | Merged: [PR 280](https://github.com/posidev-coding/campus-football/pull/280) |
 | 4 | Compact cards and live scores | `bowl-refresh-4-picks` | Merged: [PR 282](https://github.com/posidev-coding/campus-football/pull/282) |
-| 4b | Last-minute changes (unplanned) | `bowl-refresh-5-last-minute` | In review: PR_LINK |
+| 4b | Last-minute changes (unplanned) | `bowl-refresh-5-last-minute` | In review: [PR 283](https://github.com/posidev-coding/campus-football/pull/283) |
 | 5 | Production check, then the invite | none | Started Dec 13: the guest check is done, the phone checks and both sends wait for 4b |
 
 **How a checkpoint works.** One session, one pull request. Start from an
