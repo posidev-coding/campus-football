@@ -13,15 +13,12 @@ use App\Models\Slate;
 use App\Models\SlateGame;
 use App\Models\User;
 use App\Notifications\BowlInvite;
-use App\Notifications\MemberMessageNotification;
 use App\Notifications\SeasonWrap;
 use App\Support\MemberMessages;
 use App\Support\Voice;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Notifications\ChannelManager;
-use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -79,48 +76,6 @@ function wrapPick(User $user, Slate $slate): Pick
         'user_id' => $user->id,
         'picked_team_id' => $slateGame->game->home_team_id,
     ]);
-}
-
-/** Bowl Pick'em open, the way it is on launch day. */
-function bowlInviteOpen(): void
-{
-    bowlSlate([6]);
-
-    test()->travelTo('2026-12-13 12:00:00');
-    config(['cfb.bowl_open' => true]);
-}
-
-/**
- * Every mail the array transport is holding.
- *
- * @return Collection<int, Email>
- */
-function memberMails(): Collection
-{
-    return Mail::mailer()->getSymfonyTransport()->messages()->map->getOriginalMessage()->values();
-}
-
-function memberMailTo(User $user): ?Email
-{
-    return memberMails()->first(fn (Email $mail) => $mail->getTo()[0]->getAddress() === $user->email);
-}
-
-/**
- * The blocks a member message's mail is built from.
- *
- * @return Collection<int, array<string, string>>
- */
-function memberBlocks(MemberMessageNotification $notification, User $user): Collection
-{
-    return collect($notification->toMail($user)->viewData['blocks']);
-}
-
-/** Run a command and hand back its exit code and everything it printed. */
-function memberCommand(string $command, array $arguments = []): array
-{
-    $code = Artisan::call($command, $arguments);
-
-    return [$code, Artisan::output()];
 }
 
 beforeEach(function () {

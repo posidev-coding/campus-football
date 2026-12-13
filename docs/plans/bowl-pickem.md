@@ -51,6 +51,7 @@ game at 8:00pm.
 | Weekly pick'em | **Dark for this postseason.** The Picks tab is the bowl pick'em and nothing else |
 | Groups | **New Bowl Groups.** The existing unified group is not split, moved or touched |
 | The opening (2026-12-13) | **One site-wide pool and private groups, not two founder groups.** Everybody who joins is in the house contest, the Campus Football site pool, open to the public. The founder starts one Bowl Group of his own for friends and family and shares its link himself. Anyone can start and share their own. The opening mail offers the site pool only: a group button would put work colleagues in the founder's family group |
+| The two invites (2026-12-13) | **Personal first, general second, and nobody gets both.** The founder starts a private group and asks people into it by name with `pickem:group-invite CODE --to=EMAIL,EMAIL`. Then `pickem:bowl-invite` (no `--groups`) goes to every other account, skipping anybody invited personally or already in a Bowl Group. Joining the private group enters a person in the Challenge with the same picks; it is not an opt-in |
 | The prize (2026-12-13) | **First place in the Global Bowl Challenge wins a $25 Amazon gift card**, sent by the founder to the winner's email address. The Challenge is the house contest under its public name. Private groups win nothing, and say so. **A tie goes to the closest guess at the title game's total points.** The Standings card already says so |
 | One set of picks (2026-12-13) | **A player picks once, and it counts in the Challenge and in every group they are in.** Never a set per group |
 | The regular-season groups (2026-12-13) | **Archived: hidden altogether while the bowl is open**, and their addresses land on `/bowl`. Replaces "stays reachable" below. Nothing is deleted |
@@ -536,7 +537,8 @@ people who noticed.
 
 **7b — the opening, on launch day.** `pickem:bowl-invite {--dry}
 {--groups=}`: "Bowl Pick'em is open", signing them in to `/bowl`. Sent
-WITHOUT `--groups` (decided 2026-12-13): the mail goes to every account, and a
+WITHOUT `--groups` (decided 2026-12-13): the mail goes to every account the
+personal invite did not (see the decisions), and a
 group button would invite all of them into one private group. It offers the
 site pool; private groups travel by their own links.
 
@@ -728,7 +730,7 @@ Bowl. Nobody has been told: the invite has not gone out.
 | What | Needed by |
 |---|---|
 | More UI work, which the founder wants before the invite: [bowl-season-refresh.md](bowl-season-refresh.md) | The invite |
-| The founder's friends-and-family group, a test send, the opening mail (no `--groups`), the group link | Mon Dec 14 at the latest |
+| The founder's private group, the personal invites, then the opening mail (no `--groups`) | Mon Dec 14 at the latest |
 | Slice 8: reminders and the deadline nudge | Thu Dec 17 |
 | CFB-162 (activity numbers overstate every graded game) | Fri Dec 18, 11:00am ET |
 | `pickem:bowl-status`, the only measure of whether this worked | Sun Dec 20 |
