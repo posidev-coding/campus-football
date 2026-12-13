@@ -192,3 +192,63 @@ describe('content rating', function () {
             ->assertHasErrors('content_rating');
     });
 });
+
+/*
+ * The screens somebody new meets first are drawn for a thumb (bowl-pickem.md,
+ * slice 10): fields at 44px and the one action at 48, where Flux draws a form
+ * at 40. The bowl door and the page a mailed link opens are held to the same
+ * sizes in their own tests.
+ */
+describe('a front door, drawn for a thumb', function () {
+    /** The first form on the page, from its tag to its close. */
+    function frontDoorForm(string $html): string
+    {
+        $form = substr($html, strpos($html, '<form wire:submit'));
+
+        return substr($form, 0, strpos($form, '</form>'));
+    }
+
+    it('sizes the sign-in screen: two fields, one action, and the way in without a password', function () {
+        $html = $this->get(route('login'))->assertOk()->getContent();
+        $form = frontDoorForm($html);
+
+        expect(substr_count($form, 'min-h-11'))->toBe(2)
+            ->and($form)->toMatch('/<button[^>]*type="submit"[^>]*class="[^"]*\bmin-h-12\b/s')
+            ->and(substr_count($form, 'min-h-12'))->toBe(1);
+
+        // "Email me a sign-in link" is the second way in, not the first: 44, not 48.
+        $link = substr($html, strpos($html, 'data-sign-in-link-form'));
+        $link = substr($link, 0, strpos($link, '</button>'));
+
+        expect($link)->toContain('min-h-11')->not->toContain('min-h-12');
+    });
+
+    it('sizes the register screen: five fields and one action', function () {
+        $form = frontDoorForm($this->get(route('register'))->assertOk()->getContent());
+
+        expect(substr_count($form, 'min-h-11'))->toBe(5)
+            ->and($form)->toMatch('/<button[^>]*type="submit"[^>]*class="[^"]*\bmin-h-12\b/s')
+            ->and(substr_count($form, 'min-h-12'))->toBe(1);
+    });
+
+    it('gives "Forgot password?" a 44px target without moving it', function () {
+        $html = $this->get(route('login'))->assertOk()->getContent();
+
+        // 20px of type over the password field's label; its ::after adds
+        // 12px above and below, which is the room it has on both sides.
+        expect($html)->toMatch('/<a[^>]*class="[^"]*\bafter:absolute after:-inset-x-2 after:-inset-y-3\b[^"]*"[^>]*>\s*Forgot password\?\s*<\/a>/s');
+    });
+
+    it('gives the way out a 44px target without moving it', function () {
+        $html = $this->get(route('login'))->assertOk()->getContent();
+
+        // The tag holds Alpine code with a `>` in it, so it is cut out by
+        // position: from the button's opening to its label.
+        $end = strpos($html, '>Back</button>');
+        $tag = substr($html, strrpos(substr($html, 0, $end), '<button'), $end);
+
+        // A 32px button in the corner; its ::after adds 6px on every side.
+        expect($end)->not->toBeFalse()
+            ->and($tag)->toMatch('/class="relative [^"]*\bafter:absolute after:-inset-1\.5\b/');
+    });
+});

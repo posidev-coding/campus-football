@@ -11,7 +11,10 @@
         <form method="POST" action="{{ $action }}" class="flex flex-col gap-6">
             @csrf
 
-            <flux:button variant="primary" type="submit" class="w-full">
+            {{-- The page is this one button, reached from a phone's mail
+                 app: 48px and body-size type, the size the bowl door's own
+                 action is drawn at, not a form's 40. --}}
+            <flux:button variant="primary" type="submit" class="min-h-12 w-full text-base">
                 Sign me in
             </flux:button>
         </form>

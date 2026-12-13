@@ -20,6 +20,12 @@
     /** The share sheet's title — the group's name. */
     'title' => '',
     'shareText' => '',
+    /**
+     * panel only: the row that opens the panel. "Invite" everywhere a
+     * screen has one thing to invite to; the bowl's Groups tab lists
+     * several, so each row is titled with its group's name.
+     */
+    'heading' => 'Invite',
     /** panel only: one line under the heading. */
     'hint' => null,
     'variant' => 'panel',
@@ -103,7 +109,7 @@
             class="focus-ring flex w-full items-center gap-3 p-4 text-start"
         >
             <span class="min-w-0 flex-1">
-                <span class="block font-bold leading-tight">Invite</span>
+                <span class="block font-bold leading-tight break-words">{{ $heading }}</span>
                 @if ($hint)
                     <span class="block truncate pt-0.5 text-sm text-zinc-500 dark:text-zinc-400">{{ $hint }}</span>
                 @endif

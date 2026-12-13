@@ -10,8 +10,8 @@ use Livewire\Component;
 /**
  * The browser tab's off-ramp after a verify click, shown only to readers the
  * server knows run the installed app (VerifyEmailController branches here on
- * User::hasInstalled()). Its one job is to END this tab well: celebrate the
- * payout, then point at the home screen — which is why it wears the auth
+ * User::hasInstalled()). Its one job is to END this tab well: say what the
+ * tap did, then point at the home screen — which is why it wears the auth
  * layout. Full app chrome would invite staying in the browser, and the auth
  * layout is the established interstitial frame, Back control included.
  *
@@ -42,6 +42,20 @@ new #[Layout('components.layouts.auth')] class extends Component
         return Bowl::confirmationLanding(auth()->user());
     }
 
+    /**
+     * What the tap just did, under the title. For somebody seated in the
+     * bowl house that is the standings line (their picks are what it was
+     * for); for everybody else, that the account is kept. Neither names a
+     * Tallboy: the grant landed, and the page no longer advertises it.
+     */
+    #[Computed]
+    public function outcomeKey(): string
+    {
+        return $this->landing === SignInDestination::Bowl
+            ? 'verify.landing.bowl'
+            : 'verify.landing.reward';
+    }
+
     /** The button names the place it goes. Plain, like its sibling: it never jokes. */
     #[Computed]
     public function landingLabel(): string
@@ -57,7 +71,7 @@ new #[Layout('components.layouts.auth')] class extends Component
 
     <x-auth-header
         :title="App\Support\Voice::line('verify.landing.title')"
-        :description="App\Support\Voice::line('verify.landing.reward')"
+        :description="App\Support\Voice::line($this->outcomeKey)"
     />
 
     {{-- The browser tab: coach back to the icon, with a quiet way to stay.

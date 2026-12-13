@@ -1,5 +1,8 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="motion-safe:scroll-smooth">
+{{-- `data-skin` is the seasonal skin's ONE switch (App\Support\Skin): the
+     stylesheet hangs everything off it, and with no skin the attribute is
+     not rendered at all. --}}
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="motion-safe:scroll-smooth"@if (($skin = App\Support\Skin::current()) !== null) data-skin="{{ $skin }}"@endif>
 <head>
     {{-- Shared with layouts/auth so the two cannot drift. They held byte-identical
          heads before, which is exactly how one layout ends up without a favicon. --}}
@@ -21,7 +24,7 @@
     <div
         x-data
         x-effect="document.querySelector('meta[name=theme-color]')
-            ?.setAttribute('content', $flux.dark ? '#09090b' : '#ffffff')"
+            ?.setAttribute('content', $flux.dark ? '{{ App\Support\Skin::color('night') ?? '#09090b' }}' : '{{ App\Support\Skin::color('snow') ?? '#ffffff' }}')"
         hidden
     ></div>
 
@@ -95,6 +98,11 @@
                 new ResizeObserver(() => publishOffset()).observe($el)
             "
             x-on:resize.window="publishOffset()"
+            {{-- The skin's handle on this bar, rendered only while a skin
+                 is worn. `strip` says whether the bar holds a section strip
+                 below `sm` — exactly the condition the bottom border below
+                 rides — so the snow cap shows where the rule does. --}}
+            @if ($skin !== null) data-skin-chrome="header" data-skin-strip="{{ $hasSections ? 'yes' : 'no' }}" @endif
             @class([
                 'sticky top-0 z-40 border-zinc-200 bg-white/85 pt-[env(safe-area-inset-top)] backdrop-blur sm:border-b dark:border-zinc-800 dark:bg-zinc-950/85',
                 'border-b' => $hasSections,
@@ -226,6 +234,10 @@
             {{-- Sections for the CURRENT area only. Renders nothing when the
                  area has a single screen, or outside every area. --}}
             <x-section-nav />
+
+            {{-- Snow along the bar's lower edge. Hangs BELOW the bar, over
+                 the page's own top padding, so it never sits on a control. --}}
+            <x-skin.ornament name="snowcap" />
         </header>
 
         {{-- The bottom pad counts the tab bar's own safe-area padding too — the

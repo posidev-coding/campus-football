@@ -439,6 +439,18 @@ describe('without teams', function () {
             ->assertSee('Latest news');
     });
 
+    it('draws its one button for a thumb, and gives the X beside it a 44px target', function () {
+        $html = $this->get(route('home'))->assertOk()->getContent();
+
+        $card = substr($html, strpos($html, e(Voice::line('onboarding.guest.heading'))));
+        $card = substr($card, 0, strpos($card, 'Get started') + 40);
+
+        // The button: 44px, not a form's 40. The X: 24px, with a ::after
+        // that widens what a thumb can hit and moves nothing.
+        expect($card)->toMatch('/<button[^>]*class="[^"]*\bmin-h-11\b[^"]*"[^>]*>\s*(?:<[^>]+>\s*)*Get started/s')
+            ->toMatch('/<button[^>]*class="[^"]*\bafter:absolute after:-inset-2\.5\b[^"]*"[^>]*aria-label="Dismiss"|<button[^>]*aria-label="Dismiss"[^>]*class="[^"]*\bafter:absolute after:-inset-2\.5\b/s');
+    });
+
     it('seats Bandwagon State in the swiper with its news panel aligned', function () {
         /*
          * The two tracks are mapped index for index, so the placeholder
@@ -805,19 +817,22 @@ describe('order follows the user', function () {
 });
 
 describe('the verify nudge', function () {
-    it('leads the page for an unverified account, reward first and one row tall', function () {
+    it('leads the page for an unverified account, one row tall and selling no Tallboy', function () {
         /*
          * Session-dismissable by design: sessionStorage dies with the browser
          * session, so the nudge returns next visit — the 14-day self-destruct
          * clock is real. The dismissal key is pinned here so a rename cannot
          * silently promote it to the install banner's forever-localStorage.
          * One sentence, one row: the nudge shrank after review because it
-         * was taxing the screen it sells — the Tallboy still leads.
+         * was taxing the screen it sells. It says what confirming does and
+         * advertises no reward (bowl slice 10; ConfirmationCopyTest holds
+         * the rest).
          */
         $this->actingAs(User::factory()->unverified()->create())
             ->get(route('home'))
             ->assertOk()
-            ->assertSee('Tallboy and XP waiting on it')
+            ->assertSee('It keeps your account, and picks need it.')
+            ->assertDontSee('Tallboy and XP waiting on it')
             ->assertSee('Resend')
             ->assertSee(route('verification.notice'))
             ->assertSee('cfb.verify.dismissed')

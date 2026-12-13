@@ -107,8 +107,12 @@ new #[Layout('components.layouts.auth')] class extends Component
 
     <x-auth-session-status class="text-center" :status="session('status')" />
 
+    {{-- A front door, drawn for a thumb like the bowl's: fields at 44px, the
+         one primary action at 48 and the way in without a password at 44.
+         Flux draws a form at 40. --}}
     <form wire:submit="login" class="flex flex-col gap-6">
         <flux:input
+            class:input="min-h-11"
             wire:model="email"
             label="Email address"
             type="email"
@@ -121,6 +125,7 @@ new #[Layout('components.layouts.auth')] class extends Component
 
         <div class="relative">
             <flux:input
+                class:input="min-h-11"
                 wire:model="password"
                 label="Password"
                 type="password"
@@ -131,8 +136,10 @@ new #[Layout('components.layouts.auth')] class extends Component
             />
 
             @if (Route::has('password.request'))
+                {{-- 20px of type; its `::after` makes the target 44 and
+                     stops short of the field above and the one below. --}}
                 <flux:link
-                    class="absolute end-0 top-0 text-sm"
+                    class="absolute end-0 top-0 text-sm after:absolute after:-inset-x-2 after:-inset-y-3"
                     :href="route('password.request')"
                     wire:navigate
                 >
@@ -143,7 +150,7 @@ new #[Layout('components.layouts.auth')] class extends Component
 
         <flux:checkbox wire:model="remember" label="Keep me logged in" />
 
-        <flux:button variant="primary" type="submit" wire:loading.attr="disabled" wire:target="login" class="w-full">
+        <flux:button variant="primary" type="submit" wire:loading.attr="disabled" wire:target="login" class="min-h-12 w-full text-base">
             Log in
         </flux:button>
     </form>
@@ -153,7 +160,7 @@ new #[Layout('components.layouts.auth')] class extends Component
     <div class="flex flex-col gap-3" data-sign-in-link-form>
         <flux:separator text="or" />
 
-        <flux:button type="button" wire:click="sendLink" wire:loading.attr="disabled" wire:target="sendLink" class="w-full">
+        <flux:button type="button" wire:click="sendLink" wire:loading.attr="disabled" wire:target="sendLink" class="min-h-11 w-full">
             Email me a sign-in link
         </flux:button>
 

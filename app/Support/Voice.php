@@ -747,15 +747,27 @@ class Voice
         ],
 
         /*
-         * The verify-your-email nudge — LOUD, reward-first, and ONE sentence:
-         * it rides a single slim row on Home, so the Tallboy does all the
-         * selling and the fine print stays in the mail. The picks variant
-         * explains the one gate verification actually holds.
+         * The verify-your-email nudge — LOUD, and ONE sentence: it rides a
+         * single slim row on Home and Account. It says what confirming DOES:
+         * it keeps the account, and picks need it. The picks variant explains
+         * the one gate verification actually holds.
+         *
+         * NO CONFIRMATION LINE NAMES A TALLBOY OR XP (2026-12-12, bowl slice
+         * 10). The grant still lands on the tap (GrantVerificationReward);
+         * the copy stopped advertising it, because the first thing a bowl
+         * player read was a reward that is no part of Bowl Pick'em. That
+         * covers this line, the landing and celebration below, and the mail
+         * pairs (mail.verify.*, mail.reminder.outro); ConfirmationCopyTest
+         * sweeps every one, in every register.
+         *
+         * Somebody seated in the bowl house never reads this line. The row
+         * says the bowl screen's own band instead (bowl.confirm.window or
+         * bowl.confirm.lapsed, through Bowl::confirmationLine).
          */
         'verify.callout.body' => [
-            'pg' => 'Confirm your email — your first Tallboy and XP are waiting.',
-            'pg13' => "Confirm your email — there's a Tallboy and XP waiting on it.",
-            'r' => "Confirm your email. There's a Tallboy riding on it, and the clock is running.",
+            'pg' => 'Confirm your email to keep your account and make picks.',
+            'pg13' => 'Confirm your email. It keeps your account, and picks need it.',
+            'r' => 'Confirm your email. The account deletes itself without it, and the clock is running.',
         ],
 
         'verify.picks.body' => [
@@ -772,8 +784,13 @@ class Voice
          * legibly in every register; the joke rides around it, never through
          * it. `body_app` is the Android link-capture case, where the click
          * lands inside the installed app and coaching would be nonsense.
-         * Rewards stay unnumbered here like mail.verify.reward, so the
-         * amounts have one source of truth.
+         *
+         * `reward` kept its key and lost its reward: it says what the tap
+         * just did (the account is kept, picks are open), and names no
+         * Tallboy and no XP. Somebody seated in the bowl house reads
+         * `verify.landing.bowl` in its place, and `verify.celebration.bowl`
+         * on Home: the standings line, because their picks are what the tap
+         * was for.
          */
         'verify.landing.title' => [
             'pg' => "You're verified.",
@@ -782,14 +799,20 @@ class Voice
         ],
 
         'verify.landing.reward' => [
-            'pg' => 'Your first Tallboy and XP just landed in your account.',
-            'pg13' => 'Your first Tallboy and XP just hit the account. Told you it paid.',
-            'r' => 'First Tallboy and XP: paid in full. We keep our word around here.',
+            'pg' => 'Your account is confirmed and here to stay.',
+            'pg13' => "Account confirmed. It's yours for keeps, and you're clear to make picks.",
+            'r' => "Account confirmed. It's yours for keeps, and so is every pick you make from here.",
+        ],
+
+        'verify.landing.bowl' => [
+            'pg' => 'Your picks are on the standings to stay.',
+            'pg13' => "Your picks are on the standings, and they're staying there.",
+            'r' => "Your picks are on the standings for good. Whether that's good is up to the picks.",
         ],
 
         'verify.landing.body' => [
             'pg' => 'This tab did its job. Open the app from your home screen and everything will be waiting.',
-            'pg13' => "This tab's work here is done — the app has your Tallboy. Open it from your home screen.",
+            'pg13' => "This tab's work here is done. Open the app from your home screen and pick up where you left off.",
             'r' => 'This tab was a means to an end. The real thing is on your home screen — go open it.',
         ],
 
@@ -800,9 +823,15 @@ class Voice
         ],
 
         'verify.celebration.body' => [
-            'pg' => 'Email confirmed — your first Tallboy and XP are in.',
-            'pg13' => 'Email confirmed. Tallboy and XP: banked.',
-            'r' => 'Email confirmed. Tallboy banked, XP banked — now we can get to work.',
+            'pg' => 'Email confirmed. Your account is here to stay.',
+            'pg13' => "Email confirmed. The account's yours for keeps.",
+            'r' => "Email confirmed. The account's safe. Your picks are on their own.",
+        ],
+
+        'verify.celebration.bowl' => [
+            'pg' => 'Email confirmed. Your picks stay on the standings.',
+            'pg13' => 'Email confirmed. Your picks are on the standings to stay.',
+            'r' => 'Email confirmed. Your picks stay on the standings, for better or worse.',
         ],
 
         /*
@@ -870,14 +899,32 @@ class Voice
         ],
 
         /*
-         * Verifying PAYS: the first Tallboy and the first real XP land on
-         * the tap, and Pick'em participation is gated behind it. The reward
-         * leads because it is the true incentive — the lock is just policy.
+         * What confirming DOES, for a reader with no seat in the bowl house:
+         * it keeps the account (an unconfirmed one deletes itself at
+         * User::VERIFICATION_GRACE_DAYS) and picks need it. The key kept its
+         * name and lost its reward: no Tallboy, no XP, and no "when it
+         * opens" — the weekly game is dark, so that sentence promised a door
+         * with nothing behind it. See verify.callout.body for the rule.
          */
         'mail.verify.reward' => [
-            'pg' => "Confirming also pays out your first Tallboy and XP, and saves your seat for Pick'em.",
-            'pg13' => "Confirming pays out your first Tallboy and XP — and unlocks Pick'em when it opens.",
-            'r' => "Confirm and collect: one Tallboy, your first XP, and a seat at Pick'em. Free money, minus the money.",
+            'pg' => 'Confirming keeps your account, and you need a confirmed email to make picks.',
+            'pg13' => 'Confirming keeps your account, and picks need a confirmed email behind them.',
+            'r' => "Confirming keeps your account from deleting itself, and nobody's picks count without it. Not even yours.",
+        ],
+
+        /*
+         * The same mail for somebody seated in the bowl house, who came in
+         * through the bowl door and is in ALREADY: this line replaces
+         * mail.verify.intro, and the standings line (bowl.confirm.window or
+         * bowl.confirm.lapsed, through Bowl::confirmationLine) replaces
+         * mail.verify.reward. It has to be true in both states, so it never
+         * says the picks count or that a game can be picked right now: a
+         * resend can go out after the window has closed.
+         */
+        'mail.verify.bowl' => [
+            'pg' => "You're already in Bowl Pick'em. This email is the one thing left to do.",
+            'pg13' => "You're already in Bowl Pick'em. One loose end left, and you're looking at it.",
+            'r' => "You're already in Bowl Pick'em. All that's left is the paperwork, and it's shorter than most bowl names.",
         ],
 
         /*
@@ -900,10 +947,12 @@ class Voice
             'r' => 'You ghosted your own signup. In :days days this account deletes itself — teams, name, the works.',
         ],
 
+        // Somebody seated in the bowl house reads the standings line here
+        // instead (Bowl::confirmationLine): what the tap does for their picks.
         'mail.reminder.outro' => [
-            'pg' => 'One tap below keeps it — and your first Tallboy and XP come with it.',
-            'pg13' => 'One tap keeps it, and your first Tallboy and XP land on the spot.',
-            'r' => 'One tap keeps it and pays out a Tallboy. Ignoring it is choosing the void.',
+            'pg' => 'One tap below keeps it, along with everything you set up.',
+            'pg13' => 'One tap below keeps it. That is the whole job.',
+            'r' => 'One tap keeps it. Ignoring it is choosing the void.',
         ],
 
         /*
@@ -1305,6 +1354,19 @@ class Voice
             'r' => ':group is picking every bowl straight up and keeping score. Name, email, get in there.',
         ],
 
+        /*
+         * Under the door's one button (slice 10): what it costs and what
+         * happens next, for somebody who followed a friend's link and has
+         * never seen the app. Every register says the same three facts — it
+         * is free, there is no password, one email follows — because a
+         * stranger deciding whether to type an address is owed all three.
+         */
+        'bowl.door.promise' => [
+            'pg' => 'Free to play, and no password to remember. We send one email to confirm it is you.',
+            'pg13' => "Free, and no password. One email to confirm it's you, and that's all the paperwork.",
+            'r' => "Free. No password. One email to confirm you're real, and then it's all trash talk.",
+        ],
+
         'bowl.door.sent' => [
             'pg' => 'That email already has an account. We sent a sign-in link to it — tap it and you are in.',
             'pg13' => 'That email is already one of ours. A sign-in link is on its way — tap it and you are seated.',
@@ -1315,6 +1377,17 @@ class Voice
             'pg' => "That group link doesn't work anymore. You can still play: every bowl is on the slate.",
             'pg13' => "That group link is a dud. Ask for a fresh one — or just play, every bowl's on the slate.",
             'r' => "That group link is dead. Get a new one from whoever sent it, or play anyway — the bowls don't care.",
+        ],
+
+        /*
+         * Over the read-only slate a guest sees under the door: the cards
+         * look like the ones a player taps, and these do nothing, so the line
+         * says where the taps start.
+         */
+        'bowl.preview' => [
+            'pg' => 'Every game you would be picking. Sign up above and these cards take your picks.',
+            'pg13' => "Here's everything you'd be picking. Get in above and these cards go live.",
+            'r' => "Here's everything you'd be picking. Get in above; these cards don't take picks from the sidelines.",
         ],
 
         'bowl.seated' => [
@@ -1329,6 +1402,18 @@ class Voice
             'r' => "You're in with :group. Every bowl, straight up. Now beat them.",
         ],
 
+        /*
+         * How a pick is made, said once, on the visit that takes the seat
+         * (slice 10): there is no submit button to imply it. The instruction
+         * comes first in every register: tap, it saves, it can change until
+         * kickoff. Shown only to a reader whose taps count.
+         */
+        'bowl.how' => [
+            'pg' => 'Tap a team to pick it. Every pick saves on its own, and you can change it until that game kicks off.',
+            'pg13' => "Tap a team and it's picked. It saves itself, and you can change your mind until that game kicks off.",
+            'r' => "Tap a team and it's picked. It saves itself. Flip-flop all you want until that game kicks off.",
+        ],
+
         'bowl.groups.start' => [
             'pg' => 'Start a group and share the link. Everybody picks one slate; your group gets its own standings.',
             'pg13' => 'Start a group, share the link. Same slate for everybody, your own standings to brag about.',
@@ -1339,6 +1424,17 @@ class Voice
             'pg' => ':group is ready. Share the link to fill it.',
             'pg13' => ':group is live. Send the link and fill it up.',
             'r' => ':group is live. Send the link and start the trash talk.',
+        ],
+
+        /*
+         * One line under a Bowl Group's name on the Groups tab, on the row
+         * that opens its invite. It leads with the plain word in every
+         * register and has to fit one line at 390px: the row truncates.
+         */
+        'bowl.groups.invite' => [
+            'pg' => 'Invite with the link or the code.',
+            'pg13' => 'Invite with the link, or read out the code.',
+            'r' => 'Invite with the link, or shout the code.',
         ],
 
         /*
@@ -1407,6 +1503,11 @@ class Voice
          * Inside the window it names the deadline; past it the screen says
          * one thing. Both are about the EMAIL: neither may read as the
          * contest closing or a game locking.
+         *
+         * THE STANDINGS LINE. Bowl::confirmationLine() hands this same pair
+         * to every other confirmation surface a bowl-house reader meets: the
+         * nudge on Home and Account, the confirmation mail and the day-11
+         * warning. The two mails are queued, so they pass `for:`.
          */
         'bowl.confirm.window' => [
             'pg' => 'Confirm your email by :deadline to keep your picks on the standings.',

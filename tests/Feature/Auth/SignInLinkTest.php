@@ -73,6 +73,17 @@ describe('opening a link', function () {
         expect(SignInLinkUse::count())->toBe(0);
     });
 
+    it('draws that one button for a thumb', function () {
+        $html = $this->get(SignInLink::requested(User::factory()->create()))->assertOk()->getContent();
+
+        $page = substr($html, strpos($html, 'data-sign-in-link'));
+        $form = substr($page, strpos($page, '<form'), strpos($page, '</form>') - strpos($page, '<form'));
+
+        // The whole page is this button: 48px, the bowl door's size, not a form's 40.
+        expect(substr_count($form, 'type="submit"'))->toBe(1)
+            ->and($form)->toMatch('/<button[^>]*type="submit"[^>]*class="[^"]*\bmin-h-12\b[^"]*\bw-full\b/s');
+    });
+
     it('signs in the account it was minted for and no other', function () {
         $pat = User::factory()->create();
         $other = User::factory()->create();

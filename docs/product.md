@@ -386,12 +386,26 @@ off the intended URL. A seat that never verifies goes with the account at
   1 Tallboy, key `email-verified`). The unique `(user_id, key)` index
   absorbs double fires; repeatable entries (future spends, weekly wins) pass
   no key. All wallet writes go through `App\Actions\GrantWalletEntry`.
-- **The nudge is reward-first and ONE ROW** (`x-verify-email-callout`,
+- **The nudge is ONE ROW** (`livewire/verify-callout`,
   `verify.callout.body` — a single sentence, no heading) on Home and Account —
   a stacked card there taxed the screen it was selling. Dismissable to
   SESSIONSTORAGE only, because it must return next visit; the Picks screen
   carries a non-dismissable variant (`verify.picks.body`) explaining the one
   gate verification actually holds.
+- **The copy says what confirming DOES and advertises no reward**
+  (2026-12-12, bowl slice 10). The grant above still lands on the tap; no
+  confirmation surface names a Tallboy or XP anymore — the mail
+  (`mail.verify.*`), the nudge, the landing, Home's celebration and the
+  day-11 warning (`mail.reminder.outro`). A bowl player's first mail used to
+  sell a reward that is no part of Bowl Pick'em and a door ("when it opens")
+  with nothing behind it. Everybody is told it keeps the account and that
+  picks need it. Somebody seated in the bowl house is told the one thing true
+  of THEIR email instead, the standings line: `Bowl::confirmationLine()`
+  hands the mail, the warning and the nudge the bowl screen's own band
+  (`bowl.confirm.window` with the deadline, `bowl.confirm.lapsed` with no
+  date once the window has closed or cannot be read), and the landing and the
+  celebration say `verify.landing.bowl` / `verify.celebration.bowl`.
+  `ConfirmationCopyTest` sweeps every key in every register for either word.
 - **Never-verified accounts self-destruct**: `User::VERIFICATION_GRACE_DAYS`
   (14) after signup, warned at day 11 by `cfb:verification-reminders`
   (`VerificationReminderNotification`, LOUD, stamps

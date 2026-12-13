@@ -47,6 +47,12 @@
              drop the early bowls out of every pickem:bowl-slate test; the
              tests that want a first day set the config. -->
         <env name="BOWL_FIRST_DAY" value="(null)"/>
+        <!-- The seasonal skin, pinned UNSET, the same way and for the same
+             reason. A developer wearing one locally (CFB_SKIN in .env) would
+             otherwise have every page the suite reads rendered with a
+             `data-skin` attribute, a chrome handle and ornaments in it; the
+             tests that want a skin set the config. -->
+        <env name="CFB_SKIN" value="(null)"/>
         <env name="DB_CONNECTION" value="mysql"/>
         <env name="DB_DATABASE" value="campusfootball_test"/>
         <env name="DB_URL" value=""/>

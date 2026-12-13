@@ -52,8 +52,9 @@ class VerifyEmailController
      * team picker, which are on no bowl path. It is the one rule every
      * landing after a confirmation asks — the sign-in link a passwordless
      * account is mailed, the notice screen's waiting tab, the off-ramp's two
-     * exits and this — so no two tabs can disagree. The flash dies unread on
-     * /bowl, as it does on an intended URL.
+     * exits and this — so no two tabs can disagree. /bowl reads the flash
+     * too (slice 10): the bowl screen prints its own "confirmed" row on the
+     * load that carries it. An intended URL is still where it dies unread.
      */
     private function landing(User $user): RedirectResponse
     {

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+{{-- The seasonal skin's one switch, as on layouts/app; absent with no skin. --}}
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}"@if (($skin = App\Support\Skin::current()) !== null) data-skin="{{ $skin }}"@endif>
 <head>
     @include('partials.head')
 </head>
@@ -10,7 +11,7 @@
     <div
         x-data
         x-effect="document.querySelector('meta[name=theme-color]')
-            ?.setAttribute('content', $flux.dark ? '#09090b' : '#ffffff')"
+            ?.setAttribute('content', $flux.dark ? '{{ App\Support\Skin::color('night') ?? '#09090b' }}' : '{{ App\Support\Skin::color('snow') ?? '#ffffff' }}')"
         hidden
     ></div>
 
@@ -20,7 +21,8 @@
          depth-aware behavior as the game scorebug's Back — our own history
          when there is one, Home when this screen IS the history (a cold
          launch straight onto /login). Offsets ride the safe-area insets so
-         standalone's status bar and notch cannot swallow it. --}}
+         standalone's status bar and notch cannot swallow it. The button is
+         32px tall; its `::after` makes the target 44 without moving it. --}}
     <div class="fixed top-[calc(env(safe-area-inset-top)+0.5rem)] left-[calc(env(safe-area-inset-left)+0.5rem)] z-40">
         <button
             type="button"
@@ -32,7 +34,7 @@
                 },
             }"
             x-on:click="back()"
-            class="rounded-md px-2.5 py-1.5 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+            class="relative rounded-md px-2.5 py-1.5 text-sm font-medium text-zinc-600 transition-colors after:absolute after:-inset-1.5 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
         >Back</button>
     </div>
 
