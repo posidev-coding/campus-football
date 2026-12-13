@@ -235,6 +235,9 @@ img {
     color: #fff;
     display: inline-block;
     overflow: hidden;
+    /* A label long enough to wrap (a Bowl Group's name) wraps centered, like
+       the one-line buttons above and below it. */
+    text-align: center;
     text-decoration: none;
 }
 

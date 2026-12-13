@@ -129,9 +129,12 @@ new #[Layout('components.layouts.auth')] class extends Component
 
     <x-auth-session-status class="text-center" :status="session('status')" />
 
+    {{-- A front door, drawn for a thumb like the bowl's and the sign-in
+         screen's: fields at 44px and the one action at 48. --}}
     <form wire:submit="register" class="flex flex-col gap-6">
         <div class="flex gap-3">
             <flux:input
+                class:input="min-h-11"
                 wire:model="first_name"
                 label="First name"
                 type="text"
@@ -143,6 +146,7 @@ new #[Layout('components.layouts.auth')] class extends Component
             />
 
             <flux:input
+                class:input="min-h-11"
                 wire:model="last_name"
                 label="Last name"
                 type="text"
@@ -154,6 +158,7 @@ new #[Layout('components.layouts.auth')] class extends Component
         </div>
 
         <flux:input
+            class:input="min-h-11"
             wire:model="email"
             label="Email address"
             type="email"
@@ -164,6 +169,7 @@ new #[Layout('components.layouts.auth')] class extends Component
         />
 
         <flux:input
+            class:input="min-h-11"
             wire:model="password"
             label="Password"
             type="password"
@@ -174,6 +180,7 @@ new #[Layout('components.layouts.auth')] class extends Component
         />
 
         <flux:input
+            class:input="min-h-11"
             wire:model="password_confirmation"
             label="Confirm password"
             type="password"
@@ -215,7 +222,7 @@ new #[Layout('components.layouts.auth')] class extends Component
             @endforeach
         </flux:radio.group>
 
-        <flux:button variant="primary" type="submit" wire:loading.attr="disabled" wire:target="register" class="w-full">
+        <flux:button variant="primary" type="submit" wire:loading.attr="disabled" wire:target="register" class="min-h-12 w-full text-base">
             Create account
         </flux:button>
     </form>

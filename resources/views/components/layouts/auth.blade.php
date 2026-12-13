@@ -21,7 +21,8 @@
          depth-aware behavior as the game scorebug's Back — our own history
          when there is one, Home when this screen IS the history (a cold
          launch straight onto /login). Offsets ride the safe-area insets so
-         standalone's status bar and notch cannot swallow it. --}}
+         standalone's status bar and notch cannot swallow it. The button is
+         32px tall; its `::after` makes the target 44 without moving it. --}}
     <div class="fixed top-[calc(env(safe-area-inset-top)+0.5rem)] left-[calc(env(safe-area-inset-left)+0.5rem)] z-40">
         <button
             type="button"
@@ -33,7 +34,7 @@
                 },
             }"
             x-on:click="back()"
-            class="rounded-md px-2.5 py-1.5 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+            class="relative rounded-md px-2.5 py-1.5 text-sm font-medium text-zinc-600 transition-colors after:absolute after:-inset-1.5 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
         >Back</button>
     </div>
 

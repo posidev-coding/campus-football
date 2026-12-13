@@ -38,15 +38,17 @@
             square
             variant="ghost"
             icon="x-mark"
-            class="-mt-1 shrink-0"
+            class="relative -mt-1 shrink-0 after:absolute after:-inset-2.5"
             aria-label="Dismiss"
         />
     </div>
 
+    {{-- Home's one button, at 44px rather than a form's 40; the X above it
+         is 24px with a `::after` that makes its target 44 too. --}}
     <flux:button
         x-on:click="$dispatch('start-onboarding')"
         variant="primary"
-        class="mt-3 w-full sm:w-auto"
+        class="mt-3 min-h-11 w-full sm:w-auto"
     >
         {{ $guest ? 'Get started' : 'Add your team' }}
     </flux:button>

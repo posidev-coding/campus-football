@@ -591,6 +591,18 @@ new class extends Component
         />
     </div>
 
+    {{-- THE BOWL PICK'EM'S DOOR LEADS THE PAGE WHILE IT IS OPEN (slice 10).
+         In bowl season it is the one thing happening, and it used to be the
+         fourth thing on the page: under the team callout, the swiper and
+         College GameDay. The same card, for the same readers (everybody,
+         a guest included), moved up — the picks slot below stands empty
+         while this is here. It is static, so it cannot move the swiper out
+         from under the tour's first coach mark the way a resolving nudge
+         would. --}}
+    @if ($this->bowlOpen)
+        <x-pickem-teaser :bowl="true" />
+    @endif
+
     {{-- THE NEXT-UP SLOT: the one thing to do next, from PickemPulse's
          ladder. One card, tone-tinted, whole-card CTA. It yields to the
          onboarding CTA below (following a team IS the next thing at zero
@@ -1025,8 +1037,10 @@ new class extends Component
                 />
             @endforeach
         </section>
-    @else
-        <x-pickem-teaser :bowl="$this->bowlOpen" />
+    @elseif (! $this->bowlOpen)
+        {{-- While the bowl pick'em is open this card is its door, and it
+             leads the page (above). --}}
+        <x-pickem-teaser :bowl="false" />
     @endif
 
     @if ($this->games->isNotEmpty())

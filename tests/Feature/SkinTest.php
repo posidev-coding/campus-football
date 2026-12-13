@@ -503,8 +503,12 @@ describe('the stylesheet', function () {
         $rules = $all->whereNull('at')->keyBy('selector');
 
         // The band: midnight into evergreen, and gated like everything else.
-        expect($rules[':root[data-skin] [data-bowl-hero]']['body'])
-            ->toContain('var(--skin-midnight)')
+        // Home's door to the bowl screen is the same surface, by the same rule.
+        $band = $rules->first(fn (array $rule): bool => str_contains($rule['selector'], ':root[data-skin] [data-bowl-hero]')
+            && str_contains($rule['selector'], ':root[data-skin] [data-bowl-teaser]'));
+
+        expect($band)->not->toBeNull()
+            ->and($band['body'])->toContain('var(--skin-midnight)')
             ->toContain('var(--skin-evergreen)');
 
         // In the band the snow has no wash of its own and is white on the night.
@@ -530,18 +534,23 @@ describe('the stylesheet', function () {
             // The band's top padding is those same 2.25rem: the title starts where the snow stops.
             ->and(file_get_contents(resource_path('views/components/bowl-hero.blade.php')))->toContain('pt-9');
 
-        // No flake rests on a tab's label or the wordmark: in the first 96px
-        // one is in the 16px gutter, and none sits between 16px and 140px
-        // across at the height of a screen's first row.
+        // No flake rests on a tab's label, the wordmark or a wallet chip.
+        // In the first 96px none sits between 16px and 140px across (a
+        // screen's first words), and none sits where Home puts a member's
+        // chips: 228px to 374px across, 16px to 44px down.
         preg_match_all('/circle at (\d+)px (\d+)px/', $rules[":root[data-skin] [data-skin-ornament='snowfall']::before"]['body'], $flakes, PREG_SET_ORDER);
 
         expect($flakes)->toHaveCount(7);
 
         foreach ($flakes as [, $x, $y]) {
+            $down = (int) $y;
+
             // Every flake and its twin one tile (240px) to the right.
             foreach ([(int) $x, (int) $x + 240] as $across) {
-                expect((int) $y < 96 && $across >= 16 && $across < 140)
-                    ->toBeFalse("A flake rests at {$across}px, {$y}px: on a screen's first words.");
+                expect($down < 96 && $across >= 16 && $across < 140)
+                    ->toBeFalse("A flake rests at {$across}px, {$y}px: on a screen's first words.")
+                    ->and($down >= 16 && $down <= 44 && $across >= 228 && $across <= 374)
+                    ->toBeFalse("A flake rests at {$across}px, {$y}px: on a wallet chip.");
             }
         }
 
@@ -608,6 +617,31 @@ describe('mail', function () {
             ->and($html)->not->toContain('<svg');
     })->with('skins');
 
+    it('draws a link in the body in the action color, and leaves the button\'s label white', function (string $skin) {
+        config(['cfb.skin' => $skin]);
+
+        $html = (string) (new VerifyEmailNotification)->toMail(User::factory()->unverified()->create())->render();
+
+        // The URL written out under the button: an anchor that is not one.
+        $link = skinTag($html, '/<a (?![^>]*class="button)[^>]*href="[^"]*verify-email[^"]*"[^>]*>/');
+        $button = skinTag($html, '/<a [^>]*class="button button-primary"[^>]*>/');
+
+        // `color:` on its own, not the tail of background-color or border-color.
+        expect($link)->toMatch('/(?<![\w-])color: '.Skin::COLORS['frost'].'/')
+            ->and($button)->toMatch('/(?<![\w-])color: #fff/')
+            ->not->toMatch('/(?<![\w-])color: '.Skin::COLORS['frost'].'/')
+            // The header's and the footer's links are not the body's.
+            ->and(skinTag($html, '/<td class="header"[^>]*>/'))->not->toMatch('/(?<![\w-])color: '.Skin::COLORS['frost'].'/');
+    })->with('skins');
+
+    it('centers a button label long enough to wrap', function (mixed $skin) {
+        config(['cfb.skin' => $skin]);
+
+        $html = (string) (new VerifyEmailNotification)->toMail(User::factory()->unverified()->create())->render();
+
+        expect(skinTag($html, '/<a [^>]*class="button button-primary"[^>]*>/'))->toContain('text-align: center');
+    })->with(['holiday' => [Skin::HOLIDAY], 'no skin' => [null]]);
+
     it('keeps the button one HTML block, where Markdown cannot read its label', function (mixed $skin) {
         // The button renders inside the message body, which Markdown parses,
         // and a blank line ends an HTML block. A comment or a directive on a
@@ -632,6 +666,10 @@ describe('mail', function () {
 
         expect($html)->toContain('background-color: #f5f2ea')
             ->toContain('background-color: #2563eb')
+            // A link in the body is the theme's own blue, and the skin's
+            // rule for it is not in the document at all.
+            ->toMatch('/<a (?![^>]*class="button)[^>]*href="[^"]*verify-email[^"]*"[^>]*(?<![\w-])color: #2563eb/')
+            ->not->toContain('a:not(.button)')
             ->toContain('color: '.Brand::color('ink').'; line-height: 1.1;')
             ->toContain('color: #71717a; line-height: 1.1;');
 

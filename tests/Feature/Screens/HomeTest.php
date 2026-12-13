@@ -439,6 +439,18 @@ describe('without teams', function () {
             ->assertSee('Latest news');
     });
 
+    it('draws its one button for a thumb, and gives the X beside it a 44px target', function () {
+        $html = $this->get(route('home'))->assertOk()->getContent();
+
+        $card = substr($html, strpos($html, e(Voice::line('onboarding.guest.heading'))));
+        $card = substr($card, 0, strpos($card, 'Get started') + 40);
+
+        // The button: 44px, not a form's 40. The X: 24px, with a ::after
+        // that widens what a thumb can hit and moves nothing.
+        expect($card)->toMatch('/<button[^>]*class="[^"]*\bmin-h-11\b[^"]*"[^>]*>\s*(?:<[^>]+>\s*)*Get started/s')
+            ->toMatch('/<button[^>]*class="[^"]*\bafter:absolute after:-inset-2\.5\b[^"]*"[^>]*aria-label="Dismiss"|<button[^>]*aria-label="Dismiss"[^>]*class="[^"]*\bafter:absolute after:-inset-2\.5\b/s');
+    });
+
     it('seats Bandwagon State in the swiper with its news panel aligned', function () {
         /*
          * The two tracks are mapped index for index, so the placeholder

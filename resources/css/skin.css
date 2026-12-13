@@ -318,8 +318,10 @@
    Where a flake RESTS matters: under reduced motion they hang where they are
    drawn, for good. The three that land in the first 96px sit in the page's
    16px gutter, up among the lights, and to the right of a screen's first
-   words — not on a tab's label or the wordmark (the part 3 audit found one
-   on each: the Picks tab read "Ricks"). */
+   words — not on a tab's label, the wordmark or a wallet chip (the part 3
+   audit found one on each: the Picks tab read "Ricks"). The tile repeats
+   every 240px, so each has a twin that far to its right: the gutter flake's
+   lands at 247px, and at 12px down it clears the chips Home puts there. */
 :root[data-skin] [data-skin-ornament='snowfall']::before {
     position: absolute;
     top: -240px;
@@ -328,7 +330,7 @@
     left: 0;
     content: '';
     background-image:
-        radial-gradient(circle at 7px 26px, var(--skin-flake) 0 1.6px, transparent 2.2px),
+        radial-gradient(circle at 7px 12px, var(--skin-flake) 0 1.6px, transparent 2.2px),
         radial-gradient(circle at 150px 70px, var(--skin-flake) 0 2.2px, transparent 2.8px),
         radial-gradient(circle at 196px 18px, var(--skin-flake) 0 1.2px, transparent 1.8px),
         radial-gradient(circle at 64px 148px, var(--skin-flake) 0 1.9px, transparent 2.5px),
@@ -361,9 +363,14 @@
    empty, so this is also the one place a phone shows the skin's midnight on
    the screen everybody lands on.
 
+   Home's door to that screen (x-pickem-teaser while the bowl is open) is the
+   same surface, so the door and what is behind it are visibly one place. It
+   carries no ornament: Home has its own snowfall, once.
+
    The band's own words are white, zinc-300 and the brand accent, all of
    which the tokens above already carry; only the surface is set here. */
-:root[data-skin] [data-bowl-hero] {
+:root[data-skin] [data-bowl-hero],
+:root[data-skin] [data-bowl-teaser] {
     background: linear-gradient(168deg, var(--skin-midnight) 0%, var(--skin-midnight) 36%, var(--skin-evergreen) 100%);
 }
 

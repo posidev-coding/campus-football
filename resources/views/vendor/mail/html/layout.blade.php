@@ -23,6 +23,24 @@ width: 100% !important;
 }
 }
 </style>
+@php
+    /*
+     * Under the seasonal skin a link in the body is the skin's action color,
+     * like the button above it: the share link in the opening mail, the URL
+     * under a button. It is set here because the theme stylesheet is a static
+     * file. CssToInlineStyles reads <style> blocks as well as the theme, and
+     * this selector outranks the theme's `a`. A button is an anchor too, and
+     * its label stays white. With no skin the block is not printed at all.
+     */
+    $link = App\Support\Skin::color('frost');
+@endphp
+@if ($link !== null)
+<style>
+.inner-body a:not(.button) {
+color: {{ $link }};
+}
+</style>
+@endif
 {!! $head ?? '' !!}
 </head>
 <body>
