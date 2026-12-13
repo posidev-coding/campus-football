@@ -16,9 +16,14 @@ use App\Models\SlateEntry;
 use App\Models\SlateGame;
 use App\Models\User;
 use App\Models\Week;
+use App\Notifications\MemberMessageNotification;
 use App\Services\Contests\PickGrader;
 use App\Support\Bowl;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Mail;
+use Symfony\Component\Mime\Email;
 
 /*
  * Shared pick'em fixtures, loaded from Pest.php so every Pickem*Test file
@@ -411,4 +416,46 @@ function bowlScreenEntrant(Slate $slate, int $points, array $attributes = []): U
     ]);
 
     return $user;
+}
+
+/** Bowl Pick'em open, the way it is on launch day. */
+function bowlInviteOpen(): void
+{
+    bowlSlate([6]);
+
+    test()->travelTo('2026-12-13 12:00:00');
+    config(['cfb.bowl_open' => true]);
+}
+
+/**
+ * Every mail the array transport is holding.
+ *
+ * @return Collection<int, Email>
+ */
+function memberMails(): Collection
+{
+    return Mail::mailer()->getSymfonyTransport()->messages()->map->getOriginalMessage()->values();
+}
+
+function memberMailTo(User $user): ?Email
+{
+    return memberMails()->first(fn (Email $mail) => $mail->getTo()[0]->getAddress() === $user->email);
+}
+
+/**
+ * The blocks a member message's mail is built from.
+ *
+ * @return Collection<int, array<string, string>>
+ */
+function memberBlocks(MemberMessageNotification $notification, User $user): Collection
+{
+    return collect($notification->toMail($user)->viewData['blocks']);
+}
+
+/** Run a command and hand back its exit code and everything it printed. */
+function memberCommand(string $command, array $arguments = []): array
+{
+    $code = Artisan::call($command, $arguments);
+
+    return [$code, Artisan::output()];
 }

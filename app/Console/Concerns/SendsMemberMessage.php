@@ -18,7 +18,8 @@ use Throwable;
 
 /**
  * The one flow both one-off member messages run (bowl-pickem.md, slice 7):
- * pickem:season-wrap and pickem:bowl-invite.
+ * pickem:season-wrap and pickem:bowl-invite. pickem:group-invite, the personal
+ * invite, runs it too, over the people it was given.
  *
  *   --dry    print who would get what on which channel, and whether today's
  *            mail budget covers it. Sends nothing and claims nobody.
@@ -48,7 +49,7 @@ trait SendsMemberMessage
 {
     use TracksFeedRun;
 
-    /** MemberMessages::SEASON_WRAP or ::BOWL_INVITE. */
+    /** One of MemberMessages' message names. */
     abstract protected function message(): string;
 
     /** What the batch is called on the queue dashboard. */
@@ -90,7 +91,8 @@ trait SendsMemberMessage
     {
         $key = MemberMessages::key($this->message());
         $audience = $this->audience();
-        $who = $this->option('user');
+        // pickem:group-invite names its whole audience, so it has no --user.
+        $who = $this->hasOption('user') ? $this->option('user') : null;
 
         if ($who !== null) {
             $user = $this->account((string) $who);

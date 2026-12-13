@@ -15,7 +15,9 @@ use Illuminate\Support\Str;
 
 /**
  * The opening (docs/plans/bowl-pickem.md, slice 7b): "Bowl Pick'em is open."
- * Sent once, by a person, to every account.
+ * Sent once, by a person, to every account that was not asked in already:
+ * the people pickem:group-invite wrote to, and anybody in a Bowl Group, are
+ * left alone (MemberMessages::bowlInviteAudience), and the run says who.
  *
  *   --dry     who would get it and on which channel, which Bowl Groups it
  *             offers, and whether today's mail budget covers it. Sends
@@ -49,7 +51,7 @@ class BowlInviteCommand extends Command
                             {--user= : Send to this one account only, by id or email}
                             {--groups= : Bowl Group codes to offer a button for, comma-separated, in order}';
 
-    protected $description = 'Send "Bowl Pick\'em is open" to every account';
+    protected $description = 'Send "Bowl Pick\'em is open" to every account not already invited to a private group';
 
     /** @var Collection<int, Group> the Bowl Groups named with --groups, in order */
     private Collection $groups;
@@ -85,6 +87,8 @@ class BowlInviteCommand extends Command
             $this->line('No Bowl Groups named. Pass --groups=CODE,CODE to offer a button and a share link for each.');
         }
 
+        $this->printAskedIn();
+
         return $this->deliver();
     }
 
@@ -103,10 +107,21 @@ class BowlInviteCommand extends Command
         return MemberMessages::bowlInviteAudience();
     }
 
-    /** Never asked: the opening is for every account. */
     protected function outside(User $user): string
     {
-        return 'the opening is for every account';
+        return 'already invited to a private group, or in one';
+    }
+
+    /** Who this send leaves alone: counted always, named on a dry run. */
+    private function printAskedIn(): void
+    {
+        $skipped = MemberMessages::askedIn()->orderBy('users.id')->get();
+
+        $this->line("Skipping {$skipped->count()} already invited to a private group, or in one.");
+
+        if ($this->option('dry')) {
+            $skipped->each(fn (User $user) => $this->line('  '.$this->label($user)));
+        }
     }
 
     protected function groupIds(): array
