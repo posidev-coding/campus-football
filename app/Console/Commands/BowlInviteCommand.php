@@ -30,7 +30,7 @@ use Illuminate\Support\Str;
  *             names his two and people sort themselves.
  *
  * REFUSES TO SEND TO EVERYBODY WHILE THE BOWL IS CLOSED. The mail's button
- * lands on /bowl, and with Bowl::isOpen() false that page says "not open
+ * lands on /bowls, and with Bowl::isOpen() false that page says "not open
  * yet" — to every member at once. --dry and --user still work, so the
  * message can be read and rehearsed before the switch is thrown.
  *
@@ -133,7 +133,7 @@ class BowlInviteCommand extends Command
      * The Bowl Groups behind --groups, in the order given — or null, having
      * said why, when any code is not a Bowl Group's. Bowl Groups only: the
      * bowl house and a weekly group both read as "no such Bowl Group",
-     * exactly as they do on /bowl/{code}.
+     * exactly as they do on /bowls/{code}.
      *
      * @return Collection<int, Group>|null
      */

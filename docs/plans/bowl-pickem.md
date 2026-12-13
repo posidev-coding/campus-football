@@ -52,9 +52,9 @@ game at 8:00pm.
 | Groups | **New Bowl Groups.** The existing unified group is not split, moved or touched |
 | The opening (2026-12-13) | **One site-wide pool and private groups, not two founder groups.** Everybody who joins is in the house contest, the Campus Football site pool, open to the public. The founder starts one Bowl Group of his own for friends and family and shares its link himself. Anyone can start and share their own. The opening mail offers the site pool only: a group button would put work colleagues in the founder's family group |
 | The two invites (2026-12-13) | **Personal first, general second, and nobody gets both.** The founder starts a private group and asks people into it by name with `pickem:group-invite CODE --to=EMAIL,EMAIL`. Then `pickem:bowl-invite` (no `--groups`) goes to every other account, skipping anybody invited personally or already in a Bowl Group. Joining the private group enters a person in the Challenge with the same picks; it is not an opt-in |
-| The prize (2026-12-13) | **First place in the Global Bowl Challenge wins a $25 Amazon gift card**, sent by the founder to the winner's email address. The Challenge is the house contest under its public name. Private groups win nothing, and say so. **A tie goes to the closest guess at the title game's total points.** The Standings card already says so |
+| The prize (2026-12-13) | **First place in the Stocking Stuffer Bowl Challenge wins a $25 Amazon eGift card**, sent by the founder to the winner's email address. The Challenge is the house contest under its public name. Private groups win nothing, and say so. **A tie goes to the closest guess at the title game's total points.** The Standings card already says so |
 | One set of picks (2026-12-13) | **A player picks once, and it counts in the Challenge and in every group they are in.** Never a set per group |
-| The regular-season groups (2026-12-13) | **Archived: hidden altogether while the bowl is open**, and their addresses land on `/bowl`. Replaces "stays reachable" below. Nothing is deleted |
+| The regular-season groups (2026-12-13) | **Archived: hidden altogether while the bowl is open**, and their addresses land on `/bowls`. Replaces "stays reachable" below. Nothing is deleted |
 | Who can start a Bowl Group | **Any player** |
 | Reminders | Mail, push and the inbox. Mail only to a confirmed address |
 | The Picks area (2026-12-10) | **Pared down while the bowl is open.** The lobby, open rooms and whatever else nobody used are hidden, not deleted. The regular-season group stays reachable and gets a simpler clubhouse — slice 9 |
@@ -333,7 +333,7 @@ plan first asked for:
   date: two gates would disagree until Sunday, and the redirect could not be
   rehearsed on Saturday. Going dark in Army–Navy week costs nothing — CFB-170
   (#257) already refuses a one-game Saturday before a draft is written.
-- `/picks` and `/lobby` send people to `/bowl` while `BOWL_OPEN` is on and
+- `/picks` and `/lobby` send people to `/bowls` while `BOWL_OPEN` is on and
   that same gate is true. Group 52's clubhouse keeps its season and gains one
   card pointing at the bowl pick'em. Nothing about that group's data changes.
 - `PickemPreflight` will read red all postseason (it wants 15 lined Saturday
@@ -467,7 +467,7 @@ nothing they cover is being removed.
   the creator. Neither goes through `CreateGroup` or `JoinGroup`, whose gates
   and side effects (mode choice, handle, first-group XP, room caps) do not
   apply.
-- Routes: `/bowl` and `/bowl/{code}`, public. A dead code says so on the
+- Routes: `/bowls` and `/bowls/{code}`, public. A dead code says so on the
   page; it is never a 404. The existing `/join` machinery is not touched.
 - The share affordance reuses what exists: `navigator.share()`,
   `InviteTemplates`, `QrCode`.
@@ -536,7 +536,7 @@ founder's call. The recommendation is one plain sentence owning it: these are
 people who noticed.
 
 **7b — the opening, on launch day.** `pickem:bowl-invite {--dry}
-{--groups=}`: "Bowl Pick'em is open", signing them in to `/bowl`. Sent
+{--groups=}`: "Bowl Pick'em is open", signing them in to `/bowls`. Sent
 WITHOUT `--groups` (decided 2026-12-13): the mail goes to every account the
 personal invite did not (see the decisions), and a
 group button would invite all of them into one private group. It offers the
@@ -604,10 +604,10 @@ the lobby.
   The clubhouse follows `SlateFeasibility::postseason()`, the answer that
   already closed its build door.
 - **While the bowl is open, the Picks tab is the bowl screen and nothing
-  else.** `/bowl` lights the Picks tab. No section chips: no My Picks, Lobby,
+  else.** `/bowls` lights the Picks tab. No section chips: no My Picks, Lobby,
   Leaderboard or History. Home, the group switcher, search, help topics and
   tours stop offering the lobby, rooms, "start a group" and "how it works".
-  A hidden screen opened by its old URL goes to `/bowl`, temporarily, never
+  A hidden screen opened by its old URL goes to `/bowls`, temporarily, never
   a 404 and never a 301.
 - **The regular-season group stays one tap away.** (Reversed Dec 13: it is
   hidden while the bowl is open. See the decisions.) A member of a weekly group
@@ -623,7 +623,7 @@ the lobby.
   the Picks navigation with what it proposes, and waits. This is the one
   slice that stops for an answer before it builds.
 - Tests: with the gates on, each hidden door is gone from every surface that
-  offered it and its URL lands on `/bowl`; with the gates off, every one of
+  offered it and its URL lands on `/bowls`; with the gates off, every one of
   those surfaces is exactly as it was. The existing suites for the lobby,
   rooms and the clubhouse stay whole and green, because nothing they cover is
   removed.
@@ -721,7 +721,7 @@ slice 10 is a skin, a copy fix and a polish pass on the invitee's path. Deleting
 first day, the book's line and its close, CFB-169, CFB-170 and CFB-153. The house
 slate is built: 44 games from Fri Dec 18.
 
-**The door is open and the holiday skin is on.** `/picks` lands on `/bowl`,
+**The door is open and the holiday skin is on.** `/picks` lands on `/bowls`,
 a guest sees the form, and the slate under it starts with the Boca Raton
 Bowl. Nobody has been told: the invite has not gone out.
 

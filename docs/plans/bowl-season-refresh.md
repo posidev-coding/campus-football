@@ -39,7 +39,7 @@ radish. The page under it is plain white with blue buttons.
 
 **Why the app isn't simple.** Home stacks about ten unrelated blocks and two
 competing sign-ups. League holds a tab nobody uses, while the bowl standings and
-groups hide behind a second row of tabs inside `/bowl`. The pick list is about
+groups hide behind a second row of tabs inside `/bowls`. The pick list is about
 10,700px tall at 786px wide, live games sit folded at the bottom, and scores
 there never refresh.
 
@@ -135,7 +135,7 @@ alone, and in `bowl.blade.php` changes only `mount()`, to set the link preview.
   colors, and a PNG of the scene in the header, because Gmail strips SVG. Export
   it from the same SVG to `public/brand/skin/`; no converter is installed here,
   so use headless Chrome. With no skin, mail is unchanged byte for byte.
-- **Link preview**: a night-game 1200×630 for `/bowl` and `/bowl/{code}`, set
+- **Link preview**: a night-game 1200×630 for `/bowls` and `/bowls/{code}`, set
   through the third argument of `PageMeta::set()`. Group links travel by text, so
   this card is many people's first look.
 - Keep `x-skin.ornament` as a component that renders nothing. Checkpoint 4
@@ -171,8 +171,8 @@ When it's finished: update the Status table and "Notes between sessions" in the 
   classifying its views.
 - **`app/Enums/ActivityArea.php`**: `'board' => self::Picks` in `fromKey()`. No
   new bit and no migration. `ActivitySchemaTest` sweeps the nav keys.
-- **`routes/web.php`**: `/bowl/standings` (`bowl.standings`), declared **before**
-  `/bowl/{code}`. Codes are exactly 8 characters and "standings" is 9, so they
+- **`routes/web.php`**: `/bowls/standings` (`bowl.standings`), declared **before**
+  `/bowls/{code}`. Codes are exactly 8 characters and "standings" is 9, so they
   cannot collide. Add its key to `Rail::MAP` as `[]`.
 - **New `app/Livewire/Concerns/PlaysBowl.php`**: move from `bowl.blade.php` what
   three screens share: `available`, `house`, `slate` with `TEAM_COLUMNS`,
@@ -191,8 +191,8 @@ When it's finished: update the Status table and "Notes between sessions" in the 
      through `CreateBowlGroup`.
   5. Regular-season groups, as today's link rows (`Seats::for()->privateGroups()`).
   - A guest sees the table and a button to the door.
-- **`/bowl`** loses its inner tabs and is only the pick list. Old
-  `?view=standings` and `?view=groups` links redirect to `/bowl/standings`.
+- **`/bowls`** loses its inner tabs and is only the pick list. Old
+  `?view=standings` and `?view=groups` links redirect to `/bowls/standings`.
   `createGroup` lands on the new group's standings.
 - **`PickemPulse::needsAttention()`**: while the bowl is open, the Picks dot means
   "you have an unpicked game kicking off within 24 hours". Eligibility is
@@ -346,15 +346,23 @@ Unplanned. The founder asked for these on Dec 13, after checkpoint 5's guest
 check and before any mail.
 
 - **One prize, one contest that pays it.** What everybody is in is now called the
-  **Global Bowl Challenge** (`Bowl::CHALLENGE`), and first place wins a **$25
-  Amazon gift card** (`Bowl::PRIZE`) that the founder sends to the winner's email
+  **Stocking Stuffer Bowl Challenge** (`Bowl::CHALLENGE`), and first place wins a **$25
+  Amazon eGift card** (`Bowl::PRIZE`) that the founder sends to the winner's email
   address. `x-bowl-challenge` says so on Home, at the door, on Standings and in the
   welcome. A private group never wears that card: it wears its own name and a
   line saying the prize is not here.
+  Since the first test mail, every line about a private group also says "no prize"
+  outright, in the app and in both mails.
+  It was the "Global Bowl Challenge" for a few hours, until that mail's first test.
+- **The opening mail, after its first test.** The prize sits in a gold panel, the
+  button says "Let's go bowling", and starting a group of your own has a title and
+  a paragraph to itself.
+- **`/bowl` became `/bowls`**, with `/bowls/standings` and `/bowls/{code}`. The old
+  addresses redirect for good, because mail already sent carries them.
 - **One set of picks counts everywhere**, in the Challenge and in every group. It
   always worked this way; Home now says so.
 - **The regular season's groups are archived** while the bowl is open: no screen
-  offers one, and their addresses land on `/bowl`. Nothing is deleted, and they
+  offers one, and their addresses land on `/bowls`. Nothing is deleted, and they
   come back when the bowl closes. This replaces the season rows of checkpoint 2.
 - **The lights stick on Home**, as they do on Picks.
 - **No swearing in any bowl line**, in any register. `BowlChallengeTest` sweeps them.
@@ -444,7 +452,7 @@ New: `BowlStandingsTest`, `BowlHomeTest` (every state, guest, unconfirmed),
 
 ### Screens to check
 
-Home, `/bowl`, `/bowl/standings` (from checkpoint 2), `/bowl/{code}`,
+Home, `/bowls`, `/bowls/standings` (from checkpoint 2), `/bowls/{code}`,
 `/scoreboard`, a game, `/standings`, a team, `/account`, `/login`.
 
 ## Schedule
@@ -483,7 +491,7 @@ Each session adds what the next one needs and could not guess. Newest first.
     the Standings card says so. The place to make that guess is not built (due
     Jan 15).
   - The season thank-you was never sent. If it ever is, its standings button lands
-    on `/bowl` while the bowl is open.
+    on `/bowls` while the bowl is open.
 
 - **Checkpoint 4, Dec 13.** Compact cards and live scores are built. What
   checkpoint 5 needs:
@@ -519,7 +527,7 @@ Each session adds what the next one needs and could not guess. Newest first.
     so the 30-second cache goes there. It hands out plain arrays already (4).
   - Shared by the bowl screens now: `partials/bowl-row`, `bowl-start`,
     `bowl-group-invite`, `bowl-verified`.
-  - Reading Home takes no seat; the first pick does. `/bowl` still seats on arrival.
+  - Reading Home takes no seat; the first pick does. `/bowls` still seats on arrival.
   - The founder cut a headline because the swear was only filler. Make the line
     work without the word first.
   - Not in the plan: the tab bar climbed the page during a pull to refresh. Fixed
@@ -558,7 +566,7 @@ Each session adds what the next one needs and could not guess. Newest first.
     carry the size.
   - `:has([data-bowl-hero])` turns the header into the top of that sky and drops
     its snowbank. A new full-bleed scene under the header needs the same (3).
-  - A seated reader's `/bowl` on a phone still opens on its tabs with no night
+  - A seated reader's `/bowls` on a phone still opens on its tabs with no night
     above them. Only the door states have the scene (2).
   - Home's phone bar is `data-skin-chrome="brand"` on `x-home-nav`, rendered only
     with a skin. Keep it if Home's bowl branch keeps the bar (3).

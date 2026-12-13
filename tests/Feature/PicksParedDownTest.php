@@ -30,7 +30,7 @@ use Livewire\Livewire;
  *
  *   App\Support\Bowl::isOpen() — BOWL_OPEN and the postseason in view — for
  *   the doors and the navigation: the Picks tab is the bowl screen, the
- *   strip is gone, the hidden screens' old addresses land on /bowl, and
+ *   strip is gone, the hidden screens' old addresses land on /bowls, and
  *   Home, the group switcher, the tour, Account and the help topics stop
  *   offering the Lobby, a room, "start a group" and "how it works".
  *
@@ -225,11 +225,11 @@ describe('the Picks navigation', function () {
             ->and(Navigation::href($picks))->toBe(route('bowl'))
             // The weekly screens stay in the area: a clubhouse keeps the tab lit.
             ->and($picks['routes'])->toBe([...PARED_PICKS_ROUTES, 'bowl', 'bowl.group'])
-            // No chip, for an admin either: every one of them lands on /bowl.
+            // No chip, for an admin either: every one of them lands on /bowls.
             ->and($picks['sections'])->toBe([]);
     })->with(['a member' => false, 'an admin' => true]);
 
-    it('lights the Picks tab on /bowl and on /bowl/{code}', function () {
+    it('lights the Picks tab on /bowls and on /bowls/{code}', function () {
         paredBowlOpen();
         [$house] = bowlHouse();
         $player = paredMember();
@@ -258,8 +258,8 @@ describe('the Picks navigation', function () {
             ->and($picks['sections'])->toBe(PARED_PICKS_SECTIONS);
     })->with('either gate off');
 
-    it('lights no tab on /bowl before the opening, as it never has', function () {
-        // An admin's rehearsal is the one render /bowl has with the gate off.
+    it('lights no tab on /bowls before the opening, as it never has', function () {
+        // An admin's rehearsal is the one render /bowls has with the gate off.
         // The slate is published before the clock passes its first kickoff.
         bowlSlate([6]);
         paredPostseasonOnly();

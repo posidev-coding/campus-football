@@ -3,7 +3,7 @@
     guest meets, a Bowl Group's door, and the two "nothing here yet" states
     (bowl-pickem.md, slice 10).
 
-    Below `sm` the app has no top bar and /bowl has no section strip, so
+    Below `sm` the app has no top bar and /bowls has no section strip, so
     without this a first-time visitor's screen began with a form. The band
     says what the screen IS before it asks for a name: the title, one line
     of pitch, and what the slate itself can state about its size and dates.

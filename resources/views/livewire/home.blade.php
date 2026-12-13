@@ -91,7 +91,7 @@ new class extends Component
     /**
      * The line the celebration row says: the standings line for somebody
      * seated in the bowl house (who lands here only when an intended URL
-     * outranked /bowl), the general one for everybody else. Neither names a
+     * outranked /bowls), the general one for everybody else. Neither names a
      * Tallboy. The seat is looked up on the celebrating load alone: every
      * other load renders the row cloaked, and must not pay two queries for
      * words nobody reads.

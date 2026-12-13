@@ -15,6 +15,7 @@ use App\Support\Brand;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
@@ -61,7 +62,7 @@ Route::permanentRedirect('picks/groups', 'picks')->name('picks.groups');
 Route::livewire('join/{code?}', 'join')->name('pickem.join');
 
 /*
- * BOWL PICK'EM (bowl-pickem.md, slice 5): /bowl is the house, /bowl/{CODE}
+ * BOWL PICK'EM (bowl-pickem.md, slice 5): /bowls is the house, /bowls/{CODE}
  * a Bowl Group's link. Public — the door is for a guest — and outside the
  * pickem flag, because the bowl's own switch is BOWL_OPEN, read through
  * App\Support\Bowl and asked in mount(): closed, a non-admin reads "not open
@@ -69,13 +70,26 @@ Route::livewire('join/{code?}', 'join')->name('pickem.join');
  * dead code is answered on the page, never with a 404. Two names, one
  * screen; the existing /join machinery is not part of it.
  *
- * /bowl/standings is the Standings tab while the bowl is open, and has to be
+ * /bowls/standings is the Standings tab while the bowl is open, and has to be
  * declared BEFORE the code route or that route swallows it. A code is 8
  * characters and "standings" is 9, so no group can ever be shadowed by it.
  */
-Route::livewire('bowl', 'bowl')->name('bowl');
-Route::livewire('bowl/standings', 'bowl-standings')->name('bowl.standings');
-Route::livewire('bowl/{code}', 'bowl')->name('bowl.group');
+Route::livewire('bowls', 'bowl')->name('bowl');
+Route::livewire('bowls/standings', 'bowl-standings')->name('bowl.standings');
+Route::livewire('bowls/{code}', 'bowl')->name('bowl.group');
+
+/*
+ * Where all three lived until 2026-12-13. Mail, texts and inbox rows already
+ * sent carry these addresses, so they stay, query string and all. A 302 and
+ * not a 301: a browser keeps a 301 forever.
+ */
+Route::get('bowl/{rest?}', function (Request $request, ?string $rest = null): RedirectResponse {
+    $query = $request->getQueryString();
+
+    return new RedirectResponse(
+        url('bowls'.($rest === null ? '' : '/'.rawurlencode($rest))).($query === null ? '' : '?'.$query),
+    );
+});
 
 /*
  * Brand artifacts, generated rather than served as static files, because their

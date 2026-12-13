@@ -5,7 +5,6 @@ namespace App\Notifications;
 use App\Enums\SignInDestination;
 use App\Models\Group;
 use App\Models\User;
-use App\Support\Bowl;
 use App\Support\MemberMessages;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -14,16 +13,16 @@ use Illuminate\Support\Str;
  * "Bowl Pick'em is open" — the opening, sent once by pickem:bowl-invite to
  * every account (bowl-pickem.md, slice 7b).
  *
- * One button into /bowl, then one per Bowl Group the founder named with
+ * One button into /bowls, then one per Bowl Group the founder named with
  * --groups: the merge deleted the old private groups, so the app does not
  * know who was Friends & Family and who was UT Work, and people sort
  * themselves. A group's button signs the reader in and lands on
- * /bowl/{code}, which seats them.
+ * /bowls/{code}, which seats them.
  *
  * Members forward mail, and a forwarded sign-in button is the reader's
- * account. So every group also carries its PLAIN link, /bowl/{code}, with a
+ * account. So every group also carries its PLAIN link, /bowls/{code}, with a
  * line saying that is the one to share; with no groups named, the plain
- * /bowl link is offered instead.
+ * /bowls link is offered instead.
  *
  * Group IDS at construction, never names or codes: the groups are re-read
  * when the mail is built, so one deleted since the send was queued is left
@@ -35,7 +34,10 @@ use Illuminate\Support\Str;
  */
 class BowlInvite extends MemberMessageNotification
 {
-    public const BUTTON = 'Make my bowl picks';
+    public const BUTTON = "Let's go bowling";
+
+    /** Over the pitch for a private group. Says what it is, in every register. */
+    public const START = 'Start your own group';
 
     /**
      * @param  list<int>  $groupIds  the Bowl Groups to offer, in the order given
@@ -59,8 +61,10 @@ class BowlInvite extends MemberMessageNotification
     {
         $blocks = [
             ...$this->line('notify.bowl_invite.body', $notifiable),
-            ...$this->line('notify.bowl_invite.prize', $notifiable, Bowl::challenge()),
+            ...$this->prize('notify.bowl_invite.prize', $notifiable),
             ...$this->button($notifiable, self::BUTTON, SignInDestination::Bowl, null, route('bowl')),
+            ...$this->heading(self::START),
+            ...$this->line('notify.bowl_invite.start', $notifiable),
         ];
 
         $groups = $this->groups();

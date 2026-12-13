@@ -11,7 +11,7 @@ use App\Support\Voice;
 use Livewire\Livewire;
 
 /*
- * THE GLOBAL BOWL CHALLENGE AND THE PRIVATE GROUPS, kept apart
+ * THE STOCKING STUFFER BOWL CHALLENGE AND THE PRIVATE GROUPS, kept apart
  * (bowl-season-refresh.md, "Last-minute changes"). Everybody who plays is in
  * the Challenge and it alone pays; a private group is the same picks ranked
  * against fewer people. One misread costs somebody a prize they thought they
@@ -162,7 +162,7 @@ describe('the copy', function () {
     it('names the Challenge and the prize in every register that sells either', function (ContentRating $rating) {
         $me = User::factory()->make(['content_rating' => $rating]);
 
-        foreach (['bowl.challenge.meta', 'bowl.challenge.meta_group', 'bowl.groups.private', 'notify.bowl_invite.prize'] as $key) {
+        foreach (['bowl.challenge.meta', 'bowl.challenge.meta_group', 'bowl.groups.private'] as $key) {
             expect(Voice::line($key, ['group' => 'Rocky Top', ...Bowl::challenge()], $me))
                 ->toContain(Bowl::CHALLENGE)
                 ->toContain(Bowl::PRIZE)
@@ -186,12 +186,31 @@ describe('the copy', function () {
         }
     });
 
+    it('says outright that a private group has no prize, wherever it describes one', function (string $key) {
+        foreach (ContentRating::cases() as $rating) {
+            $me = User::factory()->make(['content_rating' => $rating]);
+
+            expect(Voice::line($key, ['group' => 'Rocky Top', ...Bowl::challenge()], $me))->toMatch('/\bno prize\b/i', "{$key}.{$rating->value}");
+        }
+    })->with([
+        'bowl.groups.same',
+        'bowl.groups.private',
+        'bowl.groups.start',
+        'notify.bowl_invite.start',
+        'notify.bowl_group_invite.challenge',
+    ]);
+
     it('puts the prize in the opening mail, and never in its subject', function () {
         bowlScreen([6]);
         $pat = bowlScreenPlayer();
         $mail = (new BowlInvite(mail: true))->toMail($pat);
 
-        expect((string) $mail->render())->toContain(Bowl::CHALLENGE)->toContain(e(Bowl::PRIZE))
+        $html = (string) $mail->render();
+
+        // In the gold panel, naming whose first place pays.
+        expect($html)->toContain('#f2b441')
+            ->and(strip_tags($html))->toContain(Bowl::CHALLENGE)
+            ->and($html)->toContain(e(Bowl::PRIZE))
             ->and($mail->subject)->not->toContain('gift')
             ->and($mail->subject)->not->toContain('$');
     });

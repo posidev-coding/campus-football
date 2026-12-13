@@ -490,7 +490,7 @@ class PickemPulse
         // 8 · A WAY IN — no seats anywhere, and rooms are open. Counts at
         // you only with a decision attached: zero open rooms says nothing.
         // Silent while the bowl pick'em is the Picks tab: the Lobby this
-        // points at redirects to /bowl, and a door that lands somewhere
+        // points at redirects to /bowls, and a door that lands somewhere
         // else is not a door.
         if (! $state['hasGroups'] && ! Bowl::isOpen()) {
             $open = Lobby::openRoomCount($user);

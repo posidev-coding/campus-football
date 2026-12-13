@@ -13,12 +13,12 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
- * THE STANDINGS TAB while the bowl pick'em is open — /bowl/standings
+ * THE STANDINGS TAB while the bowl pick'em is open — /bowls/standings
  * (bowl-season-refresh.md, checkpoint 2). Top to bottom: where the reader
  * stands, whose standings these are, the table, and the way to play your
  * own people.
  *
- * TWO KINDS, NEVER MISTAKEN FOR EACH OTHER. The Global Bowl Challenge wears
+ * TWO KINDS, NEVER MISTAKEN FOR EACH OTHER. The Stocking Stuffer Bowl Challenge wears
  * its card, with the prize and how it is won; a private group wears its own
  * name and a line saying the prize is not here. The regular season's groups
  * are archived while the bowl is open and are offered nowhere.
@@ -83,7 +83,7 @@ new class extends Component
     <h1 class="sr-only">Bowl Pick'em standings</h1>
 
     @if (! $this->available || $this->slate === null)
-        {{-- The same plain line /bowl gives, and nothing behind it. --}}
+        {{-- The same plain line /bowls gives, and nothing behind it. --}}
         <x-bowl-hero title="Bowl Pick'em" data-bowl-closed>
             {{ Voice::line('bowl.closed') }}
         </x-bowl-hero>

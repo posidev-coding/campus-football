@@ -32,7 +32,7 @@ new #[Layout('components.layouts.auth')] class extends Component
 
     /**
      * Where both exits lead: Bowl::confirmationLanding(), the one answer
-     * every landing after a confirmation asks. /bowl for somebody seated in
+     * every landing after a confirmation asks. /bowls for somebody seated in
      * the bowl house, Home for everybody else — VerifyEmailController sends
      * the reader who is NOT installed to the same place directly.
      */
@@ -89,7 +89,7 @@ new #[Layout('components.layouts.auth')] class extends Component
     </div>
 
     {{-- Android link capture landed the click inside the app itself:
-         nothing to coach, one tap home — or to /bowl, for a bowl player. --}}
+         nothing to coach, one tap home — or to /bowls, for a bowl player. --}}
     <div data-standalone-only class="flex flex-col gap-4">
         <p class="text-sm text-zinc-600 dark:text-zinc-400">
             {{ App\Support\Voice::line('verify.landing.body_app') }}

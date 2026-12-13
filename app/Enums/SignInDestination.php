@@ -16,8 +16,8 @@ use InvalidArgumentException;
  * minted before a case was removed — is refused, never sent somewhere instead.
  *
  * BOWL may carry a Bowl Group code (bowl-pickem.md, slice 5): an existing
- * member who knocks on /bowl/{code} is mailed a link that lands back on that
- * same /bowl/{code} and seats them there. The code is a signed parameter of
+ * member who knocks on /bowls/{code} is mailed a link that lands back on that
+ * same /bowls/{code} and seats them there. The code is a signed parameter of
  * its own, never part of a URL: it must match CODE_PATTERN or the link is
  * refused, the path is always built by route() here, and the bowl screen
  * looks the code up where it lands — a dead code says so on the page. No

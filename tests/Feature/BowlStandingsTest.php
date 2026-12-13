@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
 use Livewire\Livewire;
 
 /*
- * THE STANDINGS SCREEN, /bowl/standings (bowl-season-refresh.md, checkpoint
+ * THE STANDINGS SCREEN, /bowls/standings (bowl-season-refresh.md, checkpoint
  * 2). The table, the reader's place, the groups and their links: what used to
  * be two of the bowl screen's three tabs, and the cases that covered them.
  */
@@ -88,7 +88,7 @@ describe('who can read it', function () {
         $html = $this->get(route('bowl.standings'))->assertOk()->getContent();
 
         expect(bowlRowText($html, $leader))->toBe('1 Peyton M. 1 of 1 correct 4 points')
-            ->and($html)->toMatch('/<a\b[^>]*href="[^"]*\/bowl"[^>]*data-bowl-join/s')
+            ->and($html)->toMatch('/<a\b[^>]*href="[^"]*\/bowls"[^>]*data-bowl-join/s')
             ->not->toContain('data-bowl-start')
             ->not->toContain('data-bowl-confirm')
             ->not->toContain('data-bowl-me')

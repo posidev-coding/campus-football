@@ -112,7 +112,7 @@ class EnterBowlDoor
         }
 
         // Seated BEFORE Registered, so the confirmation mail it triggers
-        // finds the house seat and lands its link on /bowl.
+        // finds the house seat and lands its link on /bowls.
         ThrottleMail::count();
 
         event(new Registered($user));

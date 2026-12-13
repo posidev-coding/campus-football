@@ -87,7 +87,7 @@ new class extends Component
          * A temporary redirect, never permanent: browsers cache a 301
          * forever, and in January this door has to be itself again. It is
          * not a hop between /picks and /lobby (livewire-support.md) — both
-         * go to /bowl, on the one answer App\Support\Bowl gives.
+         * go to /bowls, on the one answer App\Support\Bowl gives.
          */
         if (Bowl::isOpen()) {
             $this->redirect(Bowl::PATH, navigate: true);
