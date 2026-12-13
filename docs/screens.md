@@ -117,7 +117,7 @@ Signed in, top to bottom:
    | `all` | "All 37 lit." | Invite your people (down the page) |
 
    The count is games that can be picked now. The playoff games still waiting on
-   teams are said beside it ("7 more once teams are set"), and the link over Up
+   teams are said beside it ("7 more TBD"), and the link over Up
    next is "See every game" with no number, so the page never shows two totals.
 
 3. **The Global Bowl Challenge** (`x-bowl-challenge`), with its prize, linking to

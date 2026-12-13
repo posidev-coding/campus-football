@@ -237,7 +237,7 @@ new class extends Component
         $facts = array_filter([
             in_array($state, ['live', 'results', 'idle'], true) && $open > 0 ? "{$lit} of {$open} picked" : null,
             $next === null ? null : ($kicked ? 'Next' : 'First').' kickoff '.$this->when($next),
-            in_array($state, ['none', 'some', 'all'], true) && $waiting > 0 ? "{$waiting} more once teams are set" : null,
+            in_array($state, ['none', 'some', 'all'], true) && $waiting > 0 ? "{$waiting} more TBD" : null,
         ]);
 
         return $facts === [] ? null : implode(' · ', $facts);

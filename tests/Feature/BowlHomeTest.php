@@ -99,20 +99,20 @@ describe('the one headline and its one button', function () {
         $me = homePlayer();
 
         // Every game has its teams: there is nothing to explain.
-        Livewire::actingAs($me)->test('bowl-home')->assertDontSee('once teams are set');
+        Livewire::actingAs($me)->test('bowl-home')->assertDontSee('more TBD');
 
         collect([$tbd, $other])->each(fn (SlateGame $slateGame) => $slateGame->game->update(['home_team_id' => null]));
 
         $page = Livewire::actingAs($me)->test('bowl-home')
             ->assertSee('2 games. None picked.')
-            ->assertSee('2 more once teams are set')
+            ->assertSee('2 more TBD')
             ->assertSee('See every game')
             ->assertDontSee('4 games');
 
         // A tap changes the count and never this, so nothing under it moves.
         $page->call('pick', $first->id, $first->game->home_team_id)
             ->assertSee('1 lit. 1 to go.')
-            ->assertSee('2 more once teams are set');
+            ->assertSee('2 more TBD');
     });
 
     it('turns to the reader\'s people once everything is lit', function () {

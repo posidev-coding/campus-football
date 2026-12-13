@@ -136,11 +136,15 @@ describe('the KPI widget', function () {
         // teams with 0-0. A display default is the same lie, one layer up.
         $team = Team::factory()->create();
 
-        Livewire::actingAs($this->admin)
+        $html = Livewire::actingAs($this->admin)
             ->test(TeamStats::class, ['record' => $team])
             ->assertOk()
             ->assertSee('Not synced')
-            ->assertDontSee('0-0');
+            ->html();
+
+        // The text alone: Livewire's own key (`lw-1234567890-0`) holds "0-0"
+        // whenever its checksum ends in a zero, one run in ten.
+        expect(strip_tags($html))->toContain('Not synced')->not->toContain('0-0');
     });
 
     it('reads the real record and rank when they exist', function () {
