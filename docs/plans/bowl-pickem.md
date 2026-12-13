@@ -688,9 +688,8 @@ while a slice waits on a merge, by the deadlines in
 [Slice 0](#slice-0--four-fixes-on-five-board-cards-fitted-around-the-slices).
 
 **What the opening still needs, in order:** the rehearsal, then CFB-153 and
-CFB-154 if they are quick. The slate is built.
-that list. If it is not merged by Saturday evening it ships after the opening,
-and it does not move anything above it.
+CFB-154 if they are quick. The slate is built. Slice 10 is not on that list:
+it ships after the opening and does not move anything above it.
 
 Slice 8 stays on Monday, and it now has until Thursday: the first reminder is
 for Friday's games. Starting the slate on Dec 18 puts five days between the
