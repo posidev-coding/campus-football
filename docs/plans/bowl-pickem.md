@@ -50,6 +50,7 @@ game at 8:00pm.
 | Member mail | **Two messages:** a thank-you this week, the opening on Sunday — slice 7 |
 | Weekly pick'em | **Dark for this postseason.** The Picks tab is the bowl pick'em and nothing else |
 | Groups | **New Bowl Groups.** The existing unified group is not split, moved or touched |
+| The opening (2026-12-13) | **One site-wide pool and private groups, not two founder groups.** Everybody who joins is in the house contest, the Campus Football site pool, open to the public. The founder starts one Bowl Group of his own for friends and family and shares its link himself. Anyone can start and share their own. The opening mail offers the site pool only: a group button would put work colleagues in the founder's family group |
 | Who can start a Bowl Group | **Any player** |
 | Reminders | Mail, push and the inbox. Mail only to a confirmed address |
 | The Picks area (2026-12-10) | **Pared down while the bowl is open.** The lobby, open rooms and whatever else nobody used are hidden, not deleted. The regular-season group stays reachable and gets a simpler clubhouse — slice 9 |
@@ -69,8 +70,9 @@ that now, but do not block it — see [Next season](#next-season).
    there — `/work CFB-n` starts a named card whatever its status. Do not click
    "Mark ready" on them: a ready card is one a cloud routine may claim on its
    own schedule.
-2. **Two Bowl Groups on launch morning** — Friends & Family and UT Work —
-   created on the bowl screen, so the opening message can offer both.
+2. **One Bowl Group of his own** for friends and family, created on the bowl
+   screen's Groups tab, its link shared by him. The opening mail names none
+   (decided 2026-12-13).
 3. **Answers to the open questions** at the end.
 
 ## Things to know before starting
@@ -530,10 +532,10 @@ founder's call. The recommendation is one plain sentence owning it: these are
 people who noticed.
 
 **7b — the opening, on launch day.** `pickem:bowl-invite {--dry}
-{--groups=}`: "Bowl Pick'em is open", signing them in to `/bowl`. The merge
-deleted the old groups, so the app does not know who was Friends & Family and
-who was UT Work. Name the founder's two Bowl Groups with `--groups` and the
-message offers a button for each; people sort themselves.
+{--groups=}`: "Bowl Pick'em is open", signing them in to `/bowl`. Sent
+WITHOUT `--groups` (decided 2026-12-13): the mail goes to every account, and a
+group button would invite all of them into one private group. It offers the
+site pool; private groups travel by their own links.
 
 **Two sends, then quiet.** After the opening, the only thing these members
 hear is slice 8's game-day reminder, and only on a day they have open picks.
@@ -721,7 +723,7 @@ Bowl. Nobody has been told: the invite has not gone out.
 | What | Needed by |
 |---|---|
 | More UI work, which the founder wants before the invite | The invite |
-| The two Bowl Groups, a test send, the opening mail, the group links | Mon Dec 14 at the latest |
+| The founder's friends-and-family group, a test send, the opening mail (no `--groups`), the group link | Mon Dec 14 at the latest |
 | CFB-153, then CFB-154 (a Redis stall 500s the door and the sign-in link) | The invite, if quick |
 | Slice 8: reminders and the deadline nudge | Thu Dec 17 |
 | CFB-162 (activity numbers overstate every graded game) | Fri Dec 18, 11:00am ET |
@@ -740,7 +742,7 @@ Bowl. Nobody has been told: the invite has not gone out.
 | Thu Dec 10 | **Done:** Slice 5. Slice 6 running |
 | Fri Dec 11 | **Done:** Slices 6, 7 and 9, the book's line on the card (#272), the moving line and its close (#273) |
 | Sat Dec 12 | **Done:** the slate's first day (#274), and **the house slate is built in production** (8:49pm ET): 44 games, 37 with a line, 192 points before upset bonuses, the four early games left off by name. Still to do: rehearse the door in production with `BOWL_OPEN` on, unannounced, as the device pass. CFB-153, then CFB-154 |
-| Sun Dec 13 | Slice 10 merged, `CFB_SKIN=holiday`, a look on a phone. The founder creates the two Bowl Groups. A test send, then the opening. Share the group links wherever those groups already talk. Monday if the coat is not ready |
+| Sun Dec 13 | **Done:** slice 10 merged, `CFB_SKIN=holiday`, `BOWL_OPEN` on. Still to do: the founder's friends-and-family group, a test send, then the opening without `--groups`, and the group link shared by hand. Monday at the latest |
 | Mon Dec 14 | Slice 8. CFB-162 |
 | Thu Dec 17 | The first reminder goes out in the evening, for Friday's 11:00am lock |
 | Fri Dec 18 | First kickoff, 11:00am ET |
