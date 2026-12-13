@@ -136,8 +136,10 @@ new #[Layout('components.layouts.auth')] class extends Component
             />
 
             @if (Route::has('password.request'))
+                {{-- 20px of type; its `::after` makes the target 44 and
+                     stops short of the field above and the one below. --}}
                 <flux:link
-                    class="absolute end-0 top-0 text-sm"
+                    class="absolute end-0 top-0 text-sm after:absolute after:-inset-x-2 after:-inset-y-3"
                     :href="route('password.request')"
                     wire:navigate
                 >

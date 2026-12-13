@@ -13,6 +13,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/**,resources/views/**,tests/**,docs/** | .ai/rules/app-views.md |
 | app/Enums/SignInDestination.php,app/Http/Controllers/Auth/SignInLinkController.php,app/Actions/EnterBowlDoor.php,resources/views/livewire/bowl.blade.php | .ai/rules/auth-actions-views-livewire.md |
 | app/Actions/JoinGroup.php,resources/views/livewire/join.blade.php,resources/views/livewire/auth/register.blade.php,resources/views/livewire/group.blade.php | .ai/rules/auth-views-livewire.md |
+| resources/views/livewire/bowl.blade.php,app/Http/Controllers/Auth/VerifyEmailController.php | .ai/rules/auth.md |
 | app/Http/**, routes/** | .ai/rules/boost/http-routes.md |
 | app/Livewire/**, resources/views/** | .ai/rules/boost/livewire-views.md |
 | app/Models/** | .ai/rules/boost/models.md |
@@ -21,6 +22,8 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Notifications/**, app/Jobs/**, app/Console/Commands/** | .ai/rules/commands.md |
 | resources/views/components/boot-splash.blade.php,resources/css/app.css | .ai/rules/components-css.md |
 | resources/views/livewire/pickem-home.blade.php,resources/views/components/group-card.blade.php,app/Support/Lobby.php | .ai/rules/components-support.md |
+| resources/views/livewire/bowl.blade.php,resources/views/components/bowl-hero.blade.php,resources/views/components/pickem-teaser.blade.php,resources/views/livewire/home.blade.php | .ai/rules/components-views-components-views-livewire.md |
+| resources/views/livewire/auth/**,resources/views/sign-in-link.blade.php,resources/views/components/layouts/auth.blade.php,resources/views/components/bowl-card.blade.php,resources/views/components/plate.blade.php,resources/views/components/filter-menu.blade.php | .ai/rules/components-views-components.md |
 | resources/views/components/group-hero.blade.php,resources/views/components/group-icon.blade.php,resources/views/livewire/group.blade.php | .ai/rules/components-views-livewire.md |
 | resources/views/livewire/pickem-home.blade.php,resources/views/livewire/lobby.blade.php,resources/views/components/group-card.blade.php,resources/views/components/group-hero.blade.php | .ai/rules/components.md |
 | app/Support/MemberMessages.php,app/Jobs/SendMemberMessage.php,app/Console/Concerns/SendsMemberMessage.php,app/Notifications/MemberMessageNotification.php | .ai/rules/concerns-notifications.md |
@@ -29,6 +32,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Actions/**,app/Support/**,app/Console/Commands/** | .ai/rules/console-commands.md |
 | app/Services/Contests/** | .ai/rules/contests.md |
 | resources/views/livewire/**, resources/views/mail/**, app/Support/Voice.php, app/Notifications/**, app/Enums/ContentRating.php, app/Enums/TiebreakerMetric.php, app/Support/Cadence.php, resources/views/livewire/bowl.blade.php | .ai/rules/copy-and-voice.md |
+| resources/css/skin.css,tests/Feature/SkinTest.php | .ai/rules/css-feature.md |
 | resources/views/**, resources/css/** | .ai/rules/css.md |
 | public/brand/currency/** | .ai/rules/currency.md |
 | app/Models/**, database/migrations/**, database/factories/**, app/Models/Slate.php | .ai/rules/data-model.md |
@@ -40,9 +44,11 @@ Before planning or editing, find the row whose globs match the file's path and r
 | resources/views/filament/**,app/Filament/** | .ai/rules/filament.md |
 | routes/**,app/Http/** | .ai/rules/http.md |
 | app/Console/Commands/PublishSlatesCommand.php,app/Console/Commands/OpenLobbiesCommand.php,app/Jobs/SpawnSuccessorRoom.php,app/Support/PickemPreflight.php,app/Support/Bowl.php,tests/PickemFixtures.php | .ai/rules/jobs-support-support.md |
+| resources/css/skin.css,app/Support/Skin.php,resources/views/components/skin/**,resources/views/components/layouts/** | .ai/rules/layouts.md |
 | app/Enums/UxSignal.php,app/Actions/RecordUxEvent.php,app/Listeners/**,resources/views/livewire/** | .ai/rules/listeners-views-livewire.md |
 | app/Support/SlateFeasibility.php,app/Support/PickemPulse.php,resources/views/livewire/slate-builder.blade.php,resources/views/components/group-card.blade.php,resources/views/livewire/group.blade.php,resources/views/livewire/pickem-home.blade.php,app/Actions/AutoPublishStandardSlate.php | .ai/rules/livewire-actions.md |
 | app/Livewire/**, resources/views/livewire/**, resources/views/components/** | .ai/rules/livewire-alpine.md |
+| app/Support/Voice.php,app/Notifications/VerifyEmailNotification.php,resources/views/livewire/verify-callout.blade.php,resources/views/livewire/auth/** | .ai/rules/livewire-auth.md |
 | resources/views/livewire/**,app/Livewire/** | .ai/rules/livewire-livewire.md |
 | app/Support/WeekTrends.php,resources/views/livewire/group.blade.php,app/Models/Slate.php | .ai/rules/livewire-models.md |
 | resources/views/livewire/pickem-home.blade.php,resources/views/livewire/lobby.blade.php,app/Support/Lobby.php,routes/web.php | .ai/rules/livewire-support.md |
@@ -50,6 +56,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Support/SlateFeasibility.php,resources/views/livewire/group.blade.php,resources/views/livewire/slate-builder.blade.php,resources/views/livewire/pickem-home.blade.php | .ai/rules/livewire-views-livewire.md |
 | app/Actions/PostToConversation.php,app/Actions/DeleteConversationPost.php,resources/views/livewire/conversation.blade.php | .ai/rules/livewire.md |
 | resources/views/mail/**,resources/views/vendor/mail/**,app/Notifications/** | .ai/rules/mail-notifications.md |
+| resources/views/vendor/mail/**,resources/views/mail/** | .ai/rules/mail.md |
 | app/Http/Middleware/**,bootstrap/app.php,app/Actions/RecordActivity.php | .ai/rules/middleware-actions.md |
 | app/Models/**, database/migrations/**, resources/views/** | .ai/rules/migrations-views.md |
 | app/Support/SignInLink.php,app/Http/Controllers/Auth/SignInLinkController.php,app/Models/User.php,app/Notifications/** | .ai/rules/models-notifications.md |

@@ -231,6 +231,14 @@ describe('a front door, drawn for a thumb', function () {
             ->and(substr_count($form, 'min-h-12'))->toBe(1);
     });
 
+    it('gives "Forgot password?" a 44px target without moving it', function () {
+        $html = $this->get(route('login'))->assertOk()->getContent();
+
+        // 20px of type over the password field's label; its ::after adds
+        // 12px above and below, which is the room it has on both sides.
+        expect($html)->toMatch('/<a[^>]*class="[^"]*\bafter:absolute after:-inset-x-2 after:-inset-y-3\b[^"]*"[^>]*>\s*Forgot password\?\s*<\/a>/s');
+    });
+
     it('gives the way out a 44px target without moving it', function () {
         $html = $this->get(route('login'))->assertOk()->getContent();
 
