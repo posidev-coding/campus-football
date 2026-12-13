@@ -363,7 +363,7 @@ new class extends Component
                     <section class="flex flex-col gap-2" data-bowl-home-standings>
                         <div class="flex items-baseline justify-between gap-3">
                             <h2 class="text-base font-bold">{{ Bowl::CHALLENGE }}</h2>
-                            <flux:link :href="route('bowl.standings')" wire:navigate variant="subtle" class="relative text-sm font-medium after:absolute after:-inset-3">See everybody</flux:link>
+                            <flux:link :href="route('bowl.standings')" wire:navigate variant="subtle" class="relative shrink-0 text-sm font-medium whitespace-nowrap after:absolute after:-inset-3">See all</flux:link>
                         </div>
 
                         @if ($this->standings->isEmpty())
