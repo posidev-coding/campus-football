@@ -216,6 +216,25 @@ dispatching on every render is the opposite of a gate. `CacheOutageTest`
 sweeps `app/` and `resources/views` for a bare `Cache::remember`, so a new one
 fails the suite rather than waiting for the next stall.
 
+**A read-through is not the only way a page reaches Redis**, and the other
+three were still a 500 after CFB-112 (found by CFB-153, which probed every
+screen with the store down):
+
+- **The `throttle` middleware.** `ThrottleUnlessStoreDown` sits over the
+  alias. A GET goes through uncounted, because the limiter is never the lock on
+  a read. A write nobody can count is still refused.
+- **Asking the store something only it knows while rendering**, like the ask
+  cap on Home and /search or the pending phone code on Account.
+  `Remember::orUnknown()` answers null, and the screen draws neither state. The
+  gate in front of the model call still throws.
+- **Dispatching a unique job from `mount()`**, the game page's box score and
+  the player page's log. Taking the unique lock is the store call.
+  `Remember::orSkip()` skips it and the next view asks again.
+
+`RateLimiter` is a singleton built at boot, so pointing the cache at a dead
+Redis in a test leaves every throttle healthy. `breakCacheStore()` hands it the
+broken store as well.
+
 ## An arrow function captures by VALUE, and a mutation inside one is lost
 
 `fn ($g) => $claimed[$g->id] = true` writes to a copy — silently, no warning —

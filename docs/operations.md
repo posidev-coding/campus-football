@@ -31,6 +31,15 @@ budgets and the ESPN limiter are RateLimiter counters in DB 1, so
 `cache:clear` RE-ARMS them — a clear right after a big send hands the day a
 fresh budget it already spent. Clear deliberately, not reflexively.
 
+**A Redis that cannot be reached still 500s a web request at the session**, and
+that is the one touch nothing guards. `StartSession` reads it before any of our
+code runs, on its own connection, so it is the first connect of every page.
+The cache is an accelerator with MySQL behind it; a session is held nowhere
+else, so there is nothing to fall back to, and drawing the page without it
+would show a signed-in reader as a guest. `SESSION_DRIVER=database` is the way
+out (the `sessions` table is already migrated), at the price of a MySQL write
+on every request.
+
 It is also the **only source of historical players.** Rosters publish the
 current season only, so a 2021 player has no roster row to have come from; box
 scores name everyone who took a snap.
