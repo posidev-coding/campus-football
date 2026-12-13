@@ -163,4 +163,53 @@ class Bowl
     {
         return $seat->created_at?->copy()->addDays(self::CONFIRMATION_DAYS);
     }
+
+    /**
+     * "Sun, Dec 20 at 3:14pm ET": the deadline as every surface prints it,
+     * read off the seat and shown in the league's own timezone. One format in
+     * one place, so the bowl screen's band, the nudge on Home and Account and
+     * the mail can never name two different moments. Null when no deadline
+     * can be read: a caller then says it without a date, never with one it
+     * made up.
+     */
+    public static function deadlineLabel(GroupMember $seat): ?string
+    {
+        $deadline = self::confirmationDeadline($seat);
+
+        return $deadline === null
+            ? null
+            : $deadline->timezone(config('cfb.timezone'))->format('D, M j \a\t g:ia').' ET';
+    }
+
+    /**
+     * THE STANDINGS LINE: what somebody seated in the bowl house is told
+     * about an unconfirmed email, as the Voice key and what fills it. The
+     * confirmation mail, the day-11 warning and the nudge on Home and Account
+     * all ask this, and it is the same pair of lines the bowl screen's band
+     * says, split by the same answer: entryCounts().
+     *
+     * Inside the window the line names the deadline. Past it, or when no
+     * deadline can be read, the line carries no date at all: entryCounts()
+     * already says such an entry does not count, and a date nobody can read
+     * is never invented.
+     *
+     * Null for somebody with no seat, who gets the general line, and for a
+     * confirmed reader, who has nothing left to be told.
+     *
+     * @return array{key: string, replace: array<string, string>}|null
+     */
+    public static function confirmationLine(User $user, ?GroupMember $seat = null): ?array
+    {
+        $seat ??= self::seatOf($user);
+
+        if ($seat === null || $user->hasVerifiedEmail()) {
+            return null;
+        }
+
+        $deadline = self::deadlineLabel($seat);
+
+        return $deadline !== null && self::entryCounts($user, $seat)
+            ? ['key' => 'bowl.confirm.window', 'replace' => ['deadline' => $deadline]]
+            : ['key' => 'bowl.confirm.lapsed', 'replace' => []];
+    }
 }

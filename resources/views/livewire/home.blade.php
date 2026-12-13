@@ -89,6 +89,21 @@ new class extends Component
     }
 
     /**
+     * The line the celebration row says: the standings line for somebody
+     * seated in the bowl house (who lands here only when an intended URL
+     * outranked /bowl), the general one for everybody else. Neither names a
+     * Tallboy. The seat is looked up on the celebrating load alone: every
+     * other load renders the row cloaked, and must not pay two queries for
+     * words nobody reads.
+     */
+    public function verifiedKey(): string
+    {
+        return $this->opensToVerified() && \App\Support\Bowl::seatOf(auth()->user()) !== null
+            ? 'verify.celebration.bowl'
+            : 'verify.celebration.body';
+    }
+
+    /**
      * Replay flag from Account's "Replay the tour" — a URL param so the
      * button is a plain link and a replay is shareable in a bug report.
      */
@@ -514,9 +529,11 @@ new class extends Component
          into. It is inert until something dispatches `start-onboarding`. --}}
     <livewire:onboarding />
 
-    {{-- The verify nudge leads the page for an unverified account: it pays
-         (the first Tallboy and XP), and the clock under it is real. The
-         component renders nothing for guests and the verified.
+    {{-- The verify nudge leads the page for an unverified account: the
+         clock under it is real, and for somebody seated in the bowl house
+         so is the deadline it names (the callout swaps in the standings
+         line itself). It sells no Tallboy. The component renders nothing
+         for guests and the verified.
 
          It also stands down for the length of the guided tour — the same
          first-run attention budget the install and push banners wait on
@@ -550,8 +567,12 @@ new class extends Component
     >
         <flux:icon.check-badge class="size-4 shrink-0 text-emerald-600 dark:text-emerald-500" />
 
-        <p class="min-w-0 flex-1 text-sm text-zinc-700 dark:text-zinc-300">
-            {{ App\Support\Voice::line('verify.celebration.body') }}
+        {{-- wire:ignore: the line is chosen on the celebrating load, and
+             the flash that chose it is gone on every later request. Without
+             it a morph would swap a bowl player's line for the general one
+             while they were reading it. --}}
+        <p wire:ignore class="min-w-0 flex-1 text-sm text-zinc-700 dark:text-zinc-300">
+            {{ App\Support\Voice::line($this->verifiedKey()) }}
         </p>
 
         <flux:button

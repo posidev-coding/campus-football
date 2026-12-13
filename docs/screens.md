@@ -1129,9 +1129,10 @@ links at all: they are joined from the lobby.
 
 `/verified` (`auth.verified`, route `verification.done`) is where a verify
 click lands for a reader the server knows runs the installed app
-(`User::hasInstalled()`). Its one job is to END the browser tab: celebrate
-the payout, then point at the home-screen icon — which is why it wears the
-AUTH layout. Full app chrome would invite staying in the browser and
+(`User::hasInstalled()`). Its one job is to END the browser tab: say what
+the tap did (the account is kept; for a bowl player, the picks stay on the
+standings — never a Tallboy), then point at the home-screen icon — which is
+why it wears the AUTH layout. Full app chrome would invite staying in the browser and
 training a browser-tab twin of the app; the auth layout is the established
 interstitial frame and already carries the depth-aware Back.
 

@@ -41,11 +41,18 @@ class VerificationReminderNotification extends Notification implements ShouldQue
     {
         $days = ['days' => User::VERIFICATION_REMINDER_LEAD_DAYS];
 
+        // Somebody seated in the bowl house is told what the tap does for
+        // their picks (Bowl::confirmationLine, the bowl screen's own band);
+        // everybody else, that it keeps the account. Neither names a Tallboy.
+        $standings = Bowl::confirmationLine($notifiable);
+
         return (new MailMessage)
             ->subject(Voice::line('mail.reminder.subject', $days, $notifiable).' — '.Brand::name())
             ->greeting('Hey, '.$notifiable->first_name.'.')
             ->line(Voice::line('mail.reminder.intro', $days, $notifiable))
-            ->line(Voice::line('mail.reminder.outro', $days, $notifiable))
+            ->line($standings === null
+                ? Voice::line('mail.reminder.outro', $days, $notifiable)
+                : Voice::line($standings['key'], $standings['replace'], $notifiable))
             ->action('Confirm my email', $this->verificationUrl($notifiable))
             ->line("If this wasn't you, do nothing — the account removes itself.")
             ->salutation('— '.Brand::name());

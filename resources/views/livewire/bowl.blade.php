@@ -274,15 +274,15 @@ new class extends Component
         return auth()->check() && Bowl::entryCounts(auth()->user(), $this->mySeat);
     }
 
-    /** "Sun, Dec 20 at 3:14pm ET": when an unconfirmed entry stops counting, read off the seat. */
+    /**
+     * "Sun, Dec 20 at 3:14pm ET": when an unconfirmed entry stops counting,
+     * read off the seat. Bowl::deadlineLabel() owns the format, so this band,
+     * the nudge on Home and Account and the mail all print the same moment.
+     */
     #[Computed]
     public function deadlineLabel(): ?string
     {
-        $deadline = $this->mySeat === null ? null : Bowl::confirmationDeadline($this->mySeat);
-
-        return $deadline === null
-            ? null
-            : $deadline->timezone(config('cfb.timezone'))->format('D, M j \a\t g:ia').' ET';
+        return $this->mySeat === null ? null : Bowl::deadlineLabel($this->mySeat);
     }
 
     /**

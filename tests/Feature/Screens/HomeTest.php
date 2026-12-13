@@ -805,19 +805,22 @@ describe('order follows the user', function () {
 });
 
 describe('the verify nudge', function () {
-    it('leads the page for an unverified account, reward first and one row tall', function () {
+    it('leads the page for an unverified account, one row tall and selling no Tallboy', function () {
         /*
          * Session-dismissable by design: sessionStorage dies with the browser
          * session, so the nudge returns next visit — the 14-day self-destruct
          * clock is real. The dismissal key is pinned here so a rename cannot
          * silently promote it to the install banner's forever-localStorage.
          * One sentence, one row: the nudge shrank after review because it
-         * was taxing the screen it sells — the Tallboy still leads.
+         * was taxing the screen it sells. It says what confirming does and
+         * advertises no reward (bowl slice 10; ConfirmationCopyTest holds
+         * the rest).
          */
         $this->actingAs(User::factory()->unverified()->create())
             ->get(route('home'))
             ->assertOk()
-            ->assertSee('Tallboy and XP waiting on it')
+            ->assertSee('It keeps your account, and picks need it.')
+            ->assertDontSee('Tallboy and XP waiting on it')
             ->assertSee('Resend')
             ->assertSee(route('verification.notice'))
             ->assertSee('cfb.verify.dismissed')
