@@ -5,6 +5,9 @@ use App\Models\User;
 use App\Notifications\VerifyEmailNotification;
 use App\Support\Brand;
 use App\Support\Skin;
+use Illuminate\Mail\Markdown;
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\View;
 
 /*
  * THE SEASONAL SKIN (bowl-pickem.md slice 10, part 2).
@@ -419,6 +422,23 @@ describe('mail', function () {
             ->and($button)->toEndWith('background-color: '.Skin::COLORS['frost'].'; border-color: '.Skin::COLORS['frost'].';">')
             ->and($html)->not->toContain('<svg');
     })->with('skins');
+
+    it('keeps the button one HTML block, where Markdown cannot read its label', function (mixed $skin) {
+        // The button renders inside the message body, which Markdown parses,
+        // and a blank line ends an HTML block. A comment or a directive on a
+        // line of its own between the button's tags leaves one — and then a
+        // caller's label (a Bowl Group's name) is read as Markdown and
+        // `[x](https://…)` becomes a live link. The skin's color is computed
+        // above the table for exactly this reason.
+        config(['cfb.skin' => $skin]);
+        View::replaceNamespace('mail', [resource_path('views/vendor/mail/html')]);
+
+        $button = Blade::render('<x-mail::button url="https://example.test/in">[x](https://evil.example)</x-mail::button>');
+
+        expect(trim($button))->not->toMatch('/\n[ \t]*\n/')
+            ->and((string) Markdown::parse($button))->not->toContain('href="https://evil.example"')
+            ->toContain('[x](https://evil.example)</a>');
+    })->with(['holiday' => [Skin::HOLIDAY], 'winter' => [Skin::WINTER], 'no skin' => [null]]);
 
     it('is the mail that always shipped with no skin', function (mixed $value) {
         config(['cfb.skin' => $value]);
