@@ -12,8 +12,8 @@ dark, and Home on a desktop. Its scene and lights are written to be lifted.
 
 | Checkpoint | What | Branch | State |
 | --- | --- | --- | --- |
-| 1 | The look | `bowl-refresh-1-look` | In review: [PR 278](https://github.com/posidev-coding/campus-football/pull/278) |
-| 2 | Tabs and Standings | `bowl-refresh-2-tabs` | Not started |
+| 1 | The look | `bowl-refresh-1-look` | Merged: [PR 278](https://github.com/posidev-coding/campus-football/pull/278) |
+| 2 | Tabs and Standings | `bowl-refresh-2-tabs` | In review: [PR 279](https://github.com/posidev-coding/campus-football/pull/279) |
 | 3 | Home | `bowl-refresh-3-home` | Not started |
 | 4 | Compact cards and live scores | `bowl-refresh-4-picks` | Not started |
 | 5 | Production check, then the invite | none | Not started |
@@ -452,6 +452,28 @@ the regular-season Home, and any change to League beyond its tab.
 
 Each session adds what the next one needs and could not guess. Newest first.
 
+- **Checkpoint 2, Dec 13.** The tabs and the Standings screen are built. What the
+  next ones need:
+  - `PlaysBowl` brings a `#[Locked] refusals`. `SearchLockedPropertiesTest` checks
+    which locked names signed-out Home carries, so `bowl-home` will trip it (3).
+  - `OpensBowlDoor` has two hooks: `doorGroup()` (the group to seat them in) and
+    `here()` (where the emailed link lands). Home overrides `here()` (3).
+  - The row formatting ("You", "Pat S.") and the tally live in `bowl-standings`,
+    not in the trait. Home's top three needs them shared, not copied (3).
+  - Until checkpoint 3 lands, League is reached only by URL and Home's blocks. The
+    tour steps over the missing League tab.
+  - `x-bowl-bar` is the night row on a seated screen. The lights go in it, above
+    the strip. It isn't sticky; the running count under it still is (4).
+  - `x-skin.scene` takes `:pines`. The strip's pines stand taller than its 74px of
+    room, so words right above one need them lowered (the bar uses 0.6).
+  - Bar and header share one sky through `:has([data-bowl-hero], [data-bowl-bar])`.
+    Home's new scene joins that list, unless it uses `x-bowl-hero` (3).
+  - At a fractional screen scale the door's band and the sign-in screen can show a
+    faint line under the snowbank. The bar avoids it: the lower half of its
+    background is the page's color. The same line would fix those two.
+  - `bowlScreen()` and `bowlScreenPlayer()` moved to `tests/PickemFixtures.php`.
+  - The unconfirmed band is on Standings too, where it says why a row is marked.
+    The list in checkpoint 2 left it out.
 - **Checkpoint 1, Dec 13.** The look is built. What the next ones need:
   - The scene is `<x-skin.scene size="hero|strip">`. It goes in a positioned,
     `isolate` host whose bottom padding is the scene's room: 204px for `hero`,
