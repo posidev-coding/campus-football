@@ -13,8 +13,8 @@ dark, and Home on a desktop. Its scene and lights are written to be lifted.
 | Checkpoint | What | Branch | State |
 | --- | --- | --- | --- |
 | 1 | The look | `bowl-refresh-1-look` | Merged: [PR 278](https://github.com/posidev-coding/campus-football/pull/278) |
-| 2 | Tabs and Standings | `bowl-refresh-2-tabs` | In review: [PR 279](https://github.com/posidev-coding/campus-football/pull/279) |
-| 3 | Home | `bowl-refresh-3-home` | Not started |
+| 2 | Tabs and Standings | `bowl-refresh-2-tabs` | Merged: [PR 279](https://github.com/posidev-coding/campus-football/pull/279) |
+| 3 | Home | `bowl-refresh-3-home` | In review: [PR 280](https://github.com/posidev-coding/campus-football/pull/280) |
 | 4 | Compact cards and live scores | `bowl-refresh-4-picks` | Not started |
 | 5 | Production check, then the invite | none | Not started |
 
@@ -452,6 +452,30 @@ the regular-season Home, and any change to League beyond its tab.
 
 Each session adds what the next one needs and could not guess. Newest first.
 
+- **Checkpoint 3, Dec 13.** Home is built: `livewire/bowl-home`. What the next ones
+  need:
+  - `BowlLights::for($slate->games, $this->myPicks)` and `<x-bowl-lights :lights>`
+    are ready for the sticky bar; `:sag="10"` is the mockup's shallower string. The
+    string needs a dark band and its count in words beside it (4).
+  - Home has no poll. Its cards are the ids locked in `upNextIds` at mount, so a
+    poll can refresh scores and moves nothing (4).
+  - Home draws today's `x-bowl-card` with `when="date"`. Restyle the card and Home
+    follows; check Home's `lg` column, about 520px wide, as well as 390 (4).
+  - "Follow along" goes to `/bowl#bowl-played`, and the Played fold opens on that
+    hash. When "On now" moves to the top, change the link in `bowl-home` and drop
+    the fold's hash check with it (4).
+  - `ReadsBowlStandings` is the one reader of `BowlBoard::rows()` for both screens,
+    so the 30-second cache goes there. It hands out plain arrays already (4).
+  - Shared by the bowl screens now: `partials/bowl-row`, `bowl-start`,
+    `bowl-group-invite`, `bowl-verified`.
+  - Reading Home takes no seat; the first pick does. `/bowl` still seats on arrival.
+  - The founder cut a headline because the swear was only filler. Make the line
+    work without the word first.
+  - Not in the plan: the tab bar climbed the page during a pull to refresh. Fixed
+    in `bottom-nav`, proven with iOS's numbers but not on a phone: check it (5).
+  - The blur over the top of the installed app is an open iOS bug (WebKit 301994),
+    not ours. It takes the page's background color, so it shows most over night.
+  - This Mac has no Xcode, so nothing can be checked in the iOS Simulator.
 - **Checkpoint 2, Dec 13.** The tabs and the Standings screen are built. What the
   next ones need:
   - `PlaysBowl` brings a `#[Locked] refusals`. `SearchLockedPropertiesTest` checks

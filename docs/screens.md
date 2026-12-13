@@ -50,19 +50,8 @@ The Pick'em teaser card WAS deliberately inert; the Picks area is REAL now
 navigates there. Outside the `pickem` flag the teaser still wears "Coming
 soon", matching the promise both pick'em doors keep for outsiders.
 
-**While the bowl pick'em is open the card is the bowl's door, and it leads
-the page** (bowl-pickem.md, slices 9 and 10). The picks strip yields its slot
-for everybody then (`pickemCards` is empty while `Bowl::isOpen()`), so the one
-card every reader sees — a guest included — is the bowl's. It used to sit
-where the strip does: fourth on the page, under the team callout, the swiper
-and College GameDay, drawn as the dashed row that was built to look inert. In
-bowl season it is the one thing happening, so it renders first (above the
-next-up nudge and the onboarding card) and wears the bowl screen's own band —
-`x-bowl-hero`'s surface, dark with or without a skin and the night sky under
-one — which makes the door on Home and the screen behind it visibly the same
-place. It is still ONE link to `Bowl::PATH` (the arrow is a mark, not a second
-control) and it still drops the tour's room anchor. Closed, the card is the
-dashed row in the picks slot it always was. `PicksParedDownTest` pins both.
+**While the bowl pick'em is open none of this renders**: Home is
+`livewire/bowl-home` then. See the next section.
 
 The
 wallet chips (`x-wallet-chips`: Tallboy balance and XP are REAL sums
@@ -103,6 +92,61 @@ into an observed list needs the same treatment.
 
 `TeamGlance::fbsTeams()` is the one FBS picker list, shared by Account's
 follow search and Home's quick add so the two cannot drift.
+
+## Home while the bowl pick'em is open
+
+`livewire/home` has one branch. While `Bowl::isOpen()` it mounts
+`livewire/bowl-home` and nothing else: no brand bar, wallet chips, onboarding
+wizard, tour, swiper, news or rail. Closed, it is the Home above. `BowlHomeTest`
+holds every state (bowl-season-refresh.md, checkpoint 3).
+
+Signed in, top to bottom:
+
+1. **The scene** (`x-bowl-scene`): the wordmark and a search button on a phone,
+   the string of lights, one headline, one line of fact.
+2. **One button**, on the snow. It and the headline are one state:
+
+   | State | Headline | Button |
+   | --- | --- | --- |
+   | `live` | "2 games on right now." | Follow along (`/bowl#bowl-played`, which opens the fold) |
+   | `results` | "11-3. 3rd of 24." | Pick the next games |
+   | `idle` (nothing open, or a record and everything picked) | the record | See the standings |
+   | `none` / `some` | "37 games. None picked." / "12 lit. 25 to go." | Make your picks / Keep picking |
+   | `all` | "All 37 lit." | Invite your people (down the page) |
+
+3. The "you're confirmed" row or the confirm band, when either applies.
+4. **Up next**: three games, live first, then unpicked, then picked. The ids are
+   chosen in `mount()` and locked for the visit (`upNextIds`), so neither a pick
+   nor a kickoff moves a card.
+5. **Standings**: the top three and the reader's row. Before the first final
+   there is no order, so it says how many are in and when it starts.
+6. **Play your own people**: the group's invite, or Start a group.
+7. News · Teams · League stats, the only way to League without its tab.
+
+A guest gets the low scene, the door and three read-only games. The door lands
+back on Home.
+
+**Reading Home seats nobody.** `/bowl` and Standings seat a signed-in reader on
+arrival. Home is where everybody lands, and a seat starts a confirmation window,
+so here the first pick takes the seat.
+
+**The headline keeps two lines of room on a phone**, so a pick that changes it
+never moves the cards. Keep every `bowl.home.*` line short enough for two.
+
+**The lights are the scorecard.** `App\Support\BowlLights` turns the slate and
+the reader's own picks into `open | picked | won | lost | missed`, and only a
+stored grade decides a bulb: an ungraded final stays lit. `x-bowl-lights` draws
+it with no skin too, hidden from a screen reader, so the same fact is always in
+words beside it.
+
+**Search is the same panel** (`:compact="true"`). Closed, its real input lies
+invisible over a round button, because iOS raises the keyboard for a field that
+was tapped. It is mounted outside the scene: the scene is its own stacking
+context and would trap the panel.
+
+While the bowl is open the header's "Sign up" and login's "Create an account" go
+to the bowl door, the header drops the wallet chips, and Account hides "Replay
+the tour". `/register` still works by URL.
 
 ## Home's nav scrolls; the search bar is what pins
 

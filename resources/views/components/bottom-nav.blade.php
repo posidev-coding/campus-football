@@ -59,9 +59,14 @@
 
             // Never a default: with no visualViewport to read, or in a tab,
             // there is no disagreement to correct and the bar sits at 0.
+            //
+            // A pull past the top reads as a NEGATIVE offsetTop. That is the
+            // page being stretched, not a gap under the bar: counted, the bar
+            // climbed by the length of the pull, and a pull that reloads froze
+            // it there until the fresh page arrived.
             let gap = standalone && viewport
                 ? Math.max(0, Math.round(
-                    document.documentElement.clientHeight - viewport.height - viewport.offsetTop
+                    document.documentElement.clientHeight - viewport.height - Math.max(0, viewport.offsetTop)
                 ))
                 : 0;
 

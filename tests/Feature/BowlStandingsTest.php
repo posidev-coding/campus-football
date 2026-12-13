@@ -242,9 +242,11 @@ describe('the table', function () {
         // The screen formats rows. A second opinion about who counts — the
         // entries table, the verified column, the window's length — would
         // be one more place for the pick action and the standings to
-        // disagree, so none of them may appear in either screen or in what they share.
+        // disagree, so none of them may appear in any screen or in what they share.
         $screen = file_get_contents(resource_path('views/livewire/bowl-standings.blade.php'))
             .file_get_contents(resource_path('views/livewire/bowl.blade.php'))
+            .file_get_contents(resource_path('views/livewire/bowl-home.blade.php'))
+            .file_get_contents(app_path('Livewire/Concerns/ReadsBowlStandings.php'))
             .file_get_contents(app_path('Livewire/Concerns/PlaysBowl.php'));
 
         expect($screen)->toContain('BowlBoard::rows($this->slate, $this->standingsGroup)')

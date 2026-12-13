@@ -449,10 +449,7 @@ new class extends Component
     #[Computed]
     public function pickemCards()
     {
-        // While the bowl pick'em is the Picks tab the strip yields to the
-        // teaser, which is the bowl's door then: "All your picks" would
-        // only redirect there (bowl-pickem.md, slice 9).
-        if (auth()->guest() || $this->bowlOpen) {
+        if (auth()->guest()) {
             return collect();
         }
 
@@ -469,9 +466,9 @@ new class extends Component
 
     /**
      * Whether the bowl pick'em is the Picks tab right now — App\Support\Bowl's
-     * one answer, asked ONCE for the three places Home reads it: the picks
-     * strip, the teaser and the foot door. The config half is asked first,
-     * so the regular season spends no query here.
+     * one answer. Open, the whole page is <livewire:bowl-home> and nothing
+     * below it renders or is asked for. The config half is asked first, so
+     * the regular season spends no query here.
      */
     #[Computed]
     public function bowlOpen(): bool
@@ -510,6 +507,12 @@ new class extends Component
 }; ?>
 
 <div class="flex flex-col gap-6">
+    {{-- BOWL SEASON IS ITS OWN HOME (bowl-season-refresh.md, checkpoint 3).
+         One branch, and nothing below it runs: no brand bar or wallet chips,
+         no onboarding wizard, no tour, no team swiper, no news. --}}
+    @if ($this->bowlOpen)
+        <livewire:bowl-home />
+    @else
     {{-- The brand bar. Scrolls away; the search bar below it is what pins.
          The slot carries the gamification chips it was reserved for — signed
          in only, because the balance is yours. --}}
@@ -585,18 +588,6 @@ new class extends Component
             aria-label="Dismiss"
         />
     </div>
-
-    {{-- THE BOWL PICK'EM'S DOOR LEADS THE PAGE WHILE IT IS OPEN (slice 10).
-         In bowl season it is the one thing happening, and it used to be the
-         fourth thing on the page: under the team callout, the swiper and
-         College GameDay. The same card, for the same readers (everybody,
-         a guest included), moved up — the picks slot below stands empty
-         while this is here. It is static, so it cannot move the swiper out
-         from under the tour's first coach mark the way a resolving nudge
-         would. --}}
-    @if ($this->bowlOpen)
-        <x-pickem-teaser :bowl="true" />
-    @endif
 
     {{-- THE NEXT-UP SLOT: the one thing to do next, from PickemPulse's
          ladder. One card, tone-tinted, whole-card CTA. It yields to the
@@ -1032,10 +1023,8 @@ new class extends Component
                 />
             @endforeach
         </section>
-    @elseif (! $this->bowlOpen)
-        {{-- While the bowl pick'em is open this card is its door, and it
-             leads the page (above). --}}
-        <x-pickem-teaser :bowl="false" />
+    @else
+        <x-pickem-teaser />
     @endif
 
     @if ($this->games->isNotEmpty())
@@ -1095,9 +1084,7 @@ new class extends Component
          flag is open, the League otherwise. No data-tour here; the picks
          slot above already carries the room anchor. --}}
     @auth
-        {{-- Not the Lobby while the bowl pick'em is open: that door
-             redirects to /bowl, so the League takes the slot instead. --}}
-        @php $footOpen = ! $this->bowlOpen && (config('cfb.pickem_open') === true || (bool) auth()->user()?->isAdmin()); @endphp
+        @php $footOpen = config('cfb.pickem_open') === true || (bool) auth()->user()?->isAdmin(); @endphp
 
         @if ($footOpen)
             <x-link-row :href="route('pickem.lobby')" title="Find a room">
@@ -1121,5 +1108,6 @@ new class extends Component
          lesson), and being last keeps it above nothing it should be under. --}}
     @if ($this->showTour)
         <livewire:tour />
+    @endif
     @endif
 </div>

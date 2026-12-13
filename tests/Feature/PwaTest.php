@@ -133,6 +133,14 @@ describe('the bottom tab bar', function () {
         expect($nav)->toContain('window.cfbViewportBottomBound');
     });
 
+    it('does not climb the page when a pull stretches it past the top', function () {
+        // iOS reports the overscroll as a negative offsetTop, and subtracting
+        // one ADDS it: the bar rose by the length of the pull (Dec 13, a
+        // phone's pull to refresh). Only a positive offset is a real one.
+        expect(file_get_contents(resource_path('views/components/bottom-nav.blade.php')))
+            ->toContain('clientHeight - viewport.height - Math.max(0, viewport.offsetTop)');
+    });
+
     it('keeps a pre-JS fallback that reproduces the old behavior exactly', function () {
         expect(file_get_contents(resource_path('css/app.css')))
             ->toContain('--viewport-bottom: 0px');

@@ -104,13 +104,16 @@ class Rail
     /**
      * The panels for the current route, or [] for full width.
      *
+     * Home has none while the bowl pick'em is open: the page is bowl-home,
+     * which lays out its own two columns at `lg`.
+     *
      * @return list<string>
      */
     public static function panels(): array
     {
         foreach (self::MAP as $route => $panels) {
             if (request()->routeIs($route)) {
-                return $panels;
+                return $route === 'home' && Bowl::isOpen() ? [] : $panels;
             }
         }
 

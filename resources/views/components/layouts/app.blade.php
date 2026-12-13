@@ -129,8 +129,13 @@
                          chips Home's brand bar carries below `sm`, where this
                          header does not exist. Same `data-tour` key on both:
                          the tour spotlights whichever is visible. --}}
+                    {{-- Put away while the bowl pick'em is open: it pays no
+                         XP and takes no Tallboy, so the chips would count
+                         something the season on screen never touches. --}}
                     @auth
-                        <x-wallet-chips data-tour="wallet" />
+                        @unless (App\Support\Bowl::isOpen())
+                            <x-wallet-chips data-tour="wallet" />
+                        @endunless
                     @endauth
 
                     {{-- The wrapper exists to carry the tour's spotlight
@@ -226,7 +231,9 @@
                         </form>
                     @else
                         <flux:button :href="route('login')" wire:navigate size="sm" variant="ghost">Log in</flux:button>
-                        <flux:button :href="route('register')" wire:navigate size="sm" variant="primary">Sign up</flux:button>
+                        {{-- The bowl door IS the sign-up while the bowl pick'em
+                             is open. /register still works by URL. --}}
+                        <flux:button :href="App\Support\Bowl::isOpen() ? route('bowl') : route('register')" wire:navigate size="sm" variant="primary">Sign up</flux:button>
                     @endauth
                 </div>
             </div>

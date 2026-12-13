@@ -22,7 +22,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Notifications/**, app/Jobs/**, app/Console/Commands/** | .ai/rules/commands.md |
 | resources/views/components/boot-splash.blade.php,resources/css/app.css | .ai/rules/components-css.md |
 | resources/views/livewire/pickem-home.blade.php,resources/views/components/group-card.blade.php,app/Support/Lobby.php | .ai/rules/components-support.md |
-| resources/views/livewire/bowl.blade.php,resources/views/components/bowl-hero.blade.php,resources/views/components/pickem-teaser.blade.php,resources/views/livewire/home.blade.php | .ai/rules/components-views-components-views-livewire.md |
+| resources/views/livewire/bowl.blade.php,resources/views/components/bowl-hero.blade.php,resources/views/components/pickem-teaser.blade.php,resources/views/livewire/home.blade.php,resources/views/livewire/bowl-home.blade.php,resources/views/components/bowl-scene.blade.php | .ai/rules/components-views-components-views-livewire.md |
 | resources/views/livewire/auth/**,resources/views/sign-in-link.blade.php,resources/views/components/layouts/auth.blade.php,resources/views/components/bowl-card.blade.php,resources/views/components/plate.blade.php,resources/views/components/filter-menu.blade.php | .ai/rules/components-views-components.md |
 | resources/views/components/group-hero.blade.php,resources/views/components/group-icon.blade.php,resources/views/livewire/group.blade.php | .ai/rules/components-views-livewire.md |
 | resources/views/livewire/pickem-home.blade.php,resources/views/livewire/lobby.blade.php,resources/views/components/group-card.blade.php,resources/views/components/group-hero.blade.php | .ai/rules/components.md |
