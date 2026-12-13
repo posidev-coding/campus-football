@@ -731,8 +731,8 @@ for Friday's games. Starting the slate on Dec 18 puts five days between the
 opening and the first lock instead of two, so anybody who joins by Friday
 morning has a whole entry. That slack is for people to arrive in. It is not a
 reason to move the opening off Sunday. The first lock is 11:00am on a workday,
-so Thursday evening's reminder is the one that matters. If something still has to go, cut in this order:
-slice 10, the deadline nudge, the daily reminder. Self-serve groups go last;
+so Thursday evening's reminder is the one that matters. If something still has to go, cut the
+deadline nudge before the daily reminder. Self-serve groups go last;
 they are the only way this reaches anyone the founder cannot reach himself.
 
 **The thank-you and the opening were built together as slice 7 (#270, merged
