@@ -690,22 +690,29 @@ inside `<body>`, so `x-data` in `<head>` is never picked up.
 
 ## The seasonal skin is one attribute and one stylesheet
 
-`CFB_SKIN=holiday` or `CFB_SKIN=winter` (bowl-pickem.md slice 10). Unset, or any
-other value, is no skin and the app renders exactly as it does without one —
+`CFB_SKIN=holiday` (bowl-season-refresh.md, checkpoint 1). Unset, or any other
+value, is no skin and the app renders exactly as it does without one —
 `App\Support\Skin::current()` is the only reader and it answers `null` for
-everything but those two words. There is no default.
+everything but that word. There is no default. (A second skin, `winter`, was
+retired on Dec 13, 2026; the value now means no skin.)
 
 A skin is **one attribute on the root element** — `data-skin` — on the app and
 auth layouts, and never the admin panel (its own layout, its own stylesheet).
 Everything it does is in `resources/css/skin.css`, under that attribute. It may
-re-point colors and draw ornaments; it may not move, resize or reflow anything.
+re-point colors, draw the scene, and make room for the scene in the places that
+carry one. It may not move or resize anything on a screen that carries none.
 
-**The look** is a cold clear night with warm light: a midnight header, a deep
-evergreen tab bar with the current tab in gold, snow-white surfaces in light
-mode and a midnight page in dark, warm gold kept as the accent, and a frost
-blue to act with. The action color is not red (it reads as destructive beside
-an error state) and not green (a won pick is emerald): hue 205° against
-emerald's 160° and red's 0°.
+**The look is a night game, and the page is the snow.** The bars are midnight,
+the current tab is a lit gold with no chip behind it, and the sky over a screen
+ends in a snowbank drawn in the page's own color: snow white in light mode,
+night in dark. Cards are white on it, so they stand out.
+
+**Two action colors, and Flux already keeps them apart.** Its accent is what
+`variant="primary"` paints with: berry, for the one button a screen wants
+pressed. Its accent *content* is what a text link is drawn in, and the literal
+blue scale is what pins, links and selected states use: both are the link blue,
+so prose never goes red. Switches, checkboxes and radios fill with the accent
+too, so they are handed the link blue by name; a berry switch reads as an error.
 
 **Two cascade facts carry the whole thing**, and both look like mistakes:
 
@@ -731,53 +738,62 @@ different color.
 re-pointed *for the bar alone* (dark steps become light type, light steps become
 faint fills) and handed back to anything that opens out of it — a menu and the
 search palette are page surfaces that merely live in the header's markup. The
-two chrome handles, `data-skin-chrome="header"` and `="tabs"`, are rendered only
-while a skin is set.
+chrome handles, `data-skin-chrome="header"`, `="tabs"` and `="brand"` (Home's
+brand bar, which is the night bar on a phone, where the header is empty), are
+rendered only while a skin is set.
 
-**Ornaments** are empty `aria-hidden` elements from `<x-skin.ornament name>`,
-rendered only for a skin that wears them (`Skin::ORNAMENTS`), each absolutely
-positioned with no pointer events:
+**The bar bleeds without leaving the column.** The header sits inside the
+centered column, so it is painted out to both edges by a blurless box-shadow cut
+to its own height with `clip-path`. Its snowbank is two masked fills INSIDE its
+bottom edge, under its type. Anything `100vw` wide counts the scrollbar, so the
+root and the body cut sideways overflow with `clip`. Never `hidden` on the
+body: that makes it a scroll container and every sticky bar stops sticking.
 
-| Ornament | Skins | Where |
+**The scene** is `<x-skin.scene size="hero|strip">`: one 1440-wide drawing
+cropped from the middle, with the goalpost, both floodlight towers and the near
+pines inside the middle 390. It renders nothing with no skin. Its host is the
+positioned box and gives it room with bottom padding:
+
+| Where | Size | Room |
 | --- | --- | --- |
-| `snowcap` | both | along the header's lower edge; hidden below `sm` when the header has no section strip (it has no height there) |
-| `snowfall` | both | behind the top of Home and the bowl screen; the skin's ONE animation, none under reduced motion |
-| `lights` | holiday | across the bowl screen's top, in the page's own top padding |
-| `sprig` | holiday | beside the bowl screen's heading |
+| The bowl screen's band (`x-bowl-hero`), full-bleed | `hero` | 204px, or 14.167vw past 1440px |
+| Home's bowl door (`[data-bowl-teaser]`), in its card | `strip`, at three quarters and with no towers | 96px |
+| The auth layout, behind Back | `strip` | its own 8rem, or 10.417vw |
 
-Cranberry lives in the holiday's two ornaments and nowhere else.
+**Only the snowbank may touch the scene's bottom edge.** Anything else drawn
+down there shows as a hairline of sky between the bank and the page.
 
-**On the bowl screen the ornaments hang where the screen's top is.** A seated
-reader's screen starts with tabs, so the snowfall and the lights sit at the
-page's top. A state with no tabs starts with the band (`x-bowl-hero`), so they
-hang INSIDE the band and the page's own are not rendered: snow on a night sky
-reads as snow, and the same flakes over a white form read as dust. The band is
-the skin's midnight-into-evergreen gradient, and Home's bowl door
-(`[data-bowl-teaser]`) wears the same surface.
+**Snow falls between the words and the snowbank, never over type.** It is the
+skin's one animation, in a box that clips: it ends on the bank and is no taller
+than the room the host pads, so no flake can reach a word. That matters most
+when it is still. Under reduced motion a flake hangs where it was drawn for as
+long as the page is open, and an earlier skin had one on the Picks tab's label
+(it read "Ricks"). `SkinTest` adds up the bank, the fall and the padding.
 
-**Where a flake RESTS matters more than how it falls.** Under reduced motion
-the snowfall does not animate, so its flakes hang where they are drawn for as
-long as the page is open. The audit found one on the Picks tab's label (it read
-"Ricks") and one on the wordmark. The tile is 240px wide and repeats, so every
-flake has a twin 240px to its right; the three in the first 96px sit in the
-page's 16px gutter, up among the lights, or right of a screen's first words,
-and none where Home puts a member's wallet chips. In the band, resting snow is
-masked to the strip above the title. `SkinTest` holds the flake positions to
-those zones — move one and it says which words it landed on.
+**Half the app's panels are a bordered box with no fill**, which read as a card
+on a white page and as a hole on snow. skin.css fills exactly that idiom
+(`border border-zinc-200`, rounded, no fill said anywhere). A new panel either
+matches it or says its own fill. Pick cards are left alone: their fill is the
+pick.
 
 **Every re-pointed color is held to 4.5:1 by test, not by eye.** `SkinTest`
-computes the ratio for each pairing the skin creates (type on snow, on the sky
-wash behind the tabs, on the band's two ends, on the tinted own-row) from the
-stylesheet's own values. Two of them were under: light-mode muted type on the
-wash was 4.19 (it is `--skin-slate` now, 5.28 on snow and 4.84 on the wash),
-and the you-strip's label was 4.46 (blue-700 is re-pointed, 4.74).
+computes the ratio for each pairing the skin creates (type on snow, on a chip,
+on a blue tile, on the bar, and on the sky with the floodlights' glow behind it)
+from the stylesheet's own values. One was under when the rendered pages were
+measured: the quietest light-mode type on a chip was 4.18.
 
-**Mail** takes the same colors inline — the header band, the paper behind the
-card, the button, and a link in the body (which otherwise stays the theme's
-blue beside a frost button) — from `Skin::COLORS`, because a mail client reads
-no custom property. With no skin none of it is printed and the mail is
-byte-for-byte the one that always shipped. `SkinTest` holds that palette and the stylesheet's to the same eight
+**Mail** takes the same colors inline, from `Skin::COLORS`, because a mail client
+reads no custom property: the night header, the paper behind the card, the berry
+button, and a link in the body. Its field is a PNG, because Gmail strips SVG,
+and a client that blocks images still shows the wordmark on the night. With no
+skin none of it is printed and the mail is byte-for-byte the one that always
+shipped. `SkinTest` holds that palette and the stylesheet's to the same eight
 values, and fails on any selector in skin.css that is not gated on `[data-skin`.
+
+**The two pictures are exports of the scene**, in `public/brand/skin/`:
+`mail-header.png` and `og-bowl.png`, the 1200×630 card a `/bowl` link unfurls
+as. Redraw the scene and they are stale. `/__skin-art` (local only) lays them
+out, and `resources/views/dev/skin-art.blade.php` says how to export them.
 
 **`phpunit.xml` pins `CFB_SKIN` unset**, like `BOWL_OPEN`: a developer wearing a
 skin locally would otherwise have every page the suite reads rendered with skin

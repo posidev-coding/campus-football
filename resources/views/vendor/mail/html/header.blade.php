@@ -5,15 +5,26 @@
 
     /*
      * THE SEASONAL SKIN reaches mail here, so the opening mail matches the
-     * app it links to: a midnight band with the wordmark in snow and a gold
-     * rule under it. Inline for the reason every color in this file is
-     * inline, and each one falls back to exactly what it was — with no skin
-     * Skin::color() is null and this header is the one that always shipped.
+     * app it links to: the wordmark in snow on the night, and the field under
+     * it. The field is a PNG of x-skin.scene, because Gmail strips SVG, and
+     * its snowbank is the color of the paper the mail is printed on. It is
+     * exactly as wide as the body below it, and a client that blocks images
+     * still shows the night band with the wordmark on it.
+     *
+     * Every color is inline for the reason every color in this file is, and
+     * each one falls back to exactly what it was: with no skin Skin answers
+     * null and this header is the one that always shipped.
      */
     $band = Skin::color('midnight');
+    $field = Skin::image('mail-header');
 @endphp
 <tr>
-<td class="header"@if ($band !== null) style="background-color: {{ $band }}; border-bottom: 3px solid {{ Skin::color('gold') }};"@endif>
+<td class="header"@if ($band !== null) style="padding: 0;"@endif>
+@if ($band !== null)
+<table class="night" align="center" width="570" cellpadding="0" cellspacing="0" role="presentation" style="background-color: {{ $band }}; margin: 0 auto; width: 570px;">
+<tr>
+<td align="center" style="background-color: {{ $band }}; padding: 25px 0 10px;">
+@endif
 {{--
     The lockup, in the shape the app uses everywhere else — a mark beside two
     lines of text — but built from an <img> and a table rather than inline SVG.
@@ -46,5 +57,15 @@
 </tr>
 </table>
 </a>
+@if ($field !== null)
+</td>
+</tr>
+<tr>
+<td style="background-color: {{ Skin::color('snow') }}; font-size: 0; line-height: 0;">
+<img src="{{ $field }}" width="570" alt="" style="display: block; width: 100%; height: auto; border: 0;">
+</td>
+</tr>
+</table>
+@endif
 </td>
 </tr>

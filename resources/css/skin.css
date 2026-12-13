@@ -1,21 +1,19 @@
 /*
- * THE SEASONAL SKIN (docs/plans/bowl-pickem.md, slice 10).
+ * THE SEASONAL SKIN: the night game (docs/plans/bowl-season-refresh.md).
  *
- * A coat, not a redesign. `CFB_SKIN` puts ONE attribute on the root element
- * of the app and auth layouts — `data-skin="holiday"` or `data-skin="winter"`
- * (App\Support\Skin) — and everything the skin does is in this file, under
- * that attribute. With no skin the attribute is not rendered and not one rule
- * here can match: SkinTest reads this file and fails on a selector that is
- * not gated on `[data-skin`.
+ * `CFB_SKIN` puts ONE attribute on the root element of the app and auth
+ * layouts — `data-skin="holiday"` (App\Support\Skin) — and everything the
+ * skin does is in this file, under that attribute. With no skin the
+ * attribute is not rendered and not one rule here can match: SkinTest reads
+ * this file and fails on a selector that is not gated on `[data-skin`.
  *
- * The look is a cold clear night with warm light: midnight and deep evergreen
- * for the chrome, snow-white surfaces in light mode, warm gold kept as the
- * accent, and a frost blue to act with.
+ * THE PAGE IS THE SNOW. A screen opens on a night sky that ends in a
+ * snowbank drawn in the page's own color, so what follows sits on the field.
  *
- * WHAT IT MAY DO: re-point colors, and draw ornaments on the empty
- * `aria-hidden` elements x-skin.ornament renders while a skin wears them.
- * WHAT IT MAY NOT: move, resize or reflow anything. Every ornament is out of
- * flow and takes no pointer; none sits on a control or widens the page.
+ * WHAT IT MAY DO: re-point colors, draw the scene (x-skin.scene), and give
+ * the few places that carry a scene the room for it. WHAT IT MAY NOT: move
+ * anything on a screen that carries none. Nothing it draws takes a pointer,
+ * sits on a control, crosses type or widens the page.
  *
  * WHAT IT LEAVES ALONE: TeamPalette's surfaces (their colors are set inline,
  * per team), the admin panel (its own layout, its own stylesheet), the app
@@ -43,307 +41,381 @@
    The eight that App\Support\Skin::COLORS repeats (mail and the browser's
    own chrome cannot read a custom property) are held to it by SkinTest. */
 :root[data-skin] {
-    --skin-midnight: #0b1b34;
-    --skin-evergreen: #0e3326;
-    --skin-snow: #f6f9fc;
-    --skin-mist: #b4c2d6;
+    --skin-midnight: #0b1d3a;
+    --skin-snow: #f4f8fc;
+    --skin-night: #0a1628;
+    --skin-mist: #a9bdd6;
     --skin-gold: #f2b441;
-    --skin-frost: #0b6cb0;
-    --skin-night: #070e1a;
-    --skin-drift: #eef3f8;
+    --skin-berry: #b3142f;
+    --skin-frost: #0b5c96;
+    --skin-pine: #14513a;
 
-    /* Quieter type on evergreen, as mist is on midnight. */
-    --skin-pine: #a9c2b5;
+    /* Where you are: a lit bulb on the chrome. */
+    --skin-lit: #ffd166;
 
-    /* The quietest type on a light page (see the light-mode block below). */
-    --skin-slate: #626876;
+    /* The night sky, top to horizon. The same in both modes. */
+    --skin-sky-1: #08162e;
+    --skin-sky-2: #123560;
+    --skin-sky-3: #2f6491;
+    --skin-sky-4: #7aa7c4;
 
-    /* The sky behind the top of a screen, and what falls through it. A
-       white flake on a snow-white page is not there at all, so in light
-       mode the snow is drawn in the sky's own shadow; at night it is white. */
-    --skin-sky: #dfecfa;
-    --skin-flake: rgb(124 158 204 / 0.5);
+    /* The light page's neutrals, with the cold left in. Named here because
+       two places need them: the page, and whatever opens out of the header
+       (which re-points the same tokens for itself, below). */
+    --skin-cold-50: #eef4fa;
+    --skin-cold-100: #e9f0f7;
+    --skin-cold-200: #d7e2ee;
+    --skin-cold-300: #bccbdc;
+    --skin-cold-400: #5c6c83;
+    --skin-cold-500: #5b6b80;
+    --skin-cold-600: #46566c;
+    --skin-cold-700: #33435a;
+    --skin-cold-800: #1d2d45;
+    --skin-cold-900: #0c1d36;
 
-    /* What the neutrals were before the header re-pointed them for itself
-       (below). Captured HERE, where they still hold the page's own values,
-       so anything that opens out of the header — a menu, the search palette
-       — can be handed them back. */
-    --skin-was-zinc-50: var(--color-zinc-50);
-    --skin-was-zinc-100: var(--color-zinc-100);
-    --skin-was-zinc-200: var(--color-zinc-200);
-    --skin-was-zinc-300: var(--color-zinc-300);
-    --skin-was-zinc-400: var(--color-zinc-400);
-    --skin-was-zinc-600: var(--color-zinc-600);
-    --skin-was-zinc-700: var(--color-zinc-700);
-    --skin-was-zinc-800: var(--color-zinc-800);
-    --skin-was-zinc-900: var(--color-zinc-900);
-    --skin-was-brand-ink: var(--color-brand-ink);
+    /* What a snowbank and a card are made of, by mode. */
+    --skin-page: var(--skin-snow);
+    --skin-far: #cfe0ef;
+    --skin-card: #ffffff;
 }
 
 :root[data-skin].dark {
-    --skin-sky: #12284c;
-    --skin-flake: rgb(255 255 255 / 0.85);
+    --skin-page: var(--skin-night);
+    --skin-far: #1d3352;
+    --skin-card: #13233b;
+}
+
+/* A scene bleeds to the edges of the window from inside a centered column,
+   and `100vw` counts a scrollbar the window does not have. `clip` on BOTH:
+   the root's is handed to the viewport, so the body's is the one that cuts.
+   Never `hidden` on the body: that makes it a scroll container, and every
+   sticky bar in the app then sticks to a box that never scrolls. */
+:root[data-skin],
+:root[data-skin] body {
+    overflow-x: clip;
 }
 
 /* ── The tokens ────────────────────────────────────────────────────────────
-   THE ACTION COLOR. The app spells it two ways — Flux's accent, which
-   `variant="primary"` paints with, and the literal blue scale the pin mark,
-   the links and every selected state use — so both are re-pointed, or a
-   screen would act in two blues. Frost: not red (it reads as destructive
-   beside an error state), and not green (a won pick is emerald, and the
-   chrome is evergreen). Hue 205° against emerald's 160° and red's 0°.
+   TWO ACTION COLORS, and Flux already keeps them apart. Its accent is what
+   `variant="primary"` paints with: berry, for the one button a screen wants
+   pressed. Its accent CONTENT is what a text link is drawn in, and the
+   literal blue scale is what the pin mark, the links and every selected
+   state use: both are the link blue, so prose never goes red.
 
    THE BRAND ACCENT stays warm gold, and is set here so the skin's gold is
    the one on screen even where an admin has retinted Lager. */
 :root[data-skin] body > :not([data-boot-splash]) {
-    --color-accent: var(--skin-frost);
+    --color-accent: var(--skin-berry);
     --color-accent-content: var(--skin-frost);
     --color-accent-foreground: #ffffff;
 
-    --color-blue-50: #eef7fd;
-    --color-blue-100: #dbeefb;
-    --color-blue-200: #b9dff7;
-    --color-blue-300: #85c9f2;
-    --color-blue-400: #55b4ec;
-    --color-blue-500: #1a85c9;
+    --color-blue-50: #eaf4fb;
+    --color-blue-100: #d6e9f6;
+    --color-blue-200: #b3d6ec;
+    --color-blue-300: #9accef;
+    --color-blue-400: #7fb8e6;
+    --color-blue-500: #2b7fb8;
     --color-blue-600: var(--skin-frost);
-    /* One step deeper than the scale would draw it: the you-strip's label is
-       this at 80% on a blue-50 tile, and has to read 4.5:1 there (4.74). */
-    --color-blue-700: #085383;
-    --color-blue-800: #0b4873;
-    --color-blue-900: #0d3a5c;
-    --color-blue-950: #08263d;
+    --color-blue-700: #084a7a;
+    --color-blue-800: #0a3f66;
+    --color-blue-900: #0f3555;
+    --color-blue-950: #0d2640;
 
     --color-brand-lager: var(--skin-gold);
 }
 
-/* LIGHT MODE'S PAGE AND ITS SURFACES: snow, a white with the cold left in.
-   One token, because light mode builds the page, every sticky band that has
-   to match it, every field and every filled card from `white` — move the
-   body alone and each of those bands shows as a brighter stripe across it. */
-:root[data-skin]:not(.dark) body > :not([data-boot-splash]) {
-    --color-white: var(--skin-snow);
-
-    /* The quietest type step. The stock gray is 4.57:1 on snow and passes by
-       a hair; over the sky wash behind a screen's first row it is 4.03 and
-       does not. This slate reads 5.28 on snow, 5.21 on a blue tile and 4.66
-       on the sky at its deepest, and still sits a clear step under zinc-600. */
-    --color-zinc-500: var(--skin-slate);
+/* A control that is merely ON is not a button. Flux fills a switch, a
+   checkbox and a radio with the accent too, and a berry switch reads as an
+   error; these take the link blue. */
+:root[data-skin] :is([data-flux-switch], [data-flux-checkbox], [data-flux-radio], [data-flux-radio-group], [data-flux-checkbox-group], [data-flux-tabs], [data-flux-calendar], [data-flux-progress]) {
+    --color-accent: var(--skin-frost);
 }
 
-:root[data-skin]:not(.dark) body {
-    background-color: var(--skin-snow);
-}
-
-/* DARK MODE. A frost fill with night-colored type on it, rather than white
-   on a mid blue: 8.0:1 where the stock dark accent manages 3.7:1.
-
-   THE PAGE AND ITS PLATES. Dark mode builds every surface from four zinc
-   steps — 950 the page (and every sticky band that has to match it), 900 a
-   card, 800 a raised chip, 700 a rule. Re-pointing the four tokens is the
-   only way the page, its bands and its cards all move together; a rule on
-   `body` alone leaves every `dark:bg-zinc-950` band a visibly different
-   black. */
-:root[data-skin].dark body > :not([data-boot-splash]) {
+:root[data-skin].dark :is([data-flux-switch], [data-flux-checkbox], [data-flux-radio], [data-flux-radio-group], [data-flux-checkbox-group], [data-flux-tabs], [data-flux-calendar], [data-flux-progress]) {
     --color-accent: var(--color-blue-400);
-    --color-accent-content: var(--color-blue-400);
     --color-accent-foreground: #061523;
+}
 
-    --color-zinc-950: var(--skin-night);
-    --color-zinc-900: #0f1929;
-    --color-zinc-800: #1a2740;
-    --color-zinc-700: #2b3a55;
-
-    /* The quietest type step. On surfaces this much bluer the stock gray
-       reads 4.0:1 on the page and 3.65:1 on a card; this slate reads 5.5
-       and 5.1, and still sits a clear step under zinc-400. */
-    --color-zinc-500: #808a9c;
+/* LIGHT MODE. `white` stays white: it is the cards, the fields and the
+   sheets, and they are what stands out on the snow. The page under them is
+   painted by the body, below. */
+:root[data-skin]:not(.dark) body > :not([data-boot-splash]) {
+    --color-zinc-50: var(--skin-cold-50);
+    --color-zinc-100: var(--skin-cold-100);
+    --color-zinc-200: var(--skin-cold-200);
+    --color-zinc-300: var(--skin-cold-300);
+    --color-zinc-400: var(--skin-cold-400);
+    --color-zinc-500: var(--skin-cold-500);
+    --color-zinc-600: var(--skin-cold-600);
+    --color-zinc-700: var(--skin-cold-700);
+    --color-zinc-800: var(--skin-cold-800);
+    --color-zinc-900: var(--skin-cold-900);
 }
 
 /* `body` paints the page itself, and it is not one of its own children. */
-:root[data-skin].dark body {
-    background-color: var(--skin-night);
+:root[data-skin] body {
+    background-color: var(--skin-page);
+}
+
+:root[data-skin]:not(.dark) body {
+    color: var(--skin-cold-900);
+}
+
+/* A sticky band that bleeds into the page's gutter is a piece of the PAGE:
+   it has to match it, or it shows as a white stripe across the snow. (Dark
+   mode's bands are zinc-950, which is the page already.) */
+:root[data-skin]:not(.dark) .sticky.-mx-4:is(.bg-white, [class*='bg-white/']) {
+    background-color: var(--skin-page);
+}
+
+/* DARK MODE. It builds every surface from four zinc steps — 950 the page
+   (and every sticky band that has to match it), 900 a card, 800 a raised
+   chip, 700 a rule — so re-pointing the four tokens is the only way the
+   page, its bands and its cards all move together. */
+:root[data-skin].dark body > :not([data-boot-splash]) {
+    --color-accent-content: var(--color-blue-400);
+
+    --color-zinc-950: var(--skin-night);
+    --color-zinc-900: #13233b;
+    --color-zinc-800: #1d3352;
+    --color-zinc-700: #2a3f5e;
+    --color-zinc-600: #4a6181;
+    --color-zinc-500: #8fa1b9;
+    --color-zinc-400: #9fb2ca;
+}
+
+/* Flux's own card is a wash of white over the page in dark mode, which is
+   gray on this much blue. */
+:root[data-skin].dark [data-flux-card] {
+    background-color: var(--skin-card);
+}
+
+/* A CARD IS A CARD. Half the app's panels are a bordered, rounded box with
+   no fill of their own: on a white page that read as a card, and on snow it
+   is a hole. This is the house idiom for one, spelled exactly — neutral
+   rule, rounded corners, no fill said anywhere. A box with a fill of its own
+   is left alone, and so is a pick card's side, whose fill IS the pick
+   (`data-[picked=true]:bg-…`). A hover fill wins while it is on. */
+:root[data-skin] :is(main, aside) .border.border-zinc-200:is(.rounded-lg, .rounded-xl):not([class^='bg-'], [class*=' bg-'], [class*='picked=true'], [class*=' hover:bg-']:hover) {
+    background-color: var(--skin-card);
 }
 
 /* ── The header ────────────────────────────────────────────────────────────
-   Midnight, and opaque: the snow cap below is drawn in the same color and a
-   translucent bar would not meet it. The 1px rule goes midnight with it. */
+   A night bar, and opaque. It sits inside the centered column, so on a
+   screen wider than the column it is painted out to both edges from the same
+   element: a shadow with no blur, cut to the bar's own height. (Menus and
+   the search palette open in the top layer, which no ancestor can clip.) */
 :root[data-skin] [data-skin-chrome='header'] {
     background-color: var(--skin-midnight);
-    border-color: var(--skin-midnight);
+    border-color: transparent;
+    box-shadow: 0 0 0 100vmax var(--skin-midnight);
+    clip-path: inset(0 -100vmax);
+}
+
+/* HOME'S BRAND BAR is the same bar on a phone, where the header is empty. It
+   takes the page's gutter back so it runs edge to edge. */
+:root[data-skin] [data-skin-chrome='brand'] {
+    position: relative;
+    isolation: isolate;
+    margin-inline: -1rem;
+    padding: 0.875rem 1rem 1.125rem;
+    background-color: var(--skin-midnight);
+}
+
+/* THE SNOWBANK, drawn INSIDE the bar's bottom edge in the page's own color,
+   with the far drift showing behind it. Two masks over two flat fills, so
+   each follows the mode by itself. Under the bar's type and never on it: the
+   bank is 8px and the closest label sits 10px up. */
+:root[data-skin] [data-skin-chrome='header']::before,
+:root[data-skin] [data-skin-chrome='header']::after,
+:root[data-skin] [data-skin-chrome='brand']::before,
+:root[data-skin] [data-skin-chrome='brand']::after {
+    position: absolute;
+    z-index: -1;
+    bottom: -1px;
+    left: calc(50% - 50vw);
+    width: 100vw;
+    height: 9px;
+    pointer-events: none;
+    content: '';
+    background-color: var(--skin-page);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='9' viewBox='0 0 360 9'%3E%3Cpath d='M0 5.5C30 3 60 2 95 4.2S160 8 205 6.4S305 8 360 5.5V9H0Z'/%3E%3C/svg%3E") 50% 100% / 360px 9px repeat-x;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='9' viewBox='0 0 360 9'%3E%3Cpath d='M0 5.5C30 3 60 2 95 4.2S160 8 205 6.4S305 8 360 5.5V9H0Z'/%3E%3C/svg%3E") 50% 100% / 360px 9px repeat-x;
+}
+
+:root[data-skin] [data-skin-chrome='header']::before,
+:root[data-skin] [data-skin-chrome='brand']::before {
+    background-color: var(--skin-far);
+    -webkit-mask-position: calc(50% + 150px) 100%;
+    mask-position: calc(50% + 150px) 100%;
+}
+
+/* The bar keeps its 1px bottom rule, transparent, so the page's own height
+   never changes; the bank above covers it. */
+:root[data-skin] [data-skin-chrome='brand']::before,
+:root[data-skin] [data-skin-chrome='brand']::after {
+    bottom: 0;
+}
+
+/* Below `sm` a header with no section strip is empty — it has no height, or
+   only the status bar's — so there is no edge for snow to lie on. */
+@media (width < 40rem) {
+    :root[data-skin] [data-skin-chrome='header'][data-skin-strip='no']::before,
+    :root[data-skin] [data-skin-chrome='header'][data-skin-strip='no']::after {
+        display: none;
+    }
+}
+
+/* Over a full scene the bar IS the top of that sky: one color down the seam
+   and no bank between the two, because the scene ends in its own. */
+:root[data-skin]:has([data-bowl-hero]) [data-skin-chrome='header'] {
+    background-color: var(--skin-sky-1);
+    box-shadow: 0 0 0 100vmax var(--skin-sky-1);
+}
+
+:root[data-skin]:has([data-bowl-hero]) [data-skin-chrome='header']::before,
+:root[data-skin]:has([data-bowl-hero]) [data-skin-chrome='header']::after {
+    display: none;
 }
 
 /* In LIGHT mode the bar is a dark surface on a light page, and everything in
-   it — the lockup, the area chips, the section strip, the wallet chips, the
+   it — the lockup, the area links, the section strip, the wallet chips, the
    search trigger, the avatar — is dressed for a light one. Rather than name
    each of them (and miss the next one added), the neutrals they read are
    re-pointed for the bar alone: dark steps become light type, light steps
    become faint fills. Dark mode needs none of this; its children are light
    on dark already. */
-:root[data-skin]:not(.dark) [data-skin-chrome='header'] {
+:root[data-skin]:not(.dark) :is([data-skin-chrome='header'], [data-skin-chrome='brand']) {
     --color-white: rgb(255 255 255 / 0.08);
     --color-zinc-50: rgb(255 255 255 / 0.07);
     --color-zinc-100: rgb(255 255 255 / 0.12);
     --color-zinc-200: rgb(255 255 255 / 0.18);
     --color-zinc-300: rgb(255 255 255 / 0.26);
-    --color-zinc-400: #93a3ba;
-    --color-zinc-500: #a7b5c9;
+    --color-zinc-400: #93a9c4;
+    --color-zinc-500: var(--skin-mist);
     --color-zinc-600: var(--skin-mist);
-    --color-zinc-700: #d2dae6;
-    --color-zinc-800: #e9eef5;
+    --color-zinc-700: #d2dfee;
+    --color-zinc-800: #e9eff7;
     --color-zinc-900: var(--skin-snow);
     --color-brand-ink: var(--skin-snow);
+    color: var(--skin-snow);
 }
 
 /* …and handed back to whatever OPENS out of the bar. A menu and the search
    palette are page surfaces that merely live in the header's markup. */
 :root[data-skin]:not(.dark) [data-skin-chrome='header'] :is([popover], dialog) {
-    --color-white: var(--skin-snow);
-    --color-zinc-50: var(--skin-was-zinc-50);
-    --color-zinc-100: var(--skin-was-zinc-100);
-    --color-zinc-200: var(--skin-was-zinc-200);
-    --color-zinc-300: var(--skin-was-zinc-300);
-    --color-zinc-400: var(--skin-was-zinc-400);
-    --color-zinc-500: var(--skin-slate);
-    --color-zinc-600: var(--skin-was-zinc-600);
-    --color-zinc-700: var(--skin-was-zinc-700);
-    --color-zinc-800: var(--skin-was-zinc-800);
-    --color-zinc-900: var(--skin-was-zinc-900);
-    --color-brand-ink: var(--skin-was-brand-ink);
+    --color-white: #ffffff;
+    --color-zinc-50: var(--skin-cold-50);
+    --color-zinc-100: var(--skin-cold-100);
+    --color-zinc-200: var(--skin-cold-200);
+    --color-zinc-300: var(--skin-cold-300);
+    --color-zinc-400: var(--skin-cold-400);
+    --color-zinc-500: var(--skin-cold-500);
+    --color-zinc-600: var(--skin-cold-600);
+    --color-zinc-700: var(--skin-cold-700);
+    --color-zinc-800: var(--skin-cold-800);
+    --color-zinc-900: var(--skin-cold-900);
+    --color-brand-ink: var(--skin-cold-900);
+    color: var(--skin-cold-900);
 }
 
-/* Where you are: an evergreen chip, in both modes. Not inside a menu — the
-   More door's own rows keep the menu's idiom. */
+/* Where you are: gold type and no chip, on both rows of the bar and on every
+   width. Not inside a menu — the More door's own rows keep the menu's idiom. */
 :root[data-skin] [data-skin-chrome='header'] nav[aria-label='Areas'] [aria-current='page'],
 :root[data-skin] [data-skin-chrome='header'] nav[aria-label='Sections'] [aria-current='page']:not([popover] *) {
-    background-color: var(--skin-evergreen);
-    color: var(--skin-snow);
-}
-
-/* From `lg` the section strip is an underlined tab row drawn on the header's
-   own rule, and the fill retires with the rounding. The underline goes gold. */
-@media (width >= 64rem) {
-    :root[data-skin] [data-skin-chrome='header'] nav[aria-label='Sections'] [aria-current='page']:not([popover] *) {
-        background-color: transparent;
-        border-color: var(--skin-gold);
-    }
+    border-color: transparent;
+    background-color: transparent;
+    color: var(--skin-lit);
 }
 
 /* ── The tab bar ───────────────────────────────────────────────────────────
-   Deep evergreen under the page, as midnight is over it. Opaque, like the
-   header. The current tab is gold — the one warm light on the bar — and the
-   rest sit a step back; the stock zinc-500 would read 3.3:1 here. */
+   The same night under the page as over it. The current tab is lit and the
+   rest sit a step back. */
 :root[data-skin] [data-skin-chrome='tabs'] {
-    background-color: var(--skin-evergreen);
-    border-color: var(--skin-evergreen);
+    background-color: var(--skin-midnight);
+    border-color: var(--skin-midnight);
 }
 
 :root[data-skin] [data-skin-chrome='tabs'] a {
-    color: var(--skin-pine);
+    color: var(--skin-mist);
 }
 
 :root[data-skin] [data-skin-chrome='tabs'] a[aria-current='page'] {
-    color: var(--skin-gold);
+    color: var(--skin-lit);
 }
 
 /* The unread dot's ring matches the bar it sits on, as it always has. */
 :root[data-skin] [data-skin-chrome='tabs'] a span[aria-hidden='true'] {
-    --tw-ring-color: var(--skin-evergreen);
+    --tw-ring-color: var(--skin-midnight);
 }
 
-/* ── The ornaments ─────────────────────────────────────────────────────────
-   Every one of them: out of flow, no pointer, no selection. `position:
-   absolute` on an element whose offsets are left `auto` keeps it exactly
-   where it would have sat and gives it no room — which is how an ornament
-   can be dropped into a flex column or a heading and move nothing. */
-:root[data-skin] [data-skin-ornament] {
+/* ── The scene ─────────────────────────────────────────────────────────────
+   x-skin.scene, behind its host's words: the host is the positioned box and
+   opens the stacking context, the art is anchored to the bottom of it, and
+   the host's bottom padding is the room the art needs. Above the drawing the
+   host is the sky's own first color, so a longer title only adds night.
+
+   Custom properties that use `cqw` are read by the CHILDREN, where the scene
+   is the container; on the scene itself the unit would mean the viewport.
+
+   Past 1440px the drawing scales with the width, so the room has to grow
+   with it: 204 and 74 of its 1440 units. Inside the scene that is `cqw`. */
+:root[data-skin] [data-skin-scene] {
     position: absolute;
+    z-index: -1;
+    inset: 0;
+    overflow: hidden;
+    container-type: inline-size;
     pointer-events: none;
     user-select: none;
+
+    --skin-art: max(372px, 25.834cqw);
+    --skin-bank: max(24px, 1.667cqw);
+    --skin-fall: max(180px, 12.5cqw);
+    --skin-pace: 24s;
 }
 
-/* SNOW ALONG THE HEADER'S LOWER EDGE (both skins). It hangs BELOW the bar,
-   over the page's own top padding — never inside it, where the section
-   strip's chips are. Drawn in the bar's color with the snow line on its
-   edge, so on a white page the page itself reads as the drift and at night
-   the line does. The fill repeats --skin-midnight because a data URI cannot
-   read a custom property; SkinTest holds the two together. */
-:root[data-skin] [data-skin-ornament='snowcap'] {
-    top: 100%;
-    right: 0;
-    left: 0;
-    height: 8px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='8' viewBox='0 0 96 8'%3E%3Cpath d='M0 0H96V2C88 2 84 7 72 7C60 7 58 3 48 3C38 3 34 6 24 6C14 6 10 2 0 2Z' fill='%230b1b34'/%3E%3Cpath d='M96 2C88 2 84 7 72 7C60 7 58 3 48 3C38 3 34 6 24 6C14 6 10 2 0 2' fill='none' stroke='%23ffffff' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E")
-        0 0 / 96px 8px repeat-x;
+:root[data-skin] [data-skin-scene='strip'] {
+    --skin-art: max(150px, 10.417cqw);
+    --skin-fall: max(50px, 3.473cqw);
+    --skin-pace: 9s;
 }
 
-/* Below `sm` a header with no section strip is empty — it has no height and
-   no rule — so there is no edge for snow to sit on. */
-@media (width < 40rem) {
-    :root[data-skin] [data-skin-chrome='header'][data-skin-strip='no'] [data-skin-ornament='snowcap'] {
-        display: none;
-    }
-}
-
-/* LIGHT SNOWFALL BEHIND THE TOP OF A SCREEN (both skins; Home and the bowl
-   screen). Pinned to the top of the document rather than to the screen's own
-   box, so it sits behind the screen's first row whatever that row is, and
-   `z-index: -1` keeps it under every piece of content while still over the
-   page's own background.
-
-   The sky is a short wash — it has faded out by 52px, above the first
-   opaque band on either screen (Home's search bar starts at 54px, the
-   bowl's running count lower still), so no band cuts a visible edge across
-   it. The flakes stop with it: the layer is 96px tall and masked out from a
-   third of the way down, so snow falls through the sky and nowhere else. A
-   flake behind a card's words reads as dust on the glass (the part 3 audit
-   found exactly that at 13rem), and under it a flake is white on white. */
-:root[data-skin] [data-skin-ornament='snowfall'] {
-    z-index: -1;
-    top: 0;
-    right: 0;
-    left: 0;
-    height: 6rem;
-    overflow: hidden;
-    background: linear-gradient(to bottom, var(--skin-sky), transparent 3.25rem);
-    -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent);
-    mask-image: linear-gradient(to bottom, #000 35%, transparent);
-}
-
-/* The flakes are one tile, 240px square, on a layer one tile taller than its
-   box — so sliding it down by exactly one tile lands on the frame it started
-   from. THE skin's one animation, and it moves a transform, never a layout
-   property.
-
-   Where a flake RESTS matters: under reduced motion they hang where they are
-   drawn, for good. The three that land in the first 96px sit in the page's
-   16px gutter, up among the lights, and to the right of a screen's first
-   words — not on a tab's label, the wordmark or a wallet chip (the part 3
-   audit found one on each: the Picks tab read "Ricks"). The tile repeats
-   every 240px, so each has a twin that far to its right: the gutter flake's
-   lands at 247px, and at 12px down it clears the chips Home puts there. */
-:root[data-skin] [data-skin-ornament='snowfall']::before {
+:root[data-skin] [data-skin-scene] > svg {
     position: absolute;
-    top: -240px;
-    right: 0;
     bottom: 0;
     left: 0;
-    content: '';
-    background-image:
-        radial-gradient(circle at 7px 12px, var(--skin-flake) 0 1.6px, transparent 2.2px),
-        radial-gradient(circle at 150px 70px, var(--skin-flake) 0 2.2px, transparent 2.8px),
-        radial-gradient(circle at 196px 18px, var(--skin-flake) 0 1.2px, transparent 1.8px),
-        radial-gradient(circle at 64px 148px, var(--skin-flake) 0 1.9px, transparent 2.5px),
-        radial-gradient(circle at 168px 186px, var(--skin-flake) 0 1.4px, transparent 2px),
-        radial-gradient(circle at 224px 118px, var(--skin-flake) 0 1.7px, transparent 2.3px),
-        radial-gradient(circle at 92px 222px, var(--skin-flake) 0 1.3px, transparent 1.9px);
-    background-size: 240px 240px;
-    animation: skin-snowfall 26s linear infinite;
+    width: 100%;
+    height: var(--skin-art);
+}
+
+/* THE SNOWFALL, the skin's one animation, and it moves a transform. Its box
+   IS the sky between the host's words and the snowbank, and it clips: a
+   flake beside a word reads as a stray period, so none can ever reach one,
+   falling or at rest. It thins out as it nears the words. */
+:root[data-skin] [data-skin-snowfall] {
+    position: absolute;
+    right: 0;
+    bottom: var(--skin-bank);
+    left: 0;
+    height: var(--skin-fall);
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 35%);
+    mask-image: linear-gradient(to bottom, transparent, #000 35%);
+}
+
+/* Two copies tall, resting on the lower one. */
+:root[data-skin] [data-skin-snowfall] > svg {
+    display: block;
+    width: 100%;
+    height: 200%;
+    transform: translateY(-50%);
+    animation: skin-snowfall var(--skin-pace) linear infinite;
 }
 
 @keyframes skin-snowfall {
     to {
-        transform: translateY(240px);
+        transform: translateY(0);
     }
 }
 
@@ -351,96 +423,70 @@
    animation to a single near-instant run; this takes the snowfall out
    entirely, so the flakes simply hang where they were drawn. */
 @media (prefers-reduced-motion: reduce) {
-    :root[data-skin] [data-skin-ornament='snowfall']::before {
+    :root[data-skin] [data-skin-snowfall] > svg {
         animation: none;
     }
 }
 
-/* THE BOWL SCREEN'S BAND (x-bowl-hero) — the top of every state that has no
-   tabs: the door, a Bowl Group's door, "not open yet". It is a dark band with
-   or without a skin; here it becomes the night the rest of the coat implies,
-   midnight running down into evergreen. Below `sm` the header on /bowl is
-   empty, so this is also the one place a phone shows the skin's midnight on
-   the screen everybody lands on.
+/* THE BOWL SCREEN'S TOP (x-bowl-hero): a dark card with no skin, and under
+   one the whole top of the window. It cancels the page's padding on three
+   sides and takes the gutter back inside, so the words stay on the column
+   the rest of the screen keeps at every width. */
+:root[data-skin] [data-bowl-hero] {
+    margin: -1.25rem calc(50% - 50vw) 0;
+    padding: 1.75rem calc(50vw - 50%) max(204px, 14.167vw);
+    border-radius: 0;
+    background-color: var(--skin-sky-1);
+    box-shadow: none;
+}
 
-   Home's door to that screen (x-pickem-teaser while the bowl is open) is the
-   same surface, so the door and what is behind it are visibly one place. It
-   carries no ornament: Home has its own snowfall, once.
+/* With no facts under it the pitch is the line nearest the floodlights, and
+   its gray thins out in their glow. */
+:root[data-skin] [data-bowl-hero-pitch]:last-child {
+    color: var(--skin-snow);
+}
 
-   The band's own words are white, zinc-300 and the brand accent, all of
-   which the tokens above already carry; only the surface is set here. */
-:root[data-skin] [data-bowl-hero],
+/* HOME'S DOOR TO THAT SCREEN (x-pickem-teaser while the bowl is open): the
+   same field in a card. Its snowbank is the page's color, so the card has no
+   bottom edge — it ends in the snow the page is made of, and the half of its
+   background that only its bottom corners could show is snow too. The towers
+   stay home: in a card this short their masts would stand in the words. */
 :root[data-skin] [data-bowl-teaser] {
-    background: linear-gradient(168deg, var(--skin-midnight) 0%, var(--skin-midnight) 36%, var(--skin-evergreen) 100%);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding-bottom: 96px;
+    background: linear-gradient(var(--skin-sky-1) 50%, var(--skin-page) 50%);
+    box-shadow: none;
 }
 
-/* Inside the band the snow is white on the night it falls through: no sky
-   wash, the band's whole height, gone before its last row. The band is its
-   own stacking context, so `z-index: -1` is over its surface and under its
-   words. */
-:root[data-skin] [data-bowl-hero] [data-skin-ornament='snowfall'] {
-    --skin-flake: rgb(255 255 255 / 0.7);
-
-    bottom: 0;
-    height: auto;
-    background: none;
-    -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 96%);
-    mask-image: linear-gradient(to bottom, #000 40%, transparent 96%);
+:root[data-skin] [data-bowl-teaser] [data-skin-tower] {
+    display: none;
 }
 
-/* At rest the band's snow keeps to the sky above its first line (the band's
-   top padding, 2.25rem). Falling, a flake crosses a word and is gone, and
-   reads as snow; hung behind one for good it reads as a stray period — the
-   audit caught "one• slate" in the pitch. The band's words move with its
-   title and its width, so no fixed set of resting places clears them all. */
-@media (prefers-reduced-motion: reduce) {
-    :root[data-skin] [data-bowl-hero] [data-skin-ornament='snowfall'] {
-        -webkit-mask-image: linear-gradient(to bottom, #000 1.75rem, transparent 2.25rem);
-        mask-image: linear-gradient(to bottom, #000 1.75rem, transparent 2.25rem);
-    }
+/* Drawn at three quarters, so the tallest pine (124 of its units) stays
+   inside those 96px at every width the card is ever given. */
+:root[data-skin] [data-bowl-teaser] [data-skin-scene] {
+    --skin-art: max(110px, 10.417cqw);
+    --skin-bank: max(18px, 1.667cqw);
+    --skin-fall: max(36px, 3.473cqw);
 }
 
-/* A STRING OF LIGHTS ACROSS THE BOWL SCREEN'S TOP (holiday only). It rides in
-   the page's own top padding — 20px, the layout's `py-5` — directly above the
-   screen's first row, and scrolls away with it. The negative margin lifts it
-   out of the screen's box into that padding; left and right pin to the page.
-
-   Cranberry lives in this skin's two ornaments and nowhere else in the app:
-   red means an error or a lost pick everywhere a reader has to act. */
-:root[data-skin='holiday'] [data-skin-ornament='lights'] {
-    right: 0;
-    left: 0;
-    height: 20px;
-    margin-top: -20px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='20' viewBox='0 0 132 20'%3E%3Cpath d='M0 2.5Q33 8.5 66 2.5T132 2.5' fill='none' stroke='%231d4a38' stroke-width='1.1'/%3E%3Cg fill='%231d4a38'%3E%3Crect x='15.3' y='4.6' width='2.4' height='2.4' rx='.5'/%3E%3Crect x='48.3' y='4.6' width='2.4' height='2.4' rx='.5'/%3E%3Crect x='81.3' y='4.6' width='2.4' height='2.4' rx='.5'/%3E%3Crect x='114.3' y='4.6' width='2.4' height='2.4' rx='.5'/%3E%3C/g%3E%3Ccircle cx='16.5' cy='10.6' r='6.5' fill='%23b3263a' opacity='.16'/%3E%3Ccircle cx='49.5' cy='10.6' r='6.5' fill='%23f2b441' opacity='.22'/%3E%3Ccircle cx='82.5' cy='10.6' r='6.5' fill='%233f9d6b' opacity='.18'/%3E%3Ccircle cx='115.5' cy='10.6' r='6.5' fill='%2355b4ec' opacity='.2'/%3E%3Cellipse cx='16.5' cy='10.6' rx='2.6' ry='3.7' fill='%23b3263a'/%3E%3Cellipse cx='49.5' cy='10.6' rx='2.6' ry='3.7' fill='%23f2b441'/%3E%3Cellipse cx='82.5' cy='10.6' rx='2.6' ry='3.7' fill='%233f9d6b'/%3E%3Cellipse cx='115.5' cy='10.6' rx='2.6' ry='3.7' fill='%2355b4ec'/%3E%3C/svg%3E")
-        center top / 132px 20px repeat-x;
+/* THE AUTH LAYOUT'S TOP: the night, with Back on it, over the strip. A child
+   of the body itself, so it needs no bleed. */
+:root[data-skin] body > [data-skin-scene] {
+    bottom: auto;
+    height: calc(env(safe-area-inset-top) + max(8rem, 10.417vw));
+    background-color: var(--skin-sky-1);
 }
 
-/* In the band there is no page padding to ride in: the string hangs from the
-   band's own top edge, inside its top padding and above its first line. */
-:root[data-skin='holiday'] [data-bowl-hero] [data-skin-ornament='lights'] {
-    top: 0;
-    margin-top: 0;
+:root[data-skin] body > [data-skin-scene] ~ .min-h-dvh {
+    padding-top: calc(env(safe-area-inset-top) + max(8rem, 10.417vw) + 1.5rem);
 }
 
-/* ONE SMALL EVERGREEN SPRIG BESIDE THE BOWL PICK'EM HEADING (holiday only).
-   It follows the heading's last word and is sized in `em`, so it is the
-   heading's own height at any size. Out of flow like the rest: it takes no
-   room on the line, so the heading wraps exactly where it did without it. */
-:root[data-skin='holiday'] [data-skin-ornament='sprig'] {
-    width: 1.15em;
-    height: 1.15em;
-    margin-top: -0.05em;
-    margin-left: 0.3em;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%231f6b4a'%3E%3Cpath d='M11.6 13.2C7.2 13.6 3.9 11.4 2 7.4c4.4-.5 7.8 1.6 9.6 5.8Z'/%3E%3Cpath d='M12.4 13.2c4.4.4 7.7-1.8 9.6-5.8-4.4-.5-7.8 1.6-9.6 5.8Z'/%3E%3Cpath d='M12 12.6C9.6 9 9.9 5.1 12 1.6c2.1 3.5 2.4 7.4 0 11Z'/%3E%3C/g%3E%3Cpath d='M12 12.4V22' fill='none' stroke='%231f6b4a' stroke-width='1.3' stroke-linecap='round'/%3E%3Ccircle cx='9.6' cy='15.4' r='2.3' fill='%23b3263a'/%3E%3Ccircle cx='14.4' cy='15.4' r='2.3' fill='%23b3263a'/%3E%3Ccircle cx='12' cy='18.2' r='2.3' fill='%23c9324a'/%3E%3Cg fill='%23ffffff' opacity='.55'%3E%3Ccircle cx='8.9' cy='14.7' r='.6'/%3E%3Ccircle cx='13.7' cy='14.7' r='.6'/%3E%3Ccircle cx='11.3' cy='17.5' r='.6'/%3E%3C/g%3E%3C/svg%3E")
-        center / contain no-repeat;
-}
-
-/* On the band the sprig sits on midnight, where its own evergreen is nearly
-   the surface's — and at night it sits on the page's, which is darker still.
-   Brightened in place rather than redrawn, so there is still one sprig and
-   its colors are still stated once. */
-:root[data-skin='holiday'] [data-bowl-hero] [data-skin-ornament='sprig'],
-:root[data-skin='holiday'].dark [data-skin-ornament='sprig'] {
-    filter: brightness(1.75);
+/* Back is fixed and the form scrolls under it, so it carries its own night:
+   light type alone would be gone the moment the sky scrolled away. */
+:root[data-skin] body > [data-skin-scene] ~ .fixed button {
+    background-color: var(--skin-midnight);
+    color: var(--skin-snow);
 }

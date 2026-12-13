@@ -14,10 +14,10 @@
     than read twice: the title on the house's own door, the eyebrow on a
     Bowl Group's.
 
-    A dark band with or without a skin; the seasonal skin re-dresses it in
-    its stylesheet (midnight into evergreen) and hangs its ornaments INSIDE
-    it, where snow reads as snow. The band is `isolate` so those layers sit
-    over its background and under its words.
+    A dark band with no skin. Under the seasonal one it is the whole top of
+    the window: skin.css bleeds it to the edges and pads it for the scene,
+    which sits at its bottom, under its words. The band is `isolate` so the
+    art is over its background and behind everything said on it.
 
     `facts` are pre-rendered strings from the caller, and an empty list
     draws no row: this component never invents one.
@@ -28,19 +28,18 @@
     'eyebrow' => null,
     /** @var list<string> */
     'facts' => [],
-    /** The holiday sprig rides the screen's own name only. */
+    /** Retired with the skin's ornaments; bowl.blade.php still passes it. */
     'sprig' => false,
 ])
 
 <div {{ $attributes->class(['relative isolate overflow-hidden rounded-2xl bg-zinc-900 px-5 pt-9 pb-5 text-white dark:ring-1 dark:ring-white/10 dark:ring-inset']) }} data-bowl-hero>
-    <x-skin.ornament name="snowfall" />
-    <x-skin.ornament name="lights" />
+    <x-skin.scene size="hero" />
 
     @if ($eyebrow !== null)
         <p class="pb-1 text-micro font-semibold tracking-widest text-brand-lager uppercase" aria-hidden="true" data-bowl-hero-eyebrow>{{ $eyebrow }}</p>
     @endif
 
-    <p class="text-2xl leading-tight font-bold tracking-tight break-words text-white" @if ($eyebrow === null) aria-hidden="true" @endif data-bowl-hero-title>{{ $title }}@if ($sprig)<x-skin.ornament name="sprig" />@endif</p>
+    <p class="text-2xl leading-tight font-bold tracking-tight break-words text-white" @if ($eyebrow === null) aria-hidden="true" @endif data-bowl-hero-title>{{ $title }}</p>
 
     <p class="pt-1.5 text-sm text-zinc-300" data-bowl-hero-pitch>{{ $slot }}</p>
 

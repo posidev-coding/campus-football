@@ -5,8 +5,8 @@
 ])
 @php
     /*
-     * The primary button takes the seasonal skin's action color, so the mail's
-     * one button and the app's are the same frost. Only the primary: green and
+     * The primary button takes the seasonal skin's button color, so the mail's
+     * one button and the app's are the same berry. Only the primary: green and
      * red mean what they mean. The four borders ARE the button's padding (the
      * theme draws it that way so Outlook keeps it), so they are re-colored
      * with the fill.
@@ -18,7 +18,7 @@
      * being HTML, and whatever the caller put in the slot (a group's name) is
      * read as Markdown: `[x](https://…)` becomes a live link.
      */
-    $frost = in_array($color, ['primary', 'blue'], true) ? App\Support\Skin::color('frost') : null;
+    $berry = in_array($color, ['primary', 'blue'], true) ? App\Support\Skin::color('berry') : null;
 @endphp
 <table class="action" align="{{ $align }}" width="100%" cellpadding="0" cellspacing="0" role="presentation">
 <tr>
@@ -29,7 +29,7 @@
 <table border="0" cellpadding="0" cellspacing="0" role="presentation">
 <tr>
 <td>
-<a href="{{ $url }}" class="button button-{{ $color }}" target="_blank" rel="noopener"@if ($frost !== null) style="background-color: {{ $frost }}; border-color: {{ $frost }};"@endif>{!! $slot !!}</a>
+<a href="{{ $url }}" class="button button-{{ $color }}" target="_blank" rel="noopener"@if ($berry !== null) style="background-color: {{ $berry }}; border-color: {{ $berry }};"@endif>{!! $slot !!}</a>
 </td>
 </tr>
 </table>
