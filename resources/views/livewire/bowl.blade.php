@@ -6,6 +6,7 @@ use App\Livewire\Concerns\PlaysBowl;
 use App\Models\Group;
 use App\Models\Pick;
 use App\Models\SlateGame;
+use App\Services\Contests\BowlMode;
 use App\Support\PageMeta;
 use App\Support\Skin;
 use App\Support\Voice;
@@ -32,11 +33,16 @@ use Livewire\Component;
  *  - A DEAD CODE says so on the page and is never a 404; the reader can
  *    still play. The code is looked up as a Bowl Group and nothing else.
  *
- * THE LIST. Games by day in three zones: To pick (the next unpicked game is
- * first), Picked, and Played, folded away. A tap saves through MakeBowlPick
- * (PlaysBowl) and nothing else; there is no submit. A card stays in the zone
- * it was in when the screen opened (`openedAt`), so a pick never moves the
- * list under the thumb that made it — the next visit files it.
+ * THE LIST. Games by day in four zones: On now, To pick (the next unpicked
+ * game is first), Picked, and Played, folded away. A tap saves through
+ * MakeBowlPick (PlaysBowl) and nothing else; there is no submit. A pick never
+ * changes a card's zone while the screen is open (`openedAt`), so the list
+ * never moves under the thumb that made it — the next visit files it. The
+ * same goes for a final (`playedIds`): whoever watched it end is still
+ * looking at it.
+ *
+ * SCORES KEEP THEMSELVES CURRENT: the screen polls itself while PlaysBowl
+ * says there is something to catch up on, and not otherwise.
  */
 new class extends Component
 {
@@ -60,10 +66,25 @@ new class extends Component
     #[Locked]
     public ?string $openedAt = null;
 
+    /**
+     * The slate games that were over when this screen opened. One that ends
+     * while it is open stays under On now, with its result on it.
+     *
+     * @var list<int>
+     */
+    #[Locked]
+    public array $playedIds = [];
+
     public function mount(?string $code = null): void
     {
         $this->arrivedCode = $code === null ? null : Str::upper(trim($code));
         $this->openedAt = now()->toDateTimeString();
+
+        $this->playedIds = ! $this->available ? [] : ($this->slate?->games ?? collect())
+            ->filter(fn (SlateGame $slateGame) => $slateGame->game->completed)
+            ->pluck('id')
+            ->values()
+            ->all();
 
         // What the link unfurls as. A Bowl Group's link travels by text, so
         // this card is many people's first look. Null with no skin, and the
@@ -151,13 +172,15 @@ new class extends Component
     }
 
     /**
-     * The list's three zones, each by day, and the running count.
+     * The list's four zones, each by day, and the running count.
      *
+     *  - onNow: kicked off and being played, or ended since this screen opened.
      *  - toPick: not kicked off, and not picked before this screen opened. A
      *    TBD game sits here on its day, untappable, because it is a game
      *    the reader will have to pick.
      *  - picked: not kicked off, picked on an earlier visit. Still tappable.
-     *  - played: kicked off, live or final, newest day first.
+     *  - played: over when this screen opened, newest day first. A game that
+     *    should have ended hours ago and never did is here too, not On now.
      *
      * `open` is the games that can be picked right now (both teams known,
      * not kicked off) and `made` the reader's picks among them: a TBD game
@@ -168,7 +191,7 @@ new class extends Component
      * reason a card does not change zones: a line that left on the first
      * tap would pull every card up from under the thumb that tapped it.
      *
-     * @return array{toPick: Collection, picked: Collection, played: Collection, playedCount: int, live: int, made: int, open: int, fresh: bool}
+     * @return array{onNow: Collection, toPick: Collection, picked: Collection, played: Collection, playedCount: int, playing: int, live: int, made: int, open: int, fresh: bool}
      */
     #[Computed]
     public function zones(): array
@@ -177,7 +200,10 @@ new class extends Component
         $picks = $this->myPicks;
         $opened = $this->openedAt === null ? now() : CarbonImmutable::parse($this->openedAt);
 
-        [$played, $upcoming] = $games->partition(fn (SlateGame $slateGame) => $slateGame->game->hasKickedOff());
+        [$kicked, $upcoming] = $games->partition(fn (SlateGame $slateGame) => $slateGame->game->hasKickedOff());
+
+        [$onNow, $played] = $kicked->partition(fn (SlateGame $slateGame) => $slateGame->game->isOnNow()
+            || ($slateGame->game->completed && ! in_array($slateGame->id, $this->playedIds, true)));
 
         [$picked, $toPick] = $upcoming->partition(function (SlateGame $slateGame) use ($picks, $opened) {
             $made = $picks->get($slateGame->id)?->created_at;
@@ -189,15 +215,31 @@ new class extends Component
             && $slateGame->game->away_team_id !== null);
 
         return [
+            'onNow' => $this->byDay($onNow),
             'toPick' => $this->byDay($toPick),
             'picked' => $this->byDay($picked),
             'played' => $this->byDay($played, newestFirst: true),
             'playedCount' => $played->count(),
-            'live' => $played->filter(fn (SlateGame $slateGame) => $slateGame->game->isInProgress())->count(),
+            'playing' => $onNow->reject(fn (SlateGame $slateGame) => $slateGame->game->completed)->count(),
+            'live' => $onNow->filter(fn (SlateGame $slateGame) => $slateGame->game->isInProgress())->count(),
             'made' => $pickable->filter(fn (SlateGame $slateGame) => $picks->has($slateGame->id))->count(),
             'open' => $pickable->count(),
             'fresh' => ! $picks->contains(fn (Pick $pick) => $pick->created_at !== null && $pick->created_at->lt($opened)),
         ];
+    }
+
+    /**
+     * Can the upset bonus still change sides on a game ahead? Said ONCE, over
+     * the list: it is the one thing a moving line changes for a straight-up
+     * pick, and it was on every card that paid one.
+     */
+    #[Computed]
+    public function linesMove(): bool
+    {
+        return ($this->slate?->games ?? collect())->contains(fn (SlateGame $slateGame) => $slateGame->tier === BowlMode::UNDERCARD_TIER
+            && $slateGame->line_closed_at === null
+            && $slateGame->market_spread !== null
+            && ! $slateGame->game->hasKickedOff());
     }
 
     /**
@@ -251,18 +293,18 @@ new class extends Component
     $screenName = "Bowl Pick'em";
 @endphp
 
-<div class="flex flex-col gap-4 md:mx-auto md:w-full md:max-w-2xl" data-bowl>
+<div class="flex flex-col gap-4 md:mx-auto md:w-full md:max-w-2xl" @if ($this->polls) wire:poll.30s.visible @endif data-bowl>
     <h1 class="sr-only">Bowl Pick'em</h1>
 
     @if (! $this->available)
         {{-- Plain on purpose: nothing behind it, nothing to tap. --}}
-        <x-bowl-hero :title="$screenName" sprig data-bowl-closed>
+        <x-bowl-hero :title="$screenName" data-bowl-closed>
             {{ Voice::line('bowl.closed') }}
         </x-bowl-hero>
     @elseif ($this->slate === null)
         {{-- Before opening only an admin can be standing here. After it,
              a reader gets the plain line and never a build command. --}}
-        <x-bowl-hero :title="$screenName" sprig data-bowl-no-house>
+        <x-bowl-hero :title="$screenName" data-bowl-no-house>
             @if (auth()->user()?->isAdmin())
                 No bowl slate yet. Build it with <code>pickem:bowl-slate --force</code>, then come back.
             @else
@@ -274,13 +316,11 @@ new class extends Component
             {{-- WHAT THIS IS, before it asks for a name: most people land
                  here from a link a friend sent and have never seen the app.
                  A Bowl Group's door is titled with the group's name and
-                 keeps the screen's own above it; the sprig rides the
-                 screen's own name only. The facts are the slate's. --}}
+                 keeps the screen's own above it. The facts are the slate's. --}}
             <x-bowl-hero
                 :title="$this->bowlGroup?->name ?? $screenName"
                 :eyebrow="$this->bowlGroup === null ? null : $screenName"
                 :facts="$this->slateFacts"
-                :sprig="$this->bowlGroup === null"
             >
                 {{ $this->bowlGroup === null
                     ? Voice::line('bowl.pitch')
@@ -305,12 +345,44 @@ new class extends Component
                     <p class="text-sm text-zinc-500 dark:text-zinc-400" data-bowl-preview-note>{{ Voice::line('bowl.preview') }}</p>
                 </div>
 
-                @include('partials.bowl-days', ['days' => $zones['toPick'], 'zone' => 'open', 'interactive' => false])
-                @include('partials.bowl-played', ['interactive' => false])
+                @include('partials.bowl-list', ['interactive' => false])
             </section>
         @else
             <div class="flex flex-col gap-4" data-bowl-seated>
-                <x-bowl-bar title="Picks" />
+                {{-- THE RUNNING COUNT, on screen while the cards scroll under
+                     it: the string of lights, the same fact in words, and one
+                     way to the games being played, or to the ones that are
+                     over. Nothing here changes the row's height, so a tap
+                     moves nothing. --}}
+                <x-bowl-bar title="Picks" :lights="$this->lights">
+                    <div class="flex min-h-11 items-center gap-3 text-sm whitespace-nowrap" data-bowl-count>
+                        @if ($zones['open'] === 0)
+                            <span class="text-zinc-300">No games to pick right now</span>
+                        @elseif ($zones['made'] >= $zones['open'])
+                            <span class="font-semibold">All {{ $zones['open'] }} picked</span>
+                        @else
+                            <span class="tabular font-semibold">{{ $zones['made'] }} of {{ $zones['open'] }} picked</span>
+                        @endif
+
+                        @if ($zones['live'] > 0)
+                            <a href="#bowl-on-now" class="focus-ring -me-2 flex min-h-11 items-center gap-1 rounded px-2 font-semibold text-red-300" data-bowl-jump>
+                                <x-live-dot />
+                                {{ $zones['live'] }} live
+                            </a>
+                        @elseif ($zones['playedCount'] > 0)
+                            <a
+                                href="#bowl-played"
+                                x-data
+                                x-on:click.prevent="$dispatch('bowl-show-played')"
+                                class="focus-ring -me-2 flex min-h-11 items-center gap-1 rounded px-2 font-medium text-zinc-300 hover:text-white"
+                                data-bowl-jump
+                            >
+                                Played {{ $zones['playedCount'] }}
+                                <flux:icon name="chevron-down" variant="micro" />
+                            </a>
+                        @endif
+                    </div>
+                </x-bowl-bar>
 
                 @include('partials.bowl-verified')
 
@@ -330,7 +402,7 @@ new class extends Component
                              the screen opens. --}}
                         <div class="flex flex-col gap-3" data-bowl-welcome>
                             <div class="flex flex-col gap-1">
-                                <flux:heading size="lg">{{ $this->bowlGroup?->name ?? "Bowl Pick'em" }}@if ($this->bowlGroup === null)<x-skin.ornament name="sprig" />@endif</flux:heading>
+                                <flux:heading size="lg">{{ $this->bowlGroup?->name ?? "Bowl Pick'em" }}</flux:heading>
                                 <flux:subheading>
                                     {{ $this->bowlGroup === null
                                         ? Voice::line('bowl.seated')
@@ -354,80 +426,7 @@ new class extends Component
                         </div>
                     @endif
 
-                    {{-- The running count, on screen while the cards
-                         scroll under it: the words, a bar that fills as
-                         the picks go in, and a way down to the games
-                         that have kicked off, which sit under every
-                         unpicked card. Spans and a link only — the count
-                         is the first thing in the row, and the row's
-                         height never depends on a pick. --}}
-                    @php
-                        $allPicked = $zones['open'] > 0 && $zones['made'] >= $zones['open'];
-                        $progress = $zones['open'] > 0 ? (int) round(min($zones['made'], $zones['open']) / $zones['open'] * 100) : null;
-                    @endphp
-                    <div class="sticky top-[var(--chrome-offset)] z-30 -mx-4 flex min-h-11 items-center gap-3 border-b border-zinc-100 bg-white px-4 dark:border-zinc-800/60 dark:bg-zinc-950" data-bowl-count>
-                        @if ($zones['open'] === 0)
-                            <span class="min-w-0 flex-1 text-sm font-medium text-zinc-500 dark:text-zinc-400">No games to pick right now</span>
-                        @elseif ($allPicked)
-                            <span class="flex shrink-0 items-center gap-1.5 text-sm font-medium text-emerald-700 dark:text-emerald-400">
-                                <flux:icon.check-circle-fill variant="micro" class="size-4 shrink-0" />
-                                All {{ $zones['open'] }} picked
-                            </span>
-                        @else
-                            <span class="shrink-0 text-sm font-medium">
-                                <span class="tabular font-bold">{{ $zones['made'] }}</span> of <span class="tabular font-bold">{{ $zones['open'] }}</span> picked
-                            </span>
-                        @endif
-
-                        @if ($progress !== null)
-                            <span class="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800" aria-hidden="true" data-bowl-progress="{{ $progress }}">
-                                <span
-                                    @class([
-                                        'block h-full rounded-full transition-[width] duration-300',
-                                        'bg-emerald-600 dark:bg-emerald-500' => $allPicked,
-                                        'bg-blue-600 dark:bg-blue-400' => ! $allPicked,
-                                    ])
-                                    style="width: {{ $progress }}%"
-                                ></span>
-                            </span>
-                        @endif
-
-                        @if ($zones['playedCount'] > 0)
-                            <a
-                                href="#bowl-played"
-                                x-data
-                                x-on:click.prevent="$dispatch('bowl-show-played')"
-                                class="focus-ring -me-2 flex min-h-11 shrink-0 items-center gap-1 rounded px-2 text-sm font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100"
-                                data-bowl-jump
-                            >
-                                @if ($zones['live'] > 0)
-                                    <span class="flex items-center gap-1 text-red-600 dark:text-red-400">
-                                        <x-live-dot />
-                                        {{ $zones['live'] }} live
-                                    </span>
-                                @else
-                                    Played {{ $zones['playedCount'] }}
-                                @endif
-                                <flux:icon name="chevron-down" variant="micro" class="text-zinc-500 dark:text-zinc-400" />
-                            </a>
-                        @endif
-                    </div>
-
-                    @if ($zones['toPick']->isNotEmpty())
-                        <section class="flex flex-col gap-4" wire:key="bowl-zone-topick" data-bowl-zone="to-pick">
-                            <h2 class="text-sm font-bold">To pick</h2>
-                            @include('partials.bowl-days', ['days' => $zones['toPick'], 'zone' => 'topick', 'interactive' => $this->counts])
-                        </section>
-                    @endif
-
-                    @if ($zones['picked']->isNotEmpty())
-                        <section class="flex flex-col gap-4" wire:key="bowl-zone-picked" data-bowl-zone="picked">
-                            <h2 class="text-sm font-bold">Picked</h2>
-                            @include('partials.bowl-days', ['days' => $zones['picked'], 'zone' => 'picked', 'interactive' => $this->counts])
-                        </section>
-                    @endif
-
-                    @include('partials.bowl-played', ['interactive' => $this->counts])
+                    @include('partials.bowl-list', ['interactive' => $this->counts])
                 </div>
             </div>
         @endguest

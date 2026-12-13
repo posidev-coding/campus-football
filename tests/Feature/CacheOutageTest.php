@@ -124,6 +124,27 @@ describe('a signed-in screen, while the cache store is down', function () {
     });
 });
 
+describe('the bowl screens, while the cache store is down', function () {
+    it('counts the standings from the rows, and still saves a pick', function () {
+        $slate = bowlScreen([6, 6]);
+        bowlScreenEntrant($slate, 4, ['first_name' => 'Peyton', 'last_name' => 'Manning']);
+        $me = bowlScreenPlayer();
+        $slateGame = $slate->games->last();
+
+        breakCacheStore();
+
+        // Saving one drops the held standings, which a dead store cannot do.
+        Livewire::actingAs($me)->test('bowl')
+            ->call('pick', $slateGame->id, $slateGame->game->home_team_id)
+            ->assertOk()
+            ->assertSet('refusals', []);
+
+        expect($me->picks()->count())->toBe(1);
+
+        Livewire::actingAs($me)->test('bowl-standings')->assertOk()->assertSee('Peyton M.');
+    });
+});
+
 describe('Remember::filledOrSource', function () {
     it('never stores an empty answer, so a draining sync cannot pin one', function () {
         $computed = 0;

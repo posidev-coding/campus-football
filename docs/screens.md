@@ -108,7 +108,7 @@ Signed in, top to bottom:
 
    | State | Headline | Button |
    | --- | --- | --- |
-   | `live` | "2 games on right now." | Follow along (`/bowl#bowl-played`, which opens the fold) |
+   | `live` | "2 games on right now." | Follow along (`/bowl`, which opens on them) |
    | `results` | "11-3. 3rd of 24." | Pick the next games |
    | `idle` (nothing open, or a record and everything picked) | the record | See the standings |
    | `none` / `some` | "37 games. None picked." / "12 lit. 25 to go." | Make your picks / Keep picking |
@@ -1249,14 +1249,36 @@ tap counts (`$this->counts`), and inside the welcome because the welcome is
 frozen for the visit — nothing above a card may come or go on a tap — and gone
 the next time the tab opens.
 
-**The running count is one row with three jobs**: the count in words ("3 of
-32 picked"), a bar that fills as the picks go in (blue; emerald with "All 32
-picked"; absent when nothing is open to pick), and a way down to the games
-that have kicked off ("Played 6", or "2 live" in red while one is on), which
-sit under every unpicked card. The row is sticky and 44px tall
-in every state: a tap changes its text and never its height. The jump opens
-the Played fold by event (`bowl-show-played`) and lands it under the sticky
-row (`scroll-mt` is the chrome offset plus that row).
+**The running count is a bar that sticks** (bowl-season-refresh.md, checkpoint
+4): the string of lights, then the same fact in words ("3 of 32 picked"), then
+one link. The link goes up to the games being played ("2 live", in red) or,
+with none on, down to the fold ("Played 6"). It sticks so a bulb comes on in
+view wherever in the list the tap was, and it keeps one height in every state:
+a tap changes its words and never its box. The strip of field is its own box
+under it and scrolls away. The jump to the fold opens it by event
+(`bowl-show-played`) and waits a frame before it scrolls, because `x-show`
+opens a frame late; both targets stop under the bar (`scroll-mt`).
+
+**The list is On now, To pick, Picked, Played** (`partials/bowl-list`, the
+guest's preview too). Nothing is refiled under a reader: a pick made on this
+visit stays in To pick (`openedAt`), and a game that ends on this visit stays
+on top with its result (`playedIds`), under "Just finished" once none of them
+is still going. The next visit files both. "Lines move until kickoff" is said
+once, over the list, and only while an Undercard line can still move the upset
+bonus.
+
+**A card is about 120px**, from 218: the bowl and what it pays, the two teams
+side by side, then the kickoff and the line. A long name wraps and is never
+clipped. Under the skin a picked tile is a small snowy night, and the snow
+never touches type: see ui-system.md.
+
+**Scores arrive by themselves.** Picks, Standings and Home poll every 30
+seconds, only while there is something to catch up on (`PlaysBowl::polls()`): a
+game on, one within the hour, or a final still waiting for its line to close
+and pay the bonus. A poll reads our tables, never ESPN. The standings are held
+for 30 seconds (`BowlBoard::listed()`), and a first pick or a group join drops
+them early. A page opened more than an hour before a kickoff and left untouched
+starts polling on its next request, the same as the scoreboard.
 
 **Standings open with where the reader stands**: `x-you-strip` in its `line`
 variant ("T-2nd of 9 · 11 of 14 · 36 pts", the place from `Placing::label`) in
@@ -1279,12 +1301,8 @@ the same table and gets one button, to the door.
 **The page a confirmation lands on says so.** A browser reader's confirming
 click redirects to `Bowl::confirmationLanding()` carrying the `verify.moment`
 flash. Home spends it on its celebration row; `/bowl` spends it on one emerald
-row above the count (`verify.celebration.bowl`). That row is printed on the
+row above the cards (`verify.celebration.bowl`). That row is printed on the
 flash's own request inside a `wire:ignore` slot: a row rendered plainly would
 leave on the first tap and pull every card up from under the thumb, and a
 component property to hold it would change the snapshot `BowlScreenTest` pins.
 It holds no state — the next load simply has no flash.
-
-**Not built: live score updates.** A live or final score reaches this screen
-on the reader's next request. Polling the slate is its own task,
-deliberately outside slice 10.

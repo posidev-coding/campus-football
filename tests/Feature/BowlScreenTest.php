@@ -6,7 +6,6 @@ use App\Models\GroupMember;
 use App\Models\Pick;
 use App\Models\Slate;
 use App\Models\SlateEntry;
-use App\Models\SlateGame;
 use App\Models\Team;
 use App\Models\User;
 use App\Services\Contests\BowlLine;
@@ -28,21 +27,7 @@ use Livewire\Livewire;
  * a needle can only be satisfied by the game it names.
  */
 
-/** One card's own HTML and nothing after it: a card holds no <section>. */
-function bowlCardHtml(string $html, SlateGame|int $slateGame): string
-{
-    $id = $slateGame instanceof SlateGame ? $slateGame->id : $slateGame;
-    $marker = 'data-bowl-game="'.$id.'"';
-
-    expect($html)->toContain($marker);
-
-    $at = strpos($html, $marker);
-    $card = substr($html, strrpos(substr($html, 0, $at), '<'));
-
-    return substr($card, 0, strpos($card, '</section>') ?: strlen($card));
-}
-
-/** One zone's own HTML: `to-pick`, `picked` or `played`. */
+/** One zone's own HTML: `on-now`, `to-pick`, `picked` or `played`. */
 function bowlZoneHtml(string $html, string $zone): string
 {
     $marker = 'data-bowl-zone="'.$zone.'"';
@@ -530,7 +515,8 @@ describe('the line', function () {
             ->not->toContain('6.5')
             ->not->toContain('−0')
             // Still a game that can be picked, and still worth its tier.
-            ->toContain('Undercard · 2 pts')
+            ->toContain('2 pts')
+            ->toContain('Undercard')
             ->and($card)->toContain('x-on:click="tap(');
     });
 
@@ -548,7 +534,8 @@ describe('the line', function () {
             ->not->toContain('−0')
             ->not->toContain('pending')
             // Still a game that can be picked, and still worth its tier.
-            ->toContain('Undercard · 2 pts')
+            ->toContain('2 pts')
+            ->toContain('Undercard')
             ->and($card)->toContain('x-on:click="tap(');
     });
 
@@ -574,26 +561,56 @@ describe('the line', function () {
     });
 
     /*
-     * THE LINE MOVES UNTIL KICKOFF (decided 2026-12-11). The card says so
-     * exactly where it changes what a pick pays: an Undercard game whose
-     * upset chip can still change sides.
+     * THE LINE MOVES UNTIL KICKOFF (decided 2026-12-11), said once over the
+     * list (bowl-season-refresh.md, checkpoint 4) and only while it can still
+     * change what a pick pays: an Undercard game ahead whose upset chip can
+     * change sides.
      */
-    it('says the line can still move, on the cards where that changes what a pick pays', function () {
-        $slate = bowlScreen([6, 5]);
-        [$undercard, $mainCard] = $slate->games->all();
+    it('says the line can still move, once over the list and on no card', function () {
+        $slate = bowlScreen([6, 6, 5]);
+        $me = bowlScreenPlayer();
 
-        $html = Livewire::actingAs(bowlScreenPlayer())->test('bowl')->html();
-        $line = function (SlateGame $slateGame) use ($html): string {
-            $card = bowlCardHtml($html, $slateGame);
+        $html = Livewire::actingAs($me)->test('bowl')->html();
 
-            return preg_replace('/\s+/', ' ', strip_tags(substr($card, strpos($card, 'data-bowl-line'))));
+        expect(substr_count($html, 'data-bowl-lines-move'))->toBe(1)
+            ->and(bowlWords($html, 'data-bowl-lines-move'))->toBe(Voice::line('bowl.lines.move', ['bonus' => '+2'], for: $me))
+            // Over the cards that can be picked.
+            ->and(strpos($html, 'data-bowl-lines-move'))->toBeLessThan(strpos($html, 'data-bowl-zone="to-pick"'));
+
+        foreach ($slate->games as $slateGame) {
+            expect(bowlCardHtml($html, $slateGame))->toContain('data-bowl-line="open"')
+                ->toContain('as of Dec 8')
+                ->not->toContain('until kickoff');
+        }
+    });
+
+    it('does not say it where no bonus can change sides', function (string $why) {
+        $slate = match ($why) {
+            'no Undercard game' => bowlScreen([5, 4]),
+            'no line to move' => bowlScreen([6], lined: false),
+            default => bowlScreen([6]),
         };
+        $slateGame = $slate->games->first();
 
-        expect(bowlCardHtml($html, $undercard))->toContain('data-bowl-line="open"')
-            ->and($line($undercard))->toContain('· as of Dec 8 · moves until kickoff')
-            // No chip on the Main Card, so nothing there can change sides.
-            ->and(bowlCardHtml($html, $mainCard))->toContain('data-bowl-line="open"')
-            ->and($line($mainCard))->toContain('· as of Dec 8')->not->toContain('moves until kickoff');
+        if ($why === 'the line has closed') {
+            bowlClosed($slateGame);
+        }
+
+        if ($why === 'the last of them has kicked off') {
+            $this->travelTo($slateGame->game->kickoff_at->addMinute());
+        }
+
+        expect(Livewire::actingAs(bowlScreenPlayer())->test('bowl')->html())
+            ->toContain('data-bowl-game="'.$slateGame->id.'"')
+            ->not->toContain('data-bowl-lines-move');
+    })->with(['no Undercard game', 'no line to move', 'the line has closed', 'the last of them has kicked off']);
+
+    it('says it in all three registers, the fact first and the bonus in it', function () {
+        $lines = collect(ContentRating::cases())
+            ->map(fn (ContentRating $rating) => Voice::line('bowl.lines.move', ['bonus' => '+2'], for: User::factory()->make(['content_rating' => $rating])));
+
+        expect($lines->unique()->count())->toBe(3)
+            ->and($lines->every(fn (string $line) => str_starts_with($line, 'Lines move until kickoff') && str_contains($line, '+2')))->toBeTrue();
     });
 
     it('stops saying the line can move once the game has kicked off', function () {
@@ -608,7 +625,7 @@ describe('the line', function () {
         // Still the last line seen, still dated: the close has not been read.
         expect($card)->toContain('data-bowl-line="open"')
             ->and(preg_replace('/\s+/', ' ', strip_tags($card)))->toContain('as of Dec 8')
-            ->not->toContain('moves until kickoff')
+            ->not->toContain('until kickoff')
             ->not->toContain('Closing line');
     });
 
@@ -631,7 +648,7 @@ describe('the line', function () {
         expect($card)->toContain('data-bowl-line="closed"')
             ->and($text)->toContain('Closing line: Toledo −1.5')
             ->not->toContain('as of')
-            ->not->toContain('moves until kickoff');
+            ->not->toContain('until kickoff');
 
         $homeSide = substr($card, strpos($card, 'wire:key="bowl-side-'.$slateGame->id.'-'.$game->home_team_id.'"'));
         $awaySide = substr($card, strpos($card, 'wire:key="bowl-side-'.$slateGame->id.'-'.$game->away_team_id.'"'));
@@ -657,7 +674,7 @@ describe('the line', function () {
 
         expect($text)->toContain($reads)
             ->not->toContain('−')
-            ->not->toContain('moves until kickoff')
+            ->not->toContain('until kickoff')
             ->and($card)->not->toContain('data-bowl-upset');
     })->with([
         'still open' => [false, "Line: Pick'em · as of Dec 8"],
@@ -666,24 +683,68 @@ describe('the line', function () {
 });
 
 describe('a card', function () {
-    it('names the bowl, its heading and what it pays', function (int $tier, string $reads) {
+    it('names the bowl, its heading and what it pays', function (int $tier, string $heading, string $pays) {
         $slate = bowlScreen([$tier]);
         $slateGame = $slate->games->first();
         $slateGame->game->update(['note' => 'Snoop Dogg Arizona Bowl']);
 
-        $text = preg_replace('/\s+/', ' ', strip_tags(
-            bowlCardHtml(Livewire::actingAs(bowlScreenPlayer())->test('bowl')->html(), $slateGame)
-        ));
+        $card = bowlCardHtml(Livewire::actingAs(bowlScreenPlayer())->test('bowl')->html(), $slateGame);
 
-        expect($text)->toContain('Snoop Dogg Arizona Bowl')->toContain($reads);
+        expect(strip_tags($card))->toContain('Snoop Dogg Arizona Bowl')
+            ->and(bowlWords($card, 'data-bowl-points'))->toBe($pays)
+            ->and(bowlWords($card, 'data-bowl-tier'))->toBe($heading);
     })->with([
-        'the title game' => [1, 'Playoff · 20 pts'],
-        'a semifinal' => [2, 'Playoff · 12 pts'],
-        'a quarterfinal' => [3, 'Playoff · 8 pts'],
-        'the first round' => [4, 'Playoff · 5 pts'],
-        'the Main Card' => [5, 'Main Card · 5 pts'],
-        'the Undercard' => [6, 'Undercard · 2 pts'],
+        'the title game' => [1, 'Playoff', '20 pts'],
+        'a semifinal' => [2, 'Playoff', '12 pts'],
+        'a quarterfinal' => [3, 'Playoff', '8 pts'],
+        'the first round' => [4, 'Playoff', '5 pts'],
+        'the Main Card' => [5, 'Main Card', '5 pts'],
+        'the Undercard' => [6, 'Undercard', '2 pts'],
     ]);
+
+    it('keeps one weight on a name, picked or not, so a tap cannot wrap it', function () {
+        $slate = bowlScreen([6]);
+        $slateGame = $slate->games->first();
+        $user = bowlScreenPlayer();
+        $component = Livewire::actingAs($user)->test('bowl');
+
+        // Everything that takes room, without the colors: each side's markup
+        // less the one attribute a pick changes and the state bound to it.
+        $shape = fn (): string => preg_replace(
+            ['/data-picked="\w+"/', '/aria-pressed="\w+"/', '/, (true|false)\)/'],
+            '',
+            bowlCardHtml($component->html(), $slateGame),
+        );
+
+        $before = $shape();
+        $component->call('pick', $slateGame->id, $slateGame->game->home_team_id);
+
+        expect(bowlPickedSides(bowlCardHtml($component->html(), $slateGame)))->toBe(1)
+            ->and($shape())->toBe($before);
+    });
+
+    it('makes room for a score: short upset chip, and no snow beside a number', function () {
+        $slate = bowlScreen([6]);
+        $slateGame = $slate->games->first();
+        $user = bowlScreenPlayer();
+
+        $card = bowlCardHtml(Livewire::actingAs($user)->test('bowl')->html(), $slateGame);
+
+        expect($card)->not->toContain('data-bowl-score')
+            ->and(substr_count($card, 'data-bowl-flakes'))->toBe(2)
+            ->and(bowlWords($card, 'data-bowl-upset'))->toBe('+2 upset')
+            ->and($card)->not->toContain('sr-only');
+
+        $this->travelTo($slateGame->game->kickoff_at->addHour());
+        $slateGame->game->update(['status' => 'in', 'home_score' => 20, 'away_score' => 17]);
+
+        $card = bowlCardHtml(Livewire::actingAs($user)->test('bowl')->html(), $slateGame);
+
+        // A flake beside "20" reads as a decimal point.
+        expect(substr_count($card, 'data-bowl-score'))->toBe(2)
+            ->and($card)->not->toContain('data-bowl-flakes')
+            ->toMatch('/data-bowl-upset>\+2(<!--.*?-->)*<span class="sr-only"> upset<\/span>/');
+    });
 
     it('prints a graded pick\'s result, and an absent one as no pick', function () {
         $slate = bowlScreen([6, 6]);
@@ -750,10 +811,63 @@ describe('the list', function () {
             ->and($toPick)->toContain('data-bowl-day="2026-12-17"')->toContain('Thu, Dec 17')
             ->toContain('data-bowl-day="2026-12-18"')->toContain('Fri, Dec 18')
             // Folded: closed until asked, and the cards are in the DOM behind it.
-            ->and($played)->toContain('x-data="{ open: window.location.hash === \'#bowl-played\' }"')
+            ->and($played)->toContain('x-data="{ open: false }"')
             ->toContain('aria-expanded="false"')
             ->toContain('x-show="open"')
             ->and(preg_replace('/\s+/', ' ', strip_tags($played)))->toContain('Played 1 game');
+    });
+
+    it('puts the games being played first, with no day over them', function () {
+        $slate = bowlScreen([6, 6, 6]);
+        [$first, $second, $third] = $slate->games->all();
+
+        $this->travelTo($second->game->kickoff_at->addHour());
+        $first->game->update(['status' => 'post', 'completed' => true, 'home_score' => 3, 'away_score' => 9]);
+        $second->game->update(['status' => 'in', 'home_score' => 7, 'away_score' => 3]);
+
+        $html = Livewire::actingAs(bowlScreenPlayer())->test('bowl')->html();
+        $onNow = bowlZoneHtml($html, 'on-now');
+
+        expect(bowlCardOrder($html))->toBe([$second->id, $third->id, $first->id])
+            ->and(bowlCardOrder($onNow))->toBe([$second->id])
+            ->and(strip_tags($onNow))->toContain('On now')->not->toContain('Wed, Dec 16');
+    });
+
+    it('keeps a game that ends on this visit where it was, and files it on the next', function () {
+        $slate = bowlScreen([6, 6]);
+        [$first, $second] = $slate->games->all();
+        $user = bowlScreenPlayer();
+
+        $this->travelTo($first->game->kickoff_at->addHours(3));
+        $first->game->update(['status' => 'in', 'home_score' => 7, 'away_score' => 3]);
+        $component = Livewire::actingAs($user)->test('bowl');
+
+        $first->game->update(['status' => 'post', 'completed' => true]);
+        $component->call('$refresh');
+        $onNow = bowlZoneHtml($component->html(), 'on-now');
+
+        // It did not vanish into the fold while they watched it, and nothing is "on".
+        expect(bowlCardOrder($onNow))->toBe([$first->id])
+            ->and(strip_tags($onNow))->toContain('Just finished')->not->toContain('On now')
+            ->and(bowlZoneHtml($component->html(), 'played'))->toBe('');
+
+        $html = Livewire::actingAs($user)->test('bowl')->html();
+
+        expect(bowlZoneHtml($html, 'on-now'))->toBe('')
+            ->and(bowlCardOrder(bowlZoneHtml($html, 'played')))->toBe([$first->id])
+            ->and(bowlCardOrder(bowlZoneHtml($html, 'to-pick')))->toBe([$second->id]);
+    });
+
+    it('does not leave a game the feed forgot on for good', function () {
+        $slate = bowlScreen([6, 6]);
+        [$first] = $slate->games->all();
+
+        $this->travelTo($first->game->kickoff_at->addHours(7));
+
+        $html = Livewire::actingAs(bowlScreenPlayer())->test('bowl')->html();
+
+        expect(bowlZoneHtml($html, 'on-now'))->toBe('')
+            ->and(bowlCardOrder(bowlZoneHtml($html, 'played')))->toBe([$first->id]);
     });
 
     it('keeps a card where it was tapped until the screen is opened again', function () {
@@ -851,7 +965,7 @@ describe('nobody else\'s pick', function () {
         SlateEntry::query()->create(['slate_id' => $slate->id, 'user_id' => $them->id]);
 
         $state = [
-            'bowl' => ['arrivedCode', 'openedAt', 'refusals', 'firstName', 'lastName', 'email', 'linkSent'],
+            'bowl' => ['arrivedCode', 'openedAt', 'playedIds', 'refusals', 'firstName', 'lastName', 'email', 'linkSent'],
             'bowl-standings' => ['scope', 'groupName', 'refusals'],
         ];
 
@@ -1151,7 +1265,7 @@ describe('a first seated visit', function () {
         // The line is inside the welcome: the first tap moves nothing.
         $welcome = substr($component->html(), strpos($component->html(), 'data-bowl-welcome'));
 
-        expect(strpos($welcome, 'data-bowl-how'))->toBeLessThan(strpos($welcome, 'data-bowl-count'));
+        expect(strpos($welcome, 'data-bowl-how'))->toBeLessThan(strpos($welcome, 'data-bowl-game='));
 
         $this->travel(30)->seconds();
         $component->call('pick', $first->id, $first->game->home_team_id)
@@ -1174,12 +1288,6 @@ describe('a first seated visit', function () {
 });
 
 describe('the running count', function () {
-    /** The bar's percentage, or null where no bar is drawn. */
-    function bowlProgress(string $html): ?int
-    {
-        return preg_match('/data-bowl-progress="(\d+)"/', $html, $found) === 1 ? (int) $found[1] : null;
-    }
-
     /** The count row's own HTML, tag and all: spans and a link, so it ends at its first closing div. */
     function bowlCountHtml(string $html): string
     {
@@ -1189,33 +1297,30 @@ describe('the running count', function () {
         return substr($row, 0, strpos($row, '</div>'));
     }
 
-    it('fills a bar as the picks go in', function () {
+    it('lights a bulb as each pick goes in, in a bar that stays on screen', function () {
         $slate = bowlScreen([6, 6, 6]);
         [$first, $second, $third] = $slate->games->all();
         $user = bowlScreenPlayer();
 
         $component = Livewire::actingAs($user)->test('bowl');
 
-        expect(bowlProgress($component->html()))->toBe(0)
-            ->and(bowlCountHtml($component->html()))->toContain('style="width: 0%"');
+        expect(bowlBulbs($component->html()))->toBe(['open', 'open', 'open'])
+            ->and($component->html())->toMatch('/<div class="sticky top-\[var\(--chrome-offset\)\][^"]*" data-bowl-lit/');
 
-        $component->call('pick', $first->id, $first->game->home_team_id);
+        // The bulb for the game tapped, on the very render that saves it.
+        $component->call('pick', $second->id, $second->game->home_team_id);
 
-        expect(bowlProgress($component->html()))->toBe(33)
-            ->and(bowlCountHtml($component->html()))->toContain('style="width: 33%"')
-            ->toContain('bg-blue-600');
+        expect(bowlBulbs($component->html()))->toBe(['open', 'picked', 'open']);
 
-        $component->call('pick', $second->id, $second->game->home_team_id)
+        $component->call('pick', $first->id, $first->game->home_team_id)
             ->call('pick', $third->id, $third->game->away_team_id);
 
-        // Full, and in the color the words beside it turn.
-        expect(bowlProgress($component->html()))->toBe(100)
-            ->and(bowlCountHtml($component->html()))->toContain('All 3 picked')
-            ->toContain('bg-emerald-600')
-            ->not->toContain('bg-blue-600');
+        expect(bowlBulbs($component->html()))->toBe(['picked', 'picked', 'picked'])
+            // The bulbs are hidden from assistive tech; the words say it.
+            ->and(bowlCountHtml($component->html()))->toContain('All 3 picked');
     });
 
-    it('draws no bar when there is nothing to pick, and is the same row either way', function () {
+    it('says so when there is nothing to pick, and is the same row either way', function () {
         $slate = bowlScreen([6]);
         $user = bowlScreenPlayer();
 
@@ -1226,18 +1331,17 @@ describe('the running count', function () {
         $none = bowlCountHtml(Livewire::actingAs($user)->test('bowl')->html());
 
         expect($none)->toContain('No games to pick right now')
-            ->not->toContain('data-bowl-progress')
             // One height, whatever it says: a pick changes its words, never its box.
             ->and($open)->toContain('min-h-11')
             ->and($none)->toContain('min-h-11');
     });
 
-    it('leads down to the played games once one has kicked, and says when one is live', function () {
+    it('leads to the game being played, and to the fold once none is', function () {
         $slate = bowlScreen([6, 6]);
         [$first] = $slate->games->all();
         $user = bowlScreenPlayer();
 
-        // Nothing has kicked: no fold, and nothing to lead to.
+        // Nothing has kicked: nothing to lead to.
         expect(Livewire::actingAs($user)->test('bowl')->html())->not->toContain('data-bowl-jump');
 
         $this->travelTo($first->game->kickoff_at->addMinutes(20));
@@ -1247,22 +1351,28 @@ describe('the running count', function () {
         $row = bowlCountHtml($html);
 
         expect($row)->toContain('data-bowl-jump')
-            ->toContain('href="#bowl-played"')
-            ->toContain('x-on:click.prevent="$dispatch(\'bowl-show-played\')"')
+            ->toContain('href="#bowl-on-now"')
             // A thumb's worth, in a row that is already that tall.
             ->toContain('min-h-11')
             ->and(preg_replace('/\s+/', ' ', strip_tags($row)))->toContain('1 live')
-            // The fold is the link's target, and opens on the link's event.
-            ->and(bowlZoneHtml($html, 'played'))->toContain('id="bowl-played"')
-            ->toContain('x-on:bowl-show-played.window="open = true;')
-            ->toContain('scroll-mt-[calc(var(--chrome-offset)+3.5rem)]');
+            ->and(bowlZoneHtml($html, 'on-now'))->toContain('id="bowl-on-now"')
+            // It stops under the sticky bar, not behind it.
+            ->toContain('scroll-mt-[calc(var(--chrome-offset)+6rem)]');
 
         $first->game->update(['status' => 'post', 'completed' => true, 'home_score' => 3, 'away_score' => 9]);
 
-        $row = bowlCountHtml(Livewire::actingAs($user)->test('bowl')->html());
+        $html = Livewire::actingAs($user)->test('bowl')->html();
+        $row = bowlCountHtml($html);
 
         expect(preg_replace('/\s+/', ' ', strip_tags($row)))->toContain('Played 1')
-            ->not->toContain('live');
+            ->not->toContain('live')
+            ->and($row)->toContain('href="#bowl-played"')
+            ->toContain('x-on:click.prevent="$dispatch(\'bowl-show-played\')"')
+            // The fold is the link's target and opens on its event. x-show
+            // opens a frame late, so the scroll waits for that frame.
+            ->and(bowlZoneHtml($html, 'played'))->toContain('id="bowl-played"')
+            ->toContain('x-on:bowl-show-played.window="open = true; $nextTick(() => requestAnimationFrame(')
+            ->toContain('scroll-mt-[calc(var(--chrome-offset)+6rem)]');
     });
 });
 

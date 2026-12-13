@@ -447,8 +447,27 @@ class Game extends Model
      */
     public function isStuckLive(): bool
     {
-        return $this->isInProgress()
-            && $this->kickoff_at !== null
+        return $this->isInProgress() && $this->isPastGrace();
+    }
+
+    /**
+     * Being played as far as anybody can tell: kicked off by the clock or the
+     * feed, not final, and not past the hours a game can run. The PHP form of
+     * {@see scopeExpectedLive()} together with {@see isInProgress()}, for a
+     * list that files games it already holds.
+     *
+     * The bound is what keeps a postponed game, or one the feed forgot, from
+     * reading as on for the rest of the season.
+     */
+    public function isOnNow(): bool
+    {
+        return ! $this->completed && $this->hasKickedOff() && ! $this->isPastGrace();
+    }
+
+    /** More than a game's length past its kickoff. A null kickoff has no clock to be past. */
+    public function isPastGrace(): bool
+    {
+        return $this->kickoff_at !== null
             && $this->kickoff_at->lt(now()->subHours(self::KICKOFF_GRACE_HOURS));
     }
 

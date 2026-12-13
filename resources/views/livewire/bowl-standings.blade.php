@@ -96,7 +96,7 @@ new class extends Component
     }
 }; ?>
 
-<div class="flex flex-col gap-4 md:mx-auto md:w-full md:max-w-2xl" data-bowl-standings>
+<div class="flex flex-col gap-4 md:mx-auto md:w-full md:max-w-2xl" @if ($this->polls) wire:poll.30s.visible @endif data-bowl-standings>
     <h1 class="sr-only">Bowl Pick'em standings</h1>
 
     @if (! $this->available || $this->slate === null)

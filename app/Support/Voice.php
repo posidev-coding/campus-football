@@ -1405,6 +1405,17 @@ class Voice
             'r' => "Tap a team and it's picked. It saves itself. Flip-flop all you want until that game kicks off.",
         ],
 
+        /*
+         * Once over the pick list, never on a card (bowl-season-refresh.md,
+         * checkpoint 4). The fact is first in every register, and both halves
+         * of it: the line can move, and the upset bonus goes with it.
+         */
+        'bowl.lines.move' => [
+            'pg' => 'Lines move until kickoff, and the :bonus for an upset can switch teams with them.',
+            'pg13' => 'Lines move until kickoff, and the :bonus for an upset moves too. Underdogs are fickle.',
+            'r' => 'Lines move until kickoff, and the :bonus for an upset moves too. Bitch at Vegas, not us.',
+        ],
+
         'bowl.groups.start' => [
             'pg' => 'Start a group and share the link. Everybody picks one slate; your group gets its own standings.',
             'pg13' => 'Start a group, share the link. Same slate for everybody, your own standings to brag about.',

@@ -14,8 +14,8 @@ dark, and Home on a desktop. Its scene and lights are written to be lifted.
 | --- | --- | --- | --- |
 | 1 | The look | `bowl-refresh-1-look` | Merged: [PR 278](https://github.com/posidev-coding/campus-football/pull/278) |
 | 2 | Tabs and Standings | `bowl-refresh-2-tabs` | Merged: [PR 279](https://github.com/posidev-coding/campus-football/pull/279) |
-| 3 | Home | `bowl-refresh-3-home` | In review: [PR 280](https://github.com/posidev-coding/campus-football/pull/280) |
-| 4 | Compact cards and live scores | `bowl-refresh-4-picks` | Not started |
+| 3 | Home | `bowl-refresh-3-home` | Merged: [PR 280](https://github.com/posidev-coding/campus-football/pull/280) |
+| 4 | Compact cards and live scores | `bowl-refresh-4-picks` | In review: [PR 282](https://github.com/posidev-coding/campus-football/pull/282) |
 | 5 | Production check, then the invite | none | Not started |
 
 **How a checkpoint works.** One session, one pull request. Start from an
@@ -452,6 +452,24 @@ the regular-season Home, and any change to League beyond its tab.
 
 Each session adds what the next one needs and could not guess. Newest first.
 
+- **Checkpoint 4, Dec 13.** Compact cards and live scores are built. What
+  checkpoint 5 needs:
+  - Check on a real phone: the lights bar stays put while the list scrolls under
+    it, a tap lights a bulb in view, and "Played" opens the fold and scrolls to it.
+  - Scores refresh every 30 seconds on Picks, Standings and Home while a game is on,
+    from an hour before kickoff until its line closes. The first real one to watch is
+    Fri Dec 18, 11:00am ET. A page opened earlier than that hour and never touched
+    starts on its next tap or reload, the same as the scoreboard.
+  - Standings can be up to 30 seconds old. Your own first pick and joining a group
+    show at once.
+  - Not in the plan: a game that ends while you watch stays on top under "Just
+    finished", and moves to Played on the next visit.
+  - Not in the plan: beside a score the logo is a little smaller and the rank sits
+    on the record line, so "Tennessee" fits on one line at 390px.
+  - The mockup draws the lights on Standings too. They are only on Home and Picks,
+    as the text of the plan says.
+  - "12 of 37 picked" counts games that can still be picked. A game that kicks off
+    leaves both numbers; its bulb stays.
 - **Checkpoint 3, Dec 13.** Home is built: `livewire/bowl-home`. What the next ones
   need:
   - `BowlLights::for($slate->games, $this->myPicks)` and `<x-bowl-lights :lights>`

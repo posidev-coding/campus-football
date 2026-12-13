@@ -28,8 +28,6 @@
     'eyebrow' => null,
     /** @var list<string> */
     'facts' => [],
-    /** Retired with the skin's ornaments; bowl.blade.php still passes it. */
-    'sprig' => false,
 ])
 
 <div {{ $attributes->class(['relative isolate overflow-hidden rounded-2xl bg-zinc-900 px-5 pt-9 pb-5 text-white dark:ring-1 dark:ring-white/10 dark:ring-inset']) }} data-bowl-hero>
