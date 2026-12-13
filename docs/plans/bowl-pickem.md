@@ -54,6 +54,7 @@ game at 8:00pm.
 | Reminders | Mail, push and the inbox. Mail only to a confirmed address |
 | The Picks area (2026-12-10) | **Pared down while the bowl is open.** The lobby, open rooms and whatever else nobody used are hidden, not deleted. The regular-season group stays reachable and gets a simpler clubhouse — slice 9 |
 | The look (2026-12-10) | **A winter coat over the whole app for the holidays** — slice 10 |
+| The first impression (2026-12-12) | **The winter coat and the pared-down Picks area are in place before the first invite goes out.** The invite waits for slice 10. Slice 9 is merged and switches on with `BOWL_OPEN` |
 | Where the slate starts (2026-12-11) | **Fri Dec 18.** The three bowls on Dec 15 and 16 are left off the slate. They stay on Scores like any other game. The copy still says "every bowl": it was already one short (the Celebration Bowl), and nobody will miss these three |
 
 **Next season is a different shape, and it is not this plan:** groups persist
@@ -621,9 +622,12 @@ the lobby.
 
 ### Slice 10 — a winter coat
 
-Asked for on Dec 10. Cosmetic, and built so that it cannot hold up the
-opening: **if it is not merged by Saturday evening, it ships after the
-opening.**
+Asked for on Dec 10. **Not built as of Dec 12, and since Dec 12 the invite
+waits for it** (the founder's call). The door can open and be rehearsed
+without it; the mail does not go out until the skin is on and has been looked
+at on a phone. The first lock is Fri Dec 18 at 11:00am ET, so every day the
+invite waits is a day fewer for people to arrive: Monday is the last sensible
+day to send.
 
 - **A skin, not a redesign.** One attribute on the root element, set from one
   config value (`cfb.skin`, `CFB_SKIN`). Unset is the default and means the
@@ -689,13 +693,14 @@ built: 44 games from Fri Dec 18.
 
 | What | Needed by |
 |---|---|
-| The opening itself: the rehearsal with `BOWL_OPEN` on, two Bowl Groups, the opening mail | Sun Dec 13 |
-| CFB-153, then CFB-154 (a Redis stall 500s the door and the sign-in link) | The opening, if quick |
+| The rehearsal with `BOWL_OPEN` on, and the two Bowl Groups | Sat Dec 12 or Sun Dec 13 |
+| Slice 10, the winter coat, then `CFB_SKIN=holiday` | The invite |
+| The invite: a test send, then the opening mail and the group links | Sun Dec 13, Mon Dec 14 at the latest |
+| CFB-153, then CFB-154 (a Redis stall 500s the door and the sign-in link) | The invite, if quick |
 | Slice 8: reminders and the deadline nudge | Thu Dec 17 |
 | CFB-162 (activity numbers overstate every graded game) | Fri Dec 18, 11:00am ET |
 | Live scores on the bowl screen | Fri Dec 18 |
 | `pickem:bowl-status`, the only measure of whether this worked | Sun Dec 20 |
-| Slice 10, the winter coat | Optional |
 | The tiebreaker | Jan 15 |
 | Settlement and the announcement | Jan 26 |
 
@@ -708,7 +713,7 @@ built: 44 games from Fri Dec 18.
 | Thu Dec 10 | **Done:** Slice 5. Slice 6 running |
 | Fri Dec 11 | **Done:** Slices 6, 7 and 9, the book's line on the card (#272), the moving line and its close (#273) |
 | Sat Dec 12 | **Done:** the slate's first day (#274), and **the house slate is built in production** (8:49pm ET): 44 games, 37 with a line, 192 points before upset bonuses, the four early games left off by name. Still to do: rehearse the door in production with `BOWL_OPEN` on, unannounced, as the device pass. CFB-153, then CFB-154 |
-| Sun Dec 13 | The founder creates the two Bowl Groups. Send the opening. Share the group links wherever those groups already talk |
+| Sun Dec 13 | Slice 10 merged, `CFB_SKIN=holiday`, a look on a phone. The founder creates the two Bowl Groups. A test send, then the opening. Share the group links wherever those groups already talk. Monday if the coat is not ready |
 | Mon Dec 14 | Slice 8. CFB-162 |
 | Thu Dec 17 | The first reminder goes out in the evening, for Friday's 11:00am lock |
 | Fri Dec 18 | First kickoff, 11:00am ET |
@@ -718,8 +723,8 @@ while a slice waits on a merge, by the deadlines in
 [Slice 0](#slice-0--four-fixes-on-five-board-cards-fitted-around-the-slices).
 
 **What the opening still needs, in order:** the rehearsal, then CFB-153 and
-CFB-154 if they are quick. The slate is built. Slice 10 is not on that list:
-it ships after the opening and does not move anything above it.
+CFB-154 if they are quick. The slate is built. Since Dec 12 the invite also
+waits for slice 10.
 
 Slice 8 stays on Monday, and it now has until Thursday: the first reminder is
 for Friday's games. Starting the slate on Dec 18 puts five days between the
