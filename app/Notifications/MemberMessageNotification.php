@@ -103,7 +103,7 @@ abstract class MemberMessageNotification extends Notification
     {
         return (new WebPushMessage)
             ->title($this->subject($notifiable))
-            ->body(Voice::line($this->inboxKey(), for: $notifiable))
+            ->body(Voice::line($this->inboxKey(), $this->replacements(), for: $notifiable))
             ->icon(Brand::asset('icon-192'))
             ->badge(Brand::asset('icon-192'))
             ->tag($this->kind())
@@ -124,7 +124,7 @@ abstract class MemberMessageNotification extends Notification
         return [
             'kind' => $this->kind(),
             'key' => $this->inboxKey(),
-            'replace' => [],
+            'replace' => $this->replacements(),
             'url' => $this->landing($notifiable),
         ];
     }
@@ -145,9 +145,20 @@ abstract class MemberMessageNotification extends Notification
     /** Where the inbox row and the push open: a plain URL, or null for nowhere. */
     abstract protected function landing(User $notifiable): ?string;
 
+    /**
+     * What fills the subject, the push and the inbox row. Only a message that
+     * names somebody has any.
+     *
+     * @return array<string, string>
+     */
+    protected function replacements(): array
+    {
+        return [];
+    }
+
     protected function subject(object $notifiable): string
     {
-        return Voice::line($this->family().'.subject', for: $notifiable);
+        return Voice::line($this->family().'.subject', $this->replacements(), for: $notifiable);
     }
 
     protected function inboxKey(): string

@@ -2472,6 +2472,36 @@ class Voice
             'r' => 'That button signs you in as :name, no password needed. It is yours alone. Forward this email and you have handed somebody your picks.',
         ],
 
+        /*
+         * THE PERSONAL INVITE into one private Bowl Group, sent by
+         * pickem:group-invite to people its owner picked by name. It leads
+         * with who is asking and which group; the Challenge comes second. It
+         * offers no link to share: a private group's owner picks who is in it.
+         */
+        'notify.bowl_group_invite.subject' => [
+            'pg' => ':inviter invited you to :group',
+            'pg13' => ':inviter invited you to :group',
+            'r' => ':inviter invited you to :group',
+        ],
+
+        'notify.bowl_group_invite.body' => [
+            'pg' => ':inviter would like you in :group, a private group picking every bowl game. Pick the winner of each one, and see how you stack up against people you know. Each game locks at its own kickoff.',
+            'pg13' => ":inviter wants you in :group, a private group picking every bowl game. Pick the winners, no spreads, and find out who actually knows football. Each game locks at its own kickoff, so don't sit on it.",
+            'r' => ':inviter wants you in :group, a private group picking every bowl game. Pick the winners, no spreads, and lose to people who will bring it up at dinner. Each game locks at its own kickoff, busy or not.',
+        ],
+
+        'notify.bowl_group_invite.prize' => [
+            'pg' => 'The same picks also enter you in the :challenge, against everybody on the app. First place there wins a :prize. It is free, and there is nothing extra to fill out.',
+            'pg13' => "The same picks also enter you in the :challenge, against everybody on the app. First place there wins a :prize. It's free, and there's nothing extra to fill out.",
+            'r' => 'The same picks also enter you in the :challenge, against everybody on the app. First place there wins a :prize, second place wins nothing, and there is nothing extra to fill out.',
+        ],
+
+        'notify.bowl_group_invite.inbox' => [
+            'pg' => ':inviter invited you to :group, a private group picking every bowl game. Tap to join.',
+            'pg13' => ':inviter wants you in :group, a private group picking every bowl game. Tap to join.',
+            'r' => ':inviter wants you in :group, a private group picking every bowl game. Tap to join, if you can take losing to them.',
+        ],
+
         'notify.bowl_invite.subject' => [
             'pg' => "Bowl Pick'em is open",
             'pg13' => "Bowl Pick'em is open",

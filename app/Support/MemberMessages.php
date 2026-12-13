@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Models\Group;
+use App\Models\GroupMember;
 use App\Models\MemberMessage;
 use App\Models\User;
 use App\Services\CfbCalendar;
@@ -32,6 +34,9 @@ final class MemberMessages
     public const SEASON_WRAP = 'season-wrap';
 
     public const BOWL_INVITE = 'bowl-invite';
+
+    /** The personal invite into one private Bowl Group (pickem:group-invite). */
+    public const BOWL_GROUP_INVITE = 'bowl-group-invite';
 
     /**
      * The ledger's name for a message: its own name and the season it
@@ -77,15 +82,34 @@ final class MemberMessages
     }
 
     /**
-     * Who the opening is for: every account. The channels decide what each
-     * one actually hears — an unconfirmed address gets the inbox row and
-     * no mail.
+     * Who the opening is for: every account that has not been asked in
+     * already. Somebody sent a personal invite (pickem:group-invite), or
+     * seated in any Bowl Group, knows the bowl is open, and a general
+     * announcement on top of "Pat invited you" makes the first look like a
+     * mail merge. The channels decide what each one actually hears — an
+     * unconfirmed address gets the inbox row and no mail.
      *
      * @return Builder<User>
      */
     public static function bowlInviteAudience(): Builder
     {
-        return User::query();
+        return User::query()->whereNotIn('users.id', self::askedIn()->select('users.id'));
+    }
+
+    /**
+     * The accounts the opening leaves alone, which its dry run names.
+     *
+     * @return Builder<User>
+     */
+    public static function askedIn(): Builder
+    {
+        return User::query()->where(fn (Builder $user) => $user
+            ->whereIn('users.id', MemberMessage::query()
+                ->select('user_id')
+                ->where('message', self::key(self::BOWL_GROUP_INVITE)))
+            ->orWhereIn('users.id', GroupMember::query()
+                ->select('user_id')
+                ->whereIn('group_id', Group::query()->bowlGroups()->select('id'))));
     }
 
     /**

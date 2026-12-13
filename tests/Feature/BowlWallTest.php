@@ -93,6 +93,7 @@ function runEveryPickemCommand(Slate $slate, Group $house): array
         // audience is picks on WEEKLY slates, so a bowl pick is not one.
         'pickem:season-wrap' => ['--dry' => true],
         'pickem:bowl-invite' => ['--dry' => true],
+        'pickem:group-invite' => ['code' => 'NOSUCH99', '--dry' => true],
     ];
 
     $codes = [];
@@ -120,6 +121,7 @@ it('names every pickem command the wall runs', function () {
         'pickem:bowl-close',
         'pickem:bowl-invite',
         'pickem:bowl-slate',
+        'pickem:group-invite',
         'pickem:merge-groups',
         'pickem:open-lobbies',
         'pickem:preflight',

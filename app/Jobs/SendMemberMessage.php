@@ -3,7 +3,9 @@
 namespace App\Jobs;
 
 use App\Jobs\Middleware\ThrottleMail;
+use App\Models\Group;
 use App\Models\User;
+use App\Notifications\BowlGroupInvite;
 use App\Notifications\BowlInvite;
 use App\Notifications\SeasonWrap;
 use App\Support\MemberMessages;
@@ -107,7 +109,16 @@ class SendMemberMessage implements ShouldQueue
         $notification = match (Str::before($this->key, ':')) {
             MemberMessages::SEASON_WRAP => new SeasonWrap($this->mail),
             MemberMessages::BOWL_INVITE => new BowlInvite($this->mail, $this->groupIds),
+            MemberMessages::BOWL_GROUP_INVITE => $this->groupInvite(),
         };
+
+        // The group or its owner is gone, so there is nothing left to be
+        // invited to. The claim goes back, and the opening still reaches them.
+        if ($notification === null) {
+            MemberMessages::release([$user->getKey()], $this->key);
+
+            return;
+        }
 
         $channels = $notification->via($user);
 
@@ -135,5 +146,14 @@ class SendMemberMessage implements ShouldQueue
         }
 
         $user->notifyNow($notification, array_values(array_diff($channels, ['mail'])));
+    }
+
+    /** The personal invite, re-read now: null when its group or its owner is gone. */
+    private function groupInvite(): ?BowlGroupInvite
+    {
+        $group = Group::query()->bowlGroups()->whereKey($this->groupIds)->first();
+        $inviter = $group === null ? null : BowlGroupInvite::inviterFor($group);
+
+        return $inviter === null ? null : new BowlGroupInvite($this->mail, $group, $inviter);
     }
 }
