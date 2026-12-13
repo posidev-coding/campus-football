@@ -48,7 +48,23 @@ reads only our own database.
 The Pick'em teaser card WAS deliberately inert; the Picks area is REAL now
 (`/picks`, the fifth nav area — see "My Picks" below), so the whole card
 navigates there. Outside the `pickem` flag the teaser still wears "Coming
-soon", matching the promise both pick'em doors keep for outsiders. The
+soon", matching the promise both pick'em doors keep for outsiders.
+
+**While the bowl pick'em is open the card is the bowl's door, and it leads
+the page** (bowl-pickem.md, slices 9 and 10). The picks strip yields its slot
+for everybody then (`pickemCards` is empty while `Bowl::isOpen()`), so the one
+card every reader sees — a guest included — is the bowl's. It used to sit
+where the strip does: fourth on the page, under the team callout, the swiper
+and College GameDay, drawn as the dashed row that was built to look inert. In
+bowl season it is the one thing happening, so it renders first (above the
+next-up nudge and the onboarding card) and wears the bowl screen's own band —
+`x-bowl-hero`'s surface, dark with or without a skin and the night sky under
+one — which makes the door on Home and the screen behind it visibly the same
+place. It is still ONE link to `Bowl::PATH` (the arrow is a mark, not a second
+control) and it still drops the tour's room anchor. Closed, the card is the
+dashed row in the picks slot it always was. `PicksParedDownTest` pins both.
+
+The
 wallet chips (`x-wallet-chips`: Tallboy balance and XP are REAL sums
 from the wallet ledger — verification pays 100 XP + 1 Tallboy, the onboarding
 moment seeds 25 XP — and so is the RANK, computed from that XP total by
@@ -1129,9 +1145,10 @@ links at all: they are joined from the lobby.
 
 `/verified` (`auth.verified`, route `verification.done`) is where a verify
 click lands for a reader the server knows runs the installed app
-(`User::hasInstalled()`). Its one job is to END the browser tab: celebrate
-the payout, then point at the home-screen icon — which is why it wears the
-AUTH layout. Full app chrome would invite staying in the browser and
+(`User::hasInstalled()`). Its one job is to END the browser tab: say what
+the tap did (the account is kept; for a bowl player, the picks stay on the
+standings — never a Tallboy), then point at the home-screen icon — which is
+why it wears the AUTH layout. Full app chrome would invite staying in the browser and
 training a browser-tab twin of the app; the auth layout is the established
 interstitial frame and already carries the depth-aware Back.
 
@@ -1145,3 +1162,68 @@ seated in the bowl house, whose button reads "Go to Bowl Pick'em". `mount()`
 bounces unverified visitors to the notice screen — the page must never claim
 a verification that has not happened. `VerifiedLandingTest` pins the branch,
 both bodies, both exits, and the ignored `intended()`.
+
+## The bowl screen: a band on the door, tabs once seated
+
+`/bowl` (`livewire/bowl.blade.php`). The plan and its slices are
+docs/plans/bowl-pickem.md; this is the shape the slice 10 audit left it in,
+judged for one reader: somebody on a phone who followed a friend's link and
+has never seen the app.
+
+**A state with no tabs wears the band; a seated reader gets tabs and no
+band.** Below `sm` the app has no top bar and `/bowl` has no section strip,
+so a guest's screen used to BEGIN with a form. `x-bowl-hero` says what the
+screen is before it asks for a name: the title, one line of pitch, and what
+the slate itself can state — "44 games", "Dec 18 – Jan 25" (`slateFacts()`:
+the game count, and the first and last kickoff in `cfb.timezone`; an empty
+slate states nothing and draws no pill). Four states wear it: not open yet, no house,
+the house's door, and a Bowl Group's door, where the group's name is the
+title and "Bowl Pick'em" the eyebrow above it. The band's title is a
+paragraph, not a heading — the screen's `h1` stays `sr-only` like every other
+screen's — and whichever line repeats that `h1` is `aria-hidden`.
+
+**The door is one obvious action.** Name fields two-up, the email under them,
+a 48px "I'm in" (fields at 44 — see ui-system.md on tap targets) and one line
+under the button that answers what a stranger is about to ask
+(`bowl.door.promise`: free, no password, one confirming email). The slate
+preview below says what it is (`bowl.preview`), so a column of cards that do
+nothing yet does not read as broken.
+
+**The visit that takes a seat is told how a pick is made** (`data-bowl-how`,
+inside the welcome): there is no submit button to imply it, so the line says a
+tap is the pick, it saves itself, and it can change until kickoff. Only where a
+tap counts (`$this->counts`), and inside the welcome because the welcome is
+frozen for the visit — nothing above a card may come or go on a tap — and gone
+the next time the tab opens.
+
+**The running count is one row with three jobs**: the count in words ("3 of
+32 picked"), a bar that fills as the picks go in (blue; emerald with "All 32
+picked"; absent when nothing is open to pick), and a way down to the games
+that have kicked off ("Played 6", or "2 live" in red while one is on), which
+sit under every unpicked card. The row is sticky under the tabs and 44px tall
+in every state: a tap changes its text and never its height. The jump opens
+the Played fold by event (`bowl-show-played`) and lands it under the sticky
+row (`scroll-mt` is the chrome offset plus that row).
+
+**Standings open with where the reader stands**: `x-you-strip` (place,
+correct, points — "T-2nd of 9" from `Placing::label`) above the board, and the
+reader's own row tinted with an inset bar, so nobody hunts for their name.
+There is no strip off the board or in a field of one: "1st of 1" is not a
+standing.
+
+**A Bowl Group's row IS its invite.** Groups lists one `x-invite-panel` per
+group with the group's name as its heading. A group is only worth having with
+people in it, so the share control is the row rather than a step behind it.
+
+**The page a confirmation lands on says so.** A browser reader's confirming
+click redirects to `Bowl::confirmationLanding()` carrying the `verify.moment`
+flash. Home spends it on its celebration row; `/bowl` spends it on one emerald
+row above the count (`verify.celebration.bowl`). That row is printed on the
+flash's own request inside a `wire:ignore` slot: a row rendered plainly would
+leave on the first tap and pull every card up from under the thumb, and a
+component property to hold it would change the snapshot `BowlScreenTest` pins.
+It holds no state — the next load simply has no flash.
+
+**Not built: live score updates.** A live or final score reaches this screen
+on the reader's next request. Polling the slate is its own task,
+deliberately outside slice 10.

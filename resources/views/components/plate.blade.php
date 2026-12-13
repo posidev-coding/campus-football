@@ -56,7 +56,10 @@
                 wire:key="{{ $keyPrefix }}-{{ $value }}"
                 @if ($active) aria-current="page" @endif
                 @class([
-                    '-mt-1.5 border-b-2 pt-2 pb-2 text-sm font-medium transition-colors',
+                    // The tab is 38px tall and stays 38px: the ::after is its
+                    // hit area alone, 4px past the box above and below, so a
+                    // thumb gets 46px and not one pixel of the row moves.
+                    'relative -mt-1.5 border-b-2 pt-2 pb-2 text-sm font-medium transition-colors after:absolute after:inset-x-0 after:-inset-y-1',
                     'shrink-0 whitespace-nowrap px-3 first:pl-0 sm:px-4 sm:first:pl-4' => ! $bleed,
                     'flex-1 px-2 sm:flex-none sm:px-4' => $bleed,
                     'border-zinc-900 text-zinc-900 dark:border-zinc-100 dark:text-zinc-100' => $active,

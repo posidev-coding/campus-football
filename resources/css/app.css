@@ -1,5 +1,10 @@
 @import 'tailwindcss';
 @import '../../vendor/livewire/flux/dist/flux.css';
+/* The seasonal skin. Every rule in it is gated on `[data-skin]`, an attribute
+   the layouts render only while CFB_SKIN names a skin — so with none set this
+   import contributes rules that can match nothing. Imported here, unlayered,
+   on purpose: see the file's own header. */
+@import './skin.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../vendor/livewire/flux/stubs/**/*.blade.php';

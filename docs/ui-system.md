@@ -26,6 +26,42 @@ a standing right rail — not like a phone layout centred in whitespace.
 Verify with the device harness rather than a resized window; Chrome will not go
 below ~600px. See below.
 
+## A tap target is 44px, and a small control gets there without moving
+
+Measured at 390px in the slice 10 audit (bowl-pickem.md): Flux draws a form at
+**40px** — inputs and buttons alike — and the app's own marks are smaller
+still (the plate's tabs 38px, the filter menu's trigger 36, the auth layout's
+Back 32, a bowl card's chevron link and a card's X 24, "Forgot password?" 20, a
+callout's "Resend" 15). On the screens a stranger meets first, that was every
+control on the page.
+
+Two fixes, and neither moves a pixel of layout that was not meant to move:
+
+- **A front door is sized for a thumb.** Fields at 44 (`class:input="min-h-11"`
+  — the class has to reach the INPUT; a plain `class` on `flux:input` lands on
+  its wrapper), the one primary action at 48 (`min-h-12 text-base`), a second
+  way in at 44. The bowl door, the page a mailed link opens ("Sign me
+  in"), sign-in, register and Home's one call-to-action are drawn this way, and
+  each has a test that fails at Flux's default.
+- **A small mark keeps its size and grows its target.** `relative
+  after:absolute after:-inset-…` gives the control a `::after` that extends
+  what a thumb can hit — the mark, its neighbors and the row's height stay
+  exactly where they were. On the bowl card's game link, the plate's tabs, the
+  filter menu's trigger, the verify callout's Resend, the auth layout's Back,
+  "Forgot password?" and the onboarding card's X. Check that the grown target
+  does not cover a neighbor's: the inset is sized to the gap around the mark,
+  not to 44 for its own sake.
+
+A hit-area sweep has to measure the `::after` too, or it reports the mark's box
+and calls a fixed control broken; `getComputedStyle(el, '::after')` insets
+against the element's rect is enough.
+
+**Measured and left** (shared chrome on every screen, or outside that slice):
+the wordmark link (42px), the wallet chips (28), the search field (40), the
+swiper's dots (22), a section's "More" link (13), a text link inside a sentence
+("New here? Create an account", 15), Flux's password eye (32), and the
+clubhouse's and Account's own controls (20–40).
+
 ## Navigation is two levels, and they are not the same list
 
     AREAS     the bottom tab bar. A small fixed set of places the app is IN.
@@ -651,6 +687,101 @@ every toggle.
 Light left a phone's address bar black. An `x-effect` in `<body>` re-tints it
 from `$flux.dark`. It cannot go on the meta tag itself — Alpine only initialises
 inside `<body>`, so `x-data` in `<head>` is never picked up.
+
+## The seasonal skin is one attribute and one stylesheet
+
+`CFB_SKIN=holiday` or `CFB_SKIN=winter` (bowl-pickem.md slice 10). Unset, or any
+other value, is no skin and the app renders exactly as it does without one —
+`App\Support\Skin::current()` is the only reader and it answers `null` for
+everything but those two words. There is no default.
+
+A skin is **one attribute on the root element** — `data-skin` — on the app and
+auth layouts, and never the admin panel (its own layout, its own stylesheet).
+Everything it does is in `resources/css/skin.css`, under that attribute. It may
+re-point colors and draw ornaments; it may not move, resize or reflow anything.
+
+**The look** is a cold clear night with warm light: a midnight header, a deep
+evergreen tab bar with the current tab in gold, snow-white surfaces in light
+mode and a midnight page in dark, warm gold kept as the accent, and a frost
+blue to act with. The action color is not red (it reads as destructive beside
+an error state) and not green (a won pick is emerald): hue 205° against
+emerald's 160° and red's 0°.
+
+**Two cascade facts carry the whole thing**, and both look like mistakes:
+
+- **Nothing in skin.css is inside an `@layer`.** Tailwind's utilities live in
+  `@layer utilities`, and an unlayered rule beats a layered one whatever the
+  specificity. That is how `[data-skin] [data-skin-chrome='header']` re-colors
+  a bar that wears `bg-white/85` with no `!important` anywhere.
+- **The tokens are re-pointed on the body's children, not on `:root`.**
+  `Brand::cssVariables()` writes a `:root{--color-brand-lager:…}` block when an
+  admin has retinted a brand color. A value declared one level in wins over an
+  inherited one for as long as the skin is set, and hands the retint straight
+  back when it is not. The selector skips `[data-boot-splash]`, so the splash
+  inherits nothing from the skin.
+
+**Re-point the token, not the element.** The action color is spelled two ways —
+Flux's accent and the literal blue scale — in dozens of files; dark mode builds
+its page, bands and cards from four zinc steps; light mode builds its page and
+every sticky band from `white`. Moving the token moves all of them together. A
+rule on `body` alone leaves every band that had to match the page a visibly
+different color.
+
+**The header is a dark bar on a light page**, so in light mode the neutrals are
+re-pointed *for the bar alone* (dark steps become light type, light steps become
+faint fills) and handed back to anything that opens out of it — a menu and the
+search palette are page surfaces that merely live in the header's markup. The
+two chrome handles, `data-skin-chrome="header"` and `="tabs"`, are rendered only
+while a skin is set.
+
+**Ornaments** are empty `aria-hidden` elements from `<x-skin.ornament name>`,
+rendered only for a skin that wears them (`Skin::ORNAMENTS`), each absolutely
+positioned with no pointer events:
+
+| Ornament | Skins | Where |
+| --- | --- | --- |
+| `snowcap` | both | along the header's lower edge; hidden below `sm` when the header has no section strip (it has no height there) |
+| `snowfall` | both | behind the top of Home and the bowl screen; the skin's ONE animation, none under reduced motion |
+| `lights` | holiday | across the bowl screen's top, in the page's own top padding |
+| `sprig` | holiday | beside the bowl screen's heading |
+
+Cranberry lives in the holiday's two ornaments and nowhere else.
+
+**On the bowl screen the ornaments hang where the screen's top is.** A seated
+reader's screen starts with tabs, so the snowfall and the lights sit at the
+page's top. A state with no tabs starts with the band (`x-bowl-hero`), so they
+hang INSIDE the band and the page's own are not rendered: snow on a night sky
+reads as snow, and the same flakes over a white form read as dust. The band is
+the skin's midnight-into-evergreen gradient, and Home's bowl door
+(`[data-bowl-teaser]`) wears the same surface.
+
+**Where a flake RESTS matters more than how it falls.** Under reduced motion
+the snowfall does not animate, so its flakes hang where they are drawn for as
+long as the page is open. The audit found one on the Picks tab's label (it read
+"Ricks") and one on the wordmark. The tile is 240px wide and repeats, so every
+flake has a twin 240px to its right; the three in the first 96px sit in the
+page's 16px gutter, up among the lights, or right of a screen's first words,
+and none where Home puts a member's wallet chips. In the band, resting snow is
+masked to the strip above the title. `SkinTest` holds the flake positions to
+those zones — move one and it says which words it landed on.
+
+**Every re-pointed color is held to 4.5:1 by test, not by eye.** `SkinTest`
+computes the ratio for each pairing the skin creates (type on snow, on the sky
+wash behind the tabs, on the band's two ends, on the tinted own-row) from the
+stylesheet's own values. Two of them were under: light-mode muted type on the
+wash was 4.19 (it is `--skin-slate` now, 5.28 on snow and 4.84 on the wash),
+and the you-strip's label was 4.46 (blue-700 is re-pointed, 4.74).
+
+**Mail** takes the same colors inline — the header band, the paper behind the
+card, the button, and a link in the body (which otherwise stays the theme's
+blue beside a frost button) — from `Skin::COLORS`, because a mail client reads
+no custom property. With no skin none of it is printed and the mail is
+byte-for-byte the one that always shipped. `SkinTest` holds that palette and the stylesheet's to the same eight
+values, and fails on any selector in skin.css that is not gated on `[data-skin`.
+
+**`phpunit.xml` pins `CFB_SKIN` unset**, like `BOWL_OPEN`: a developer wearing a
+skin locally would otherwise have every page the suite reads rendered with skin
+attributes in it.
 
 ## `wire:sort` takes a bare METHOD NAME, never a call expression
 

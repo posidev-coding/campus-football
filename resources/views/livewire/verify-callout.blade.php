@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Bowl;
 use Livewire\Component;
 
 /**
@@ -26,7 +27,10 @@ use Livewire\Component;
  */
 new class extends Component
 {
-    public string $bodyKey = 'verify.callout.body';
+    /** The general nudge: the line a host gets when it names none of its own. */
+    public const GENERAL = 'verify.callout.body';
+
+    public string $bodyKey = self::GENERAL;
 
     /**
      * What the body line needs filled in — the bowl screen's band names its
@@ -42,6 +46,35 @@ new class extends Component
 
     /** Extra classes for the row — Account spans its grid with this. */
     public string $class = '';
+
+    /**
+     * The GENERAL nudge yields to the standings line for somebody seated in
+     * the bowl house: on Home and Account they are told what confirming does
+     * for their picks, in the bowl screen's own words and with its own
+     * deadline (Bowl::confirmationLine), never that it keeps an account they
+     * are already using.
+     *
+     * Decided once, here, and carried in the two plain props, so the 30s
+     * poll re-renders the row without asking again: the seat is looked up
+     * only for an unconfirmed reader, on the load that mounts the row. A
+     * host that names its own line (the picks gate, the bowl band) is left
+     * exactly as it asked.
+     */
+    public function mount(): void
+    {
+        $user = auth()->user();
+
+        if ($this->bodyKey !== self::GENERAL || $user === null || $user->hasVerifiedEmail()) {
+            return;
+        }
+
+        $standings = Bowl::confirmationLine($user);
+
+        if ($standings !== null) {
+            $this->bodyKey = $standings['key'];
+            $this->bodyReplace = $standings['replace'];
+        }
+    }
 
     public function check(): void
     {
@@ -62,8 +95,10 @@ new class extends Component
 <div class="contents">
     @if (auth()->check() && ! auth()->user()->hasVerifiedEmail())
         {{--
-            One slim row, reward-first — the Tallboy sells, the fine
-            print stays in the mail. Dismissal is $persist to
+            One slim row that says what confirming does — it keeps the
+            account, or for a bowl player keeps their picks on the
+            standings — and never sells a Tallboy (Voice,
+            verify.callout.body). Dismissal is $persist to
             SESSIONSTORAGE, deliberately weaker than the install banner's
             localStorage: the nudge must return next visit because the
             14-day self-destruct clock is real, while within one sitting a
@@ -109,8 +144,10 @@ new class extends Component
                 {{ App\Support\Voice::line($bodyKey, $bodyReplace) }}
 
                 {{-- Plain affordance: the label never jokes, and the notice
-                     screen it opens owns the actual resend button. --}}
-                <flux:link :href="route('verification.notice')" wire:navigate class="text-sm whitespace-nowrap">
+                     screen it opens owns the actual resend button. The
+                     ::after is its hit area alone: the word is 15px tall
+                     and stays where it is, a thumb gets 44. --}}
+                <flux:link :href="route('verification.notice')" wire:navigate class="relative text-sm whitespace-nowrap after:absolute after:-inset-x-2 after:-inset-y-4">
                     Resend
                 </flux:link>
             </p>

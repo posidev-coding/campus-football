@@ -43,14 +43,51 @@ class VerifyEmailNotification extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
+        [$intro, $stakes] = $this->body($notifiable);
+
         return (new MailMessage)
             ->subject('Confirm your email — '.Brand::name())
             ->greeting('Welcome, '.$notifiable->first_name.'.')
-            ->line(Voice::line('mail.verify.intro', for: $notifiable))
-            ->line(Voice::line('mail.verify.reward', for: $notifiable))
+            ->line($intro)
+            ->line($stakes)
             ->action('Confirm my email', $this->verificationUrl($notifiable))
             ->line('If you did not create an account, you can ignore this and nothing happens.')
             ->salutation('— '.Brand::name());
+    }
+
+    /**
+     * The two lines above the button: where the reader stands, then what
+     * confirming does for them.
+     *
+     * Somebody seated in the bowl house came in through the bowl door: they
+     * are in already and may be picking already, so the mail says that and
+     * then the one thing that is true of their email, the standings line
+     * (Bowl::confirmationLine — the deadline while the window is open, no
+     * date once it has closed or cannot be read). Everybody else gets the
+     * general pair.
+     *
+     * Neither pair names a Tallboy or XP. The grant still lands on the tap
+     * (GrantVerificationReward); the mail stopped advertising it on
+     * 2026-12-12, because it was the first thing a bowl player read and no
+     * part of the game they had just joined.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function body(object $notifiable): array
+    {
+        $standings = Bowl::confirmationLine($notifiable);
+
+        if ($standings === null) {
+            return [
+                Voice::line('mail.verify.intro', for: $notifiable),
+                Voice::line('mail.verify.reward', for: $notifiable),
+            ];
+        }
+
+        return [
+            Voice::line('mail.verify.bowl', for: $notifiable),
+            Voice::line($standings['key'], $standings['replace'], $notifiable),
+        ];
     }
 
     /**

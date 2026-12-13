@@ -699,6 +699,35 @@ describe('Home', function () {
             ->and($html)->toContain('Standings and rankings');
     });
 
+    it('leads the page with that door, drawn as one', function () {
+        paredBowlOpen();
+
+        // A guest: the sign-up callout, the tagline and GameDay are all under it.
+        $html = $this->get(route('home'))->assertOk()->getContent();
+        $door = substr($html, strrpos(substr($html, 0, strpos($html, 'data-bowl-teaser')), '<a'));
+        $door = substr($door, 0, strpos($door, '</a>'));
+
+        expect(strpos($html, 'data-bowl-teaser'))
+            ->toBeLessThan(strpos($html, e(Voice::line('onboarding.guest.heading'))))
+            ->toBeLessThan(strpos($html, 'Scores, stats and standings'))
+            // The same band the bowl screen wears, not a dashed row built to look inert.
+            ->and($door)->toContain('bg-zinc-900')
+            ->not->toContain('border-dashed')
+            // One link, one destination: nothing inside it is a second control.
+            ->and(substr_count($door, '<a'))->toBe(1)
+            ->and($door)->not->toContain('<button')
+            ->toContain('>Live</span>')
+            // Its own pill: Flux's light-mode green is dark type for a light page.
+            ->not->toContain('data-flux-badge');
+
+        // A member with a team: above the swiper too.
+        $member = paredMember();
+
+        $html = $this->actingAs($member)->get(route('home'))->assertOk()->getContent();
+
+        expect(strpos($html, 'data-bowl-teaser'))->toBeLessThan(strpos($html, e(Voice::line('onboarding.member.heading', for: $member))));
+    });
+
     it('is the bowl door for a guest too', function () {
         paredBowlOpen();
         config(['cfb.pickem_open' => false]);
@@ -736,6 +765,9 @@ describe('Home', function () {
 
         expect($html)->not->toContain('data-bowl-teaser')
             ->and($html)->not->toContain("Bowl Pick'em")
+            // In its own slot, under the member's callout, dashed as ever.
+            ->and(preg_match('/<a\s+href="'.preg_quote(route('pickem.home'), '/').'"[^>]*border-dashed/s', $html, $teaser, PREG_OFFSET_CAPTURE))->toBe(1)
+            ->and($teaser[0][1])->toBeGreaterThan(strpos($html, e(Voice::line('onboarding.member.heading', for: $member))))
             // The teaser, its Live badge, its line and its tour anchor.
             ->and($html)->toContain('href="'.route('pickem.home').'"')
             ->and($html)->toContain(e(Voice::line('home.pickem.live', for: $member)))

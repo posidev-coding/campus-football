@@ -30,23 +30,50 @@
     $bowl ??= App\Support\Bowl::isOpen();
 @endphp
 
+@if ($bowl)
+    {{-- THE BOWL PICK'EM'S DOOR, DRAWN AS ONE (slice 10). In bowl season it
+         is the one thing happening, and a dashed row built to look inert
+         said the opposite. It wears the bowl screen's own band (x-bowl-hero:
+         dark with or without a skin, the night sky under one) so the door on
+         Home and the screen behind it are visibly the same place.
+
+         Still ONE link with one destination, so the arrow is a mark and not
+         a second control. The pill is drawn here rather than with
+         flux:badge, whose light-mode green is dark type for a light page
+         and this surface is dark in both modes. --}}
+    <a
+        href="{{ App\Support\Bowl::PATH }}"
+        wire:navigate
+        data-bowl-teaser
+        {{ $attributes->class(['group/door flex items-center gap-3 rounded-2xl bg-zinc-900 px-4 py-3.5 text-white transition hover:brightness-110 dark:ring-1 dark:ring-white/10 dark:ring-inset']) }}
+    >
+        <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2">
+                <flux:icon name="check-badge" variant="mini" class="shrink-0 text-brand-lager" />
+                <span class="font-semibold">Bowl Pick'em</span>
+                <span class="rounded-md bg-emerald-400/20 px-1.5 py-0.5 text-xs font-medium text-emerald-300">Live</span>
+            </div>
+
+            <p class="pt-1 text-sm text-zinc-300">{{ App\Support\Voice::line('home.pickem.bowl') }}</p>
+        </div>
+
+        <flux:icon name="arrow-right" variant="mini" class="shrink-0 text-zinc-300 transition-transform group-hover/door:translate-x-0.5" />
+    </a>
+@else
+{{-- Closed, the card it always was: the regular season's door to My Picks. --}}
 <a
-    href="{{ $bowl ? App\Support\Bowl::PATH : route('pickem.home') }}"
+    href="{{ route('pickem.home') }}"
     wire:navigate
     {{-- The tour's room beat spotlights this card — the visible door into
          a contest. The anchor exists only while the flag is open, which is
          what makes pre-flip tours step over that stop entirely. --}}
-    @if ($pickemOpen && ! $bowl) data-tour="room" @endif
-    @if ($bowl) data-bowl-teaser @endif
+    @if ($pickemOpen) data-tour="room" @endif
     {{ $attributes->class(['block rounded-xl border border-dashed border-zinc-300 px-4 py-3 transition-colors hover:border-zinc-400 hover:bg-zinc-50 dark:border-zinc-700 dark:hover:border-zinc-600 dark:hover:bg-zinc-900']) }}
 >
     <div class="flex items-center gap-2">
         <flux:icon name="check-badge" variant="mini" class="text-zinc-400" />
-        {{-- Two fixed strings, printed raw: an escaping echo would turn the
-             apostrophe into an entity, and the closed card must be the
-             bytes it always was. --}}
-        <span class="font-semibold">{!! $bowl ? "Bowl Pick'em" : "Pick'em" !!}</span>
-        @if ($pickemOpen || $bowl)
+        <span class="font-semibold">Pick'em</span>
+        @if ($pickemOpen)
             <flux:badge size="sm" color="green">Live</flux:badge>
         @else
             <flux:badge size="sm" color="zinc">Coming soon</flux:badge>
@@ -54,10 +81,7 @@
     </div>
 
     <p class="pt-1 text-sm text-zinc-500 dark:text-zinc-400">
-        {{ App\Support\Voice::line(match (true) {
-            $bowl => 'home.pickem.bowl',
-            $pickemOpen => 'home.pickem.live',
-            default => 'home.pickem',
-        }) }}
+        {{ App\Support\Voice::line($pickemOpen ? 'home.pickem.live' : 'home.pickem') }}
     </p>
 </a>
+@endif

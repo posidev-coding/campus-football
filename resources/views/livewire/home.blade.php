@@ -89,6 +89,21 @@ new class extends Component
     }
 
     /**
+     * The line the celebration row says: the standings line for somebody
+     * seated in the bowl house (who lands here only when an intended URL
+     * outranked /bowl), the general one for everybody else. Neither names a
+     * Tallboy. The seat is looked up on the celebrating load alone: every
+     * other load renders the row cloaked, and must not pay two queries for
+     * words nobody reads.
+     */
+    public function verifiedKey(): string
+    {
+        return $this->opensToVerified() && \App\Support\Bowl::seatOf(auth()->user()) !== null
+            ? 'verify.celebration.bowl'
+            : 'verify.celebration.body';
+    }
+
+    /**
      * Replay flag from Account's "Replay the tour" — a URL param so the
      * button is a plain link and a replay is shareable in a bug report.
      */
@@ -495,6 +510,11 @@ new class extends Component
 }; ?>
 
 <div class="flex flex-col gap-6">
+    {{-- The seasonal skin's snowfall, behind the top of the page. Nothing
+         renders without a skin, and with one it is out of flow: the column's
+         gap never sees it. --}}
+    <x-skin.ornament name="snowfall" />
+
     {{-- The brand bar. Scrolls away; the search bar below it is what pins.
          The slot carries the gamification chips it was reserved for — signed
          in only, because the balance is yours. --}}
@@ -514,9 +534,11 @@ new class extends Component
          into. It is inert until something dispatches `start-onboarding`. --}}
     <livewire:onboarding />
 
-    {{-- The verify nudge leads the page for an unverified account: it pays
-         (the first Tallboy and XP), and the clock under it is real. The
-         component renders nothing for guests and the verified.
+    {{-- The verify nudge leads the page for an unverified account: the
+         clock under it is real, and for somebody seated in the bowl house
+         so is the deadline it names (the callout swaps in the standings
+         line itself). It sells no Tallboy. The component renders nothing
+         for guests and the verified.
 
          It also stands down for the length of the guided tour — the same
          first-run attention budget the install and push banners wait on
@@ -550,8 +572,12 @@ new class extends Component
     >
         <flux:icon.check-badge class="size-4 shrink-0 text-emerald-600 dark:text-emerald-500" />
 
-        <p class="min-w-0 flex-1 text-sm text-zinc-700 dark:text-zinc-300">
-            {{ App\Support\Voice::line('verify.celebration.body') }}
+        {{-- wire:ignore: the line is chosen on the celebrating load, and
+             the flash that chose it is gone on every later request. Without
+             it a morph would swap a bowl player's line for the general one
+             while they were reading it. --}}
+        <p wire:ignore class="min-w-0 flex-1 text-sm text-zinc-700 dark:text-zinc-300">
+            {{ App\Support\Voice::line($this->verifiedKey()) }}
         </p>
 
         <flux:button
@@ -564,6 +590,18 @@ new class extends Component
             aria-label="Dismiss"
         />
     </div>
+
+    {{-- THE BOWL PICK'EM'S DOOR LEADS THE PAGE WHILE IT IS OPEN (slice 10).
+         In bowl season it is the one thing happening, and it used to be the
+         fourth thing on the page: under the team callout, the swiper and
+         College GameDay. The same card, for the same readers (everybody,
+         a guest included), moved up — the picks slot below stands empty
+         while this is here. It is static, so it cannot move the swiper out
+         from under the tour's first coach mark the way a resolving nudge
+         would. --}}
+    @if ($this->bowlOpen)
+        <x-pickem-teaser :bowl="true" />
+    @endif
 
     {{-- THE NEXT-UP SLOT: the one thing to do next, from PickemPulse's
          ladder. One card, tone-tinted, whole-card CTA. It yields to the
@@ -999,8 +1037,10 @@ new class extends Component
                 />
             @endforeach
         </section>
-    @else
-        <x-pickem-teaser :bowl="$this->bowlOpen" />
+    @elseif (! $this->bowlOpen)
+        {{-- While the bowl pick'em is open this card is its door, and it
+             leads the page (above). --}}
+        <x-pickem-teaser :bowl="false" />
     @endif
 
     @if ($this->games->isNotEmpty())

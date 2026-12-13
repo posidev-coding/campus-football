@@ -23,11 +23,33 @@ width: 100% !important;
 }
 }
 </style>
+@php
+    /*
+     * Under the seasonal skin a link in the body is the skin's action color,
+     * like the button above it: the share link in the opening mail, the URL
+     * under a button. It is set here because the theme stylesheet is a static
+     * file. CssToInlineStyles reads <style> blocks as well as the theme, and
+     * this selector outranks the theme's `a`. A button is an anchor too, and
+     * its label stays white. With no skin the block is not printed at all.
+     */
+    $link = App\Support\Skin::color('frost');
+@endphp
+@if ($link !== null)
+<style>
+.inner-body a:not(.button) {
+color: {{ $link }};
+}
+</style>
+@endif
 {!! $head ?? '' !!}
 </head>
 <body>
 
-<table class="wrapper" width="100%" cellpadding="0" cellspacing="0" role="presentation">
+{{-- The paper goes from cream to snow under the seasonal skin, inline so it
+     beats the theme stylesheet's `.wrapper` and `.body` — and absent, byte
+     for byte, with no skin. --}}
+@php $paper = App\Support\Skin::color('drift'); @endphp
+<table class="wrapper" width="100%" cellpadding="0" cellspacing="0" role="presentation"@if ($paper !== null) style="background-color: {{ $paper }};"@endif>
 <tr>
 <td align="center">
 <table class="content" width="100%" cellpadding="0" cellspacing="0" role="presentation">
@@ -35,7 +57,7 @@ width: 100% !important;
 
 <!-- Email Body -->
 <tr>
-<td class="body" width="100%" cellpadding="0" cellspacing="0" style="border: hidden !important;">
+<td class="body" width="100%" cellpadding="0" cellspacing="0" style="border: hidden !important;@if ($paper !== null) background-color: {{ $paper }};@endif">
 <table class="inner-body" align="center" width="570" cellpadding="0" cellspacing="0" role="presentation">
 <!-- Body content -->
 <tr>

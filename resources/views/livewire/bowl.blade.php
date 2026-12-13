@@ -17,6 +17,7 @@ use App\Models\SlateGame;
 use App\Models\User;
 use App\Support\Bowl;
 use App\Support\BowlBoard;
+use App\Support\Placing;
 use App\Support\Seats;
 use App\Support\Voice;
 use Carbon\CarbonImmutable;
@@ -191,6 +192,44 @@ new class extends Component
         ]);
     }
 
+    /**
+     * What the door can state about the slate, read off the slate itself:
+     * how many games, and the days it runs from and to in Eastern time. A
+     * game with no kickoff counts as a game and adds no date; a slate with
+     * no kickoff at all states no dates rather than a guessed pair.
+     *
+     * @return list<string>
+     */
+    #[Computed]
+    public function slateFacts(): array
+    {
+        $games = $this->slate?->games ?? collect();
+
+        if ($games->isEmpty()) {
+            return [];
+        }
+
+        $facts = [$games->count().' '.Str::plural('game', $games->count())];
+
+        $timezone = config('cfb.timezone');
+        $kickoffs = $games
+            ->map(fn (SlateGame $slateGame) => $slateGame->game->kickoff_at?->timezone($timezone))
+            ->filter()
+            ->sortBy(fn ($kickoff) => $kickoff->getTimestamp())
+            ->values();
+
+        if ($kickoffs->isNotEmpty()) {
+            $first = $kickoffs->first();
+            $last = $kickoffs->last();
+
+            $facts[] = $first->isSameDay($last)
+                ? $first->format('M j')
+                : $first->format('M j').' – '.$last->format('M j');
+        }
+
+        return $facts;
+    }
+
     /** The live Bowl Group behind the code — never the house, never a weekly group. */
     #[Computed]
     public function bowlGroup(): ?Group
@@ -274,15 +313,15 @@ new class extends Component
         return auth()->check() && Bowl::entryCounts(auth()->user(), $this->mySeat);
     }
 
-    /** "Sun, Dec 20 at 3:14pm ET": when an unconfirmed entry stops counting, read off the seat. */
+    /**
+     * "Sun, Dec 20 at 3:14pm ET": when an unconfirmed entry stops counting,
+     * read off the seat. Bowl::deadlineLabel() owns the format, so this band,
+     * the nudge on Home and Account and the mail all print the same moment.
+     */
     #[Computed]
     public function deadlineLabel(): ?string
     {
-        $deadline = $this->mySeat === null ? null : Bowl::confirmationDeadline($this->mySeat);
-
-        return $deadline === null
-            ? null
-            : $deadline->timezone(config('cfb.timezone'))->format('D, M j \a\t g:ia').' ET';
+        return $this->mySeat === null ? null : Bowl::deadlineLabel($this->mySeat);
     }
 
     /**
@@ -423,6 +462,42 @@ new class extends Component
         ]);
     }
 
+    /**
+     * The reader's own row as the you-strip above the table: the name the
+     * table prints, and BowlBoard's rank said the way the clubhouse says a
+     * place ("T-2nd of 9"). Nothing is worked out here — the rank and the
+     * numbers are the row's own, and a shared rank is one another row holds.
+     *
+     * Null when the reader is not on the board (BowlBoard left them off, or
+     * nobody is on it), and null in a field of one: "1st of 1" is a trophy
+     * for turning up, and the table under it already says it.
+     *
+     * @return array{name: string, stats: list<array{label: string, value: string}>}|null
+     */
+    #[Computed]
+    public function myStanding(): ?array
+    {
+        $rows = $this->standings;
+        $mine = $rows->firstWhere('mine', true);
+
+        if ($mine === null || $rows->count() < 2) {
+            return null;
+        }
+
+        return [
+            'name' => $mine['name'],
+            'stats' => [
+                ['label' => 'Place', 'value' => Placing::label([
+                    'place' => $mine['rank'],
+                    'field' => $rows->count(),
+                    'tied' => $rows->where('rank', $mine['rank'])->count() > 1,
+                ])],
+                ['label' => 'Correct', 'value' => $mine['correct'].' of '.$mine['played']],
+                ['label' => 'Pts', 'value' => (string) $mine['points']],
+            ],
+        ];
+    }
+
     /** "Pat S." — first name and last initial. A handle is never required here. */
     private function shortName(User $user): string
     {
@@ -548,30 +623,58 @@ new class extends Component
 @php
     $engine = $this->slate?->contest->mode->engine($this->slate->contest->settings);
     $zones = $this->zones;
+    $screenName = "Bowl Pick'em";
+
+    // The tabbed screen is the only state with no band at its top.
+    $tabbed = $this->available && $this->slate !== null && auth()->check();
 @endphp
 
 <div class="flex flex-col gap-4 md:mx-auto md:w-full md:max-w-2xl" data-bowl>
     <h1 class="sr-only">Bowl Pick'em</h1>
 
+    {{-- The seasonal skin's ornaments for this screen: snowfall behind its
+         top, and (holiday) a string of lights across it. Both are out of
+         flow and render nothing without a skin. A seated reader's screen
+         starts with its tabs, so they hang here, at the page's top; every
+         other state has the band (x-bowl-hero), and they hang inside it. --}}
+    @if ($tabbed)
+        <x-skin.ornament name="snowfall" />
+        <x-skin.ornament name="lights" />
+    @endif
+
     @if (! $this->available)
         {{-- Plain on purpose: nothing behind it, nothing to tap. --}}
-        <div class="rounded-xl border border-zinc-200 p-5 dark:border-zinc-700" data-bowl-closed>
-            <flux:heading size="lg">Bowl Pick'em</flux:heading>
-            <flux:subheading>{{ Voice::line('bowl.closed') }}</flux:subheading>
-        </div>
+        <x-bowl-hero :title="$screenName" sprig data-bowl-closed>
+            {{ Voice::line('bowl.closed') }}
+        </x-bowl-hero>
     @elseif ($this->slate === null)
         {{-- Before opening only an admin can be standing here. After it,
              a reader gets the plain line and never a build command. --}}
-        <div class="rounded-xl border border-zinc-200 p-5 dark:border-zinc-700" data-bowl-no-house>
-            <flux:heading size="lg">Bowl Pick'em</flux:heading>
+        <x-bowl-hero :title="$screenName" sprig data-bowl-no-house>
             @if (auth()->user()?->isAdmin())
-                <flux:subheading>No bowl slate yet. Build it with <code>pickem:bowl-slate --force</code>, then come back.</flux:subheading>
+                No bowl slate yet. Build it with <code>pickem:bowl-slate --force</code>, then come back.
             @else
-                <flux:subheading>{{ Voice::line('bowl.closed') }}</flux:subheading>
+                {{ Voice::line('bowl.closed') }}
             @endif
-        </div>
+        </x-bowl-hero>
     @else
         @guest
+            {{-- WHAT THIS IS, before it asks for a name: most people land
+                 here from a link a friend sent and have never seen the app.
+                 A Bowl Group's door is titled with the group's name and
+                 keeps the screen's own above it; the sprig rides the
+                 screen's own name only. The facts are the slate's. --}}
+            <x-bowl-hero
+                :title="$this->bowlGroup?->name ?? $screenName"
+                :eyebrow="$this->bowlGroup === null ? null : $screenName"
+                :facts="$this->slateFacts"
+                :sprig="$this->bowlGroup === null"
+            >
+                {{ $this->bowlGroup === null
+                    ? Voice::line('bowl.pitch')
+                    : Voice::line('bowl.pitch_group', ['group' => $this->bowlGroup->name]) }}
+            </x-bowl-hero>
+
             @if ($this->deadCode)
                 <div class="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm dark:border-amber-700 dark:bg-amber-950/40" data-bowl-dead-code>
                     {{ Voice::line('bowl.door.dead') }}
@@ -579,38 +682,39 @@ new class extends Component
             @endif
 
             <div class="flex flex-col gap-4 rounded-xl border border-zinc-200 p-5 dark:border-zinc-700">
-                <div class="flex flex-col gap-1">
-                    <flux:heading size="lg">{{ $this->bowlGroup?->name ?? "Bowl Pick'em" }}</flux:heading>
-                    <flux:subheading>
-                        {{ $this->bowlGroup === null
-                            ? Voice::line('bowl.pitch')
-                            : Voice::line('bowl.pitch_group', ['group' => $this->bowlGroup->name]) }}
-                    </flux:subheading>
-                </div>
-
                 @if ($linkSent)
                     <div class="flex flex-col gap-2" data-bowl-link-sent>
                         <p class="text-sm font-medium">{{ Voice::line('bowl.door.sent') }}</p>
                         <flux:link :href="route('login')" wire:navigate class="text-sm">Use your password instead</flux:link>
                     </div>
                 @else
+                    {{-- Three fields and ONE action. The names share a row
+                         at every width, so the button is on the first screen
+                         of a phone; fields are 44px and the button 48, the
+                         one thing on the screen drawn to be tapped. --}}
                     <form wire:submit="enter" class="flex flex-col gap-4" data-bowl-door>
-                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                            <flux:input wire:model="firstName" label="First name" required autocomplete="given-name" />
-                            <flux:input wire:model="lastName" label="Last name" required autocomplete="family-name" />
+                        <div class="grid grid-cols-2 gap-3">
+                            <flux:input wire:model="firstName" label="First name" required autocomplete="given-name" class:input="min-h-11" />
+                            <flux:input wire:model="lastName" label="Last name" required autocomplete="family-name" class:input="min-h-11" />
                         </div>
-                        <flux:input wire:model="email" label="Email address" type="email" required autocomplete="email" placeholder="you@example.com" />
-                        <flux:button type="submit" variant="primary" wire:loading.attr="disabled" wire:target="enter" class="w-full">
+                        <flux:input wire:model="email" label="Email address" type="email" required autocomplete="email" placeholder="you@example.com" class:input="min-h-11" />
+                        <flux:button type="submit" variant="primary" wire:loading.attr="disabled" wire:target="enter" class="min-h-12 w-full text-base">
                             I'm in
                         </flux:button>
+                        <p class="text-center text-xs text-zinc-500 dark:text-zinc-400" data-bowl-promise>{{ Voice::line('bowl.door.promise') }}</p>
                     </form>
                 @endif
             </div>
 
             {{-- The slate beneath the door, read-only: what they are being
-                 asked to join, before they give a name. --}}
+                 asked to join, before they give a name. The line under the
+                 heading says so, because these cards look like the ones a
+                 player taps and do nothing. --}}
             <section class="flex flex-col gap-4" data-bowl-preview>
-                <h2 class="text-sm font-bold">The slate</h2>
+                <div class="flex flex-col gap-1">
+                    <h2 class="text-sm font-bold">The slate</h2>
+                    <p class="text-sm text-zinc-500 dark:text-zinc-400" data-bowl-preview-note>{{ Voice::line('bowl.preview') }}</p>
+                </div>
 
                 @include('partials.bowl-days', ['days' => $zones['toPick'], 'zone' => 'open', 'interactive' => false])
                 @include('partials.bowl-played', ['interactive' => false])
@@ -626,6 +730,30 @@ new class extends Component
                 @if (session('status'))
                     <p class="text-sm font-medium text-green-700 dark:text-green-400">{{ session('status') }}</p>
                 @endif
+
+                {{-- THE CONFIRMATION LINK LANDED HERE: say it worked. Every
+                     confirming path flashes `verify.moment` (the link, the
+                     sign-in link a passwordless account is mailed, the
+                     notice screen) and a bowl player's lands on this screen,
+                     which used to drop it unread. Home's own row in Home's
+                     own clothes, with nothing to dismiss.
+
+                     The flash is one request long, and this row sits above
+                     the cards: rendered plainly it would leave on the first
+                     tap and pull every card up from under the thumb. So the
+                     slot is `wire:ignore` — the server prints the row on the
+                     load that carries the flash, and no later morph takes it
+                     away. It holds no state: the next load simply has no
+                     flash. `contents`, so an empty slot is no box and no
+                     gap. --}}
+                <div wire:ignore class="contents" data-bowl-verified-slot>
+                    @if (session()->has('verify.moment') && auth()->user()->hasVerifiedEmail())
+                        <div class="flex items-center gap-2.5 rounded-xl bg-emerald-50 py-2.5 pr-3 pl-3 ring-1 ring-emerald-200 dark:bg-emerald-950/30 dark:ring-emerald-900" data-bowl-verified>
+                            <flux:icon.check-badge class="size-4 shrink-0 text-emerald-600 dark:text-emerald-500" />
+                            <p class="min-w-0 flex-1 text-sm text-zinc-700 dark:text-zinc-300">{{ Voice::line('verify.celebration.bowl') }}</p>
+                        </div>
+                    @endif
+                </div>
 
                 @if ($this->deadCode)
                     <div class="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm dark:border-amber-700 dark:bg-amber-950/40" data-bowl-dead-code>
@@ -657,30 +785,88 @@ new class extends Component
                                  It stays while that visit lasts, so the first
                                  tap moves nothing, and is gone the next time
                                  the tab opens. --}}
-                            <div class="flex flex-col gap-1" data-bowl-welcome>
-                                <flux:heading size="lg">{{ $this->bowlGroup?->name ?? "Bowl Pick'em" }}</flux:heading>
-                                <flux:subheading>
-                                    {{ $this->bowlGroup === null
-                                        ? Voice::line('bowl.seated')
-                                        : Voice::line('bowl.seated_group', ['group' => $this->bowlGroup->name]) }}
-                                </flux:subheading>
+                            <div class="flex flex-col gap-3" data-bowl-welcome>
+                                <div class="flex flex-col gap-1">
+                                    <flux:heading size="lg">{{ $this->bowlGroup?->name ?? "Bowl Pick'em" }}@if ($this->bowlGroup === null)<x-skin.ornament name="sprig" />@endif</flux:heading>
+                                    <flux:subheading>
+                                        {{ $this->bowlGroup === null
+                                            ? Voice::line('bowl.seated')
+                                            : Voice::line('bowl.seated_group', ['group' => $this->bowlGroup->name]) }}
+                                    </flux:subheading>
+                                </div>
+
+                                @if ($this->counts)
+                                    {{-- HOW A PICK IS MADE. There is no
+                                         submit button to imply it, so the
+                                         visit that takes the seat is told:
+                                         a tap is the pick, it saves, and it
+                                         can change until kickoff. Only where
+                                         a tap counts, and inside the welcome
+                                         so it stays for the visit. --}}
+                                    <p class="flex items-start gap-2.5 rounded-xl border border-blue-200/70 bg-blue-50/60 px-3.5 py-3 text-sm text-zinc-700 dark:border-blue-900/40 dark:bg-blue-950/30 dark:text-zinc-300" data-bowl-how>
+                                        <flux:icon.hand-index-thumb variant="micro" class="mt-0.5 text-blue-600 dark:text-blue-400" />
+                                        <span class="min-w-0">{{ Voice::line('bowl.how') }}</span>
+                                    </p>
+                                @endif
                             </div>
                         @endif
 
                         {{-- The running count, on screen while the cards
-                             scroll under it. --}}
-                        <div class="sticky top-[var(--chrome-offset)] z-30 -mx-4 flex items-center justify-between gap-3 border-b border-zinc-100 bg-white px-4 py-2 dark:border-zinc-800/60 dark:bg-zinc-950" data-bowl-count>
+                             scroll under it: the words, a bar that fills as
+                             the picks go in, and a way down to the games
+                             that have kicked off, which sit under every
+                             unpicked card. Spans and a link only — the count
+                             is the first thing in the row, and the row's
+                             height never depends on a pick. --}}
+                        @php
+                            $allPicked = $zones['open'] > 0 && $zones['made'] >= $zones['open'];
+                            $progress = $zones['open'] > 0 ? (int) round(min($zones['made'], $zones['open']) / $zones['open'] * 100) : null;
+                        @endphp
+                        <div class="sticky top-[var(--chrome-offset)] z-30 -mx-4 flex min-h-11 items-center gap-3 border-b border-zinc-100 bg-white px-4 dark:border-zinc-800/60 dark:bg-zinc-950" data-bowl-count>
                             @if ($zones['open'] === 0)
-                                <span class="text-sm font-medium text-zinc-500">No games to pick right now</span>
-                            @elseif ($zones['made'] >= $zones['open'])
-                                <span class="flex items-center gap-1.5 text-sm font-medium text-emerald-700 dark:text-emerald-400">
+                                <span class="min-w-0 flex-1 text-sm font-medium text-zinc-500 dark:text-zinc-400">No games to pick right now</span>
+                            @elseif ($allPicked)
+                                <span class="flex shrink-0 items-center gap-1.5 text-sm font-medium text-emerald-700 dark:text-emerald-400">
                                     <flux:icon.check-circle-fill variant="micro" class="size-4 shrink-0" />
                                     All {{ $zones['open'] }} picked
                                 </span>
                             @else
-                                <span class="text-sm font-medium">
+                                <span class="shrink-0 text-sm font-medium">
                                     <span class="tabular font-bold">{{ $zones['made'] }}</span> of <span class="tabular font-bold">{{ $zones['open'] }}</span> picked
                                 </span>
+                            @endif
+
+                            @if ($progress !== null)
+                                <span class="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800" aria-hidden="true" data-bowl-progress="{{ $progress }}">
+                                    <span
+                                        @class([
+                                            'block h-full rounded-full transition-[width] duration-300',
+                                            'bg-emerald-600 dark:bg-emerald-500' => $allPicked,
+                                            'bg-blue-600 dark:bg-blue-400' => ! $allPicked,
+                                        ])
+                                        style="width: {{ $progress }}%"
+                                    ></span>
+                                </span>
+                            @endif
+
+                            @if ($zones['playedCount'] > 0)
+                                <a
+                                    href="#bowl-played"
+                                    x-data
+                                    x-on:click.prevent="$dispatch('bowl-show-played')"
+                                    class="focus-ring -me-2 flex min-h-11 shrink-0 items-center gap-1 rounded px-2 text-sm font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100"
+                                    data-bowl-jump
+                                >
+                                    @if ($zones['live'] > 0)
+                                        <span class="flex items-center gap-1 text-red-600 dark:text-red-400">
+                                            <x-live-dot />
+                                            {{ $zones['live'] }} live
+                                        </span>
+                                    @else
+                                        Played {{ $zones['playedCount'] }}
+                                    @endif
+                                    <flux:icon name="chevron-down" variant="micro" class="text-zinc-500 dark:text-zinc-400" />
+                                </a>
                             @endif
                         </div>
 
@@ -720,7 +906,15 @@ new class extends Component
                                 {{ Voice::line('bowl.standings.empty') }}
                             </p>
                         @else
-                            <ol class="flex flex-col divide-y divide-zinc-100 rounded-lg border border-zinc-200 bg-white dark:divide-zinc-800/60 dark:border-zinc-800 dark:bg-zinc-900">
+                            {{-- WHERE YOU STAND, before the table: in a house
+                                 of a hundred the reader's own row is a
+                                 search. The clubhouse's you-strip, in the
+                                 clubhouse's blue, fed the row's own numbers. --}}
+                            @if ($this->myStanding !== null)
+                                <x-you-strip :name="$this->myStanding['name']" :stats="$this->myStanding['stats']" data-bowl-you />
+                            @endif
+
+                            <ol class="flex flex-col divide-y divide-zinc-100 overflow-hidden rounded-lg border border-zinc-200 bg-white dark:divide-zinc-800/60 dark:border-zinc-800 dark:bg-zinc-900">
                                 <li class="flex items-center gap-3 px-3 py-1.5 text-micro font-semibold tracking-wide text-zinc-500 uppercase" aria-hidden="true">
                                     <span class="w-6 shrink-0">#</span>
                                     <span class="min-w-0 flex-1">Player</span>
@@ -735,10 +929,14 @@ new class extends Component
                                         @if ($row['mine']) data-bowl-me @endif
                                         @class([
                                             'flex items-center gap-3 px-3 py-2.5',
-                                            'bg-zinc-50 dark:bg-zinc-800/50' => $row['mine'],
+                                            // The viewer blue, and a bar on the edge of the row: an
+                                            // inset shadow, so it takes no room and moves nothing.
+                                            'bg-blue-50 shadow-[inset_3px_0_0_var(--color-blue-600)] dark:bg-blue-950/40 dark:shadow-[inset_3px_0_0_var(--color-blue-400)]' => $row['mine'],
                                         ])
                                     >
-                                        <span class="tabular w-6 shrink-0 text-sm text-zinc-500">{{ $row['rank'] }}</span>
+                                        {{-- zinc-500 is 4.8:1 on a white row and 4.4 on the
+                                             reader's tinted one, so there it steps down one. --}}
+                                        <span @class(['tabular w-6 shrink-0 text-sm', 'text-zinc-500' => ! $row['mine'], 'text-zinc-600 dark:text-zinc-300' => $row['mine']])>{{ $row['rank'] }}</span>
 
                                         <span class="flex min-w-0 flex-1 items-center gap-2">
                                             <span @class(['min-w-0 truncate text-sm', 'font-bold' => $row['mine'], 'font-medium' => ! $row['mine']])>{{ $row['name'] }}</span>
@@ -749,7 +947,7 @@ new class extends Component
                                             @endunless
                                         </span>
 
-                                        <span class="tabular w-16 shrink-0 text-right text-micro text-zinc-500">
+                                        <span @class(['tabular w-16 shrink-0 text-right text-micro', 'text-zinc-500' => ! $row['mine'], 'text-zinc-600 dark:text-zinc-300' => $row['mine']])>
                                             {{ $row['correct'] }} of {{ $row['played'] }}<span class="sr-only"> correct</span>
                                         </span>
                                         <span class="tabular w-10 shrink-0 text-right text-sm font-semibold">
@@ -762,29 +960,39 @@ new class extends Component
                     </div>
                 @else
                     <div class="flex flex-col gap-5" wire:key="bowl-tab-groups" data-bowl-groups>
+                        @if ($this->myGroups->isNotEmpty())
+                        <div class="flex flex-col gap-3">
                         @foreach ($this->myGroups as $group)
-                            <div wire:key="bowl-group-{{ $group->id }}" class="flex flex-col gap-2" data-bowl-group="{{ $group->code }}">
-                                <p class="text-sm font-bold">{{ $group->name }}</p>
-                                {{-- No templates: InviteTemplates is the weekly pitch (the
+                            <div wire:key="bowl-group-{{ $group->id }}" data-bowl-group="{{ $group->code }}">
+                                {{-- ONE row per group: its name IS the row
+                                     that opens its invite, rather than a
+                                     bare name over a card that says only
+                                     "Invite", four times over.
+
+                                     No templates: InviteTemplates is the weekly pitch (the
                                      spread, a weekly deadline) and says nothing true about
                                      a Bowl Group. Link, share sheet, code and QR only. --}}
                                 <x-invite-panel
                                     :url="route('bowl.group', ['code' => $group->code])"
                                     :code="$group->code"
                                     :title="$group->name"
+                                    :heading="$group->name"
+                                    :hint="Voice::line('bowl.groups.invite')"
                                     :share-text="Voice::line('bowl.pitch_group', ['group' => $group->name])"
                                     :templates="[]"
                                 />
                             </div>
                         @endforeach
+                        </div>
+                        @endif
 
                         <form wire:submit="createGroup" class="flex flex-col gap-3 rounded-xl border border-zinc-200 p-5 dark:border-zinc-700" data-bowl-start>
                             <div class="flex flex-col gap-1">
                                 <flux:heading>Start a group</flux:heading>
                                 <flux:subheading>{{ Voice::line('bowl.groups.start') }}</flux:subheading>
                             </div>
-                            <flux:input wire:model="groupName" label="Group name" maxlength="{{ CreateBowlGroup::MAX_NAME }}" required />
-                            <flux:button type="submit" variant="primary" wire:loading.attr="disabled" wire:target="createGroup" class="self-start">
+                            <flux:input wire:model="groupName" label="Group name" maxlength="{{ CreateBowlGroup::MAX_NAME }}" required class:input="min-h-11" />
+                            <flux:button type="submit" variant="primary" wire:loading.attr="disabled" wire:target="createGroup" class="min-h-11 w-full sm:w-auto sm:self-start">
                                 Start a group
                             </flux:button>
                         </form>

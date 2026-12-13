@@ -1,9 +1,19 @@
 @props(['url'])
 @php
     use App\Support\Brand;
+    use App\Support\Skin;
+
+    /*
+     * THE SEASONAL SKIN reaches mail here, so the opening mail matches the
+     * app it links to: a midnight band with the wordmark in snow and a gold
+     * rule under it. Inline for the reason every color in this file is
+     * inline, and each one falls back to exactly what it was — with no skin
+     * Skin::color() is null and this header is the one that always shipped.
+     */
+    $band = Skin::color('midnight');
 @endphp
 <tr>
-<td class="header">
+<td class="header"@if ($band !== null) style="background-color: {{ $band }}; border-bottom: 3px solid {{ Skin::color('gold') }};"@endif>
 {{--
     The lockup, in the shape the app uses everywhere else — a mark beside two
     lines of text — but built from an <img> and a table rather than inline SVG.
@@ -30,8 +40,8 @@
 <img src="{{ Brand::asset('icon-192') }}" width="36" height="36" alt="" style="display: block; width: 36px; height: 36px; border: 0;">
 </td>
 <td style="vertical-align: middle; text-align: left;">
-<span style="display: block; font-size: 10px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: #71717a; line-height: 1.1;">{{ Brand::wordmark()['lead'] }}</span>
-<span style="display: block; font-size: 21px; font-weight: 800; letter-spacing: -0.5px; color: {{ Brand::color('ink') }}; line-height: 1.1;">{{ Brand::wordmark()['main'] }}</span>
+<span style="display: block; font-size: 10px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: {{ Skin::color('mist') ?? '#71717a' }}; line-height: 1.1;">{{ Brand::wordmark()['lead'] }}</span>
+<span style="display: block; font-size: 21px; font-weight: 800; letter-spacing: -0.5px; color: {{ Skin::color('snow') ?? Brand::color('ink') }}; line-height: 1.1;">{{ Brand::wordmark()['main'] }}</span>
 </td>
 </tr>
 </table>

@@ -80,7 +80,9 @@
                 'group flex items-center transition-colors',
                 'w-fit gap-1 text-sm font-medium' => ! in_array($variant, ['hero', 'chip'], true),
                 'gap-1 '.$triggerClass => $variant === 'chip',
-                '-mx-1 -my-1.5 px-1 py-2 text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100' => $variant === 'default',
+                // 36px tall, and it stays 36px: the ::after is the hit area
+                // alone, 4px past the box above and below (44px to a thumb).
+                'relative -mx-1 -my-1.5 px-1 py-2 text-zinc-500 after:absolute after:inset-x-0 after:-inset-y-1 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100' => $variant === 'default',
                 '-my-1 h-9 shrink-0 rounded-md px-2.5 ring-1 ring-current/50 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current' => $variant === 'accent',
                 'min-w-0 max-w-full gap-1.5 rounded-md text-start text-xl font-bold leading-tight hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current sm:text-2xl' => $variant === 'hero',
             ])

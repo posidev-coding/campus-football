@@ -6,16 +6,28 @@
     The fold is x-show, not removed, so the cards are in the DOM either way;
     `open` is device state and no morph resets it.
 
+    The running count's link (slice 10) dispatches `bowl-show-played`: the
+    fold opens and comes up under the sticky chrome, which is how a reader
+    reaches a live game without scrolling past every unpicked card. The
+    scroll margin is the measured header plus that 44px count row.
+
     Expects $zones, $engine and $interactive from the including view.
 --}}
 @if ($zones['playedCount'] > 0)
-    <section x-data="{ open: false }" class="flex flex-col gap-4" wire:key="bowl-zone-played" data-bowl-zone="played">
+    <section
+        x-data="{ open: false }"
+        x-on:bowl-show-played.window="open = true; $nextTick(() => $el.scrollIntoView({ block: 'start' }))"
+        id="bowl-played"
+        class="flex scroll-mt-[calc(var(--chrome-offset)+3.5rem)] flex-col gap-4"
+        wire:key="bowl-zone-played"
+        data-bowl-zone="played"
+    >
         <button
             type="button"
             x-on:click="open = ! open"
             x-bind:aria-expanded="open ? 'true' : 'false'"
             aria-expanded="false"
-            class="focus-ring flex w-full items-center justify-between gap-3 rounded-lg border border-zinc-200 px-3 py-2.5 text-start dark:border-zinc-700"
+            class="focus-ring flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border border-zinc-200 px-3 py-2.5 text-start dark:border-zinc-700"
         >
             <span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                 <span class="text-sm font-bold">Played</span>
