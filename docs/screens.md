@@ -120,12 +120,12 @@ Signed in, top to bottom:
    teams are said beside it ("7 more TBD"), and the link over Up
    next is "See every game" with no number, so the page never shows two totals.
 
-3. **The Global Bowl Challenge** (`x-bowl-challenge`), with its prize, linking to
+3. **The Stocking Stuffer Bowl Challenge** (`x-bowl-challenge`), with its prize, linking to
    the standings. Then the "you're confirmed" row or the confirm band, when either applies.
 4. **Up next**: three games, live first, then unpicked, then picked. The ids are
    chosen in `mount()` and locked for the visit (`upNextIds`), so neither a pick
    nor a kickoff moves a card.
-5. **Global Bowl Challenge**: the top three and the reader's row. Before the first final
+5. **Stocking Stuffer Bowl Challenge**: the top three and the reader's row. Before the first final
    there is no order, so it says how many are in and when it starts.
 6. **Your private groups**: that one set of picks counts in all of them, then the
    group's invite and Start another, or Start a group.
@@ -1299,7 +1299,7 @@ nothing, so the table lists who is in with no places and no points, under how
 many that is and when the first game kicks off. Both facts are read off the
 slate.
 
-**Two kinds of standings, never mistaken for each other.** The Global Bowl
+**Two kinds of standings, never mistaken for each other.** The Stocking Stuffer Bowl
 Challenge is everybody who plays, and it alone pays (`Bowl::CHALLENGE`,
 `Bowl::PRIZE`): it wears `x-bowl-challenge`, with how it is won. A private group
 wears its own name and one line saying the prize is not here. Say neither name

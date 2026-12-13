@@ -178,6 +178,8 @@ describe('the personal invite', function () {
         $text = memberBlocks(new BowlGroupInvite(true, $group, $pat), $aunt)->flatMap(fn (array $block): array => array_values($block))->implode(' ');
 
         expect($text)->toContain('Pat Summitt')->toContain('Friends & Family')->toContain(Bowl::CHALLENGE)->toContain(Bowl::PRIZE)
+            // Two contests in one mail: which is which has to be said.
+            ->toContain('site-wide challenge')->toContain('separate from Friends & Family')
             ->not->toMatch('/(?<!\w):[a-z_]+/');
     })->with(ContentRating::cases());
 });

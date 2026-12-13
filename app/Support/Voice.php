@@ -1417,7 +1417,7 @@ class Voice
         ],
 
         /*
-         * THE GLOBAL BOWL CHALLENGE (Bowl::CHALLENGE): everybody who plays,
+         * THE STOCKING STUFFER BOWL CHALLENGE (Bowl::CHALLENGE): everybody who plays,
          * and the only standings with a prize. These lines and the ones
          * about a private group have to name which is which in every
          * register: a reader who thinks their family group pays out has
@@ -1428,13 +1428,6 @@ class Voice
             'pg' => 'First place wins a :prize. Everybody who plays is in it, and it is free.',
             'pg13' => "First place wins a :prize. Everybody who plays is in it, and it's free.",
             'r' => 'First place wins a :prize. Everybody who plays is in it, and second place wins nothing.',
-        ],
-
-        // Over the prize in a mail: whose first place pays. Never just "first place".
-        'bowl.challenge.prize_label' => [
-            'pg' => 'First place in the :challenge',
-            'pg13' => 'First place in the :challenge',
-            'r' => 'First place in the :challenge',
         ],
 
         'bowl.challenge.rules' => [
@@ -1456,9 +1449,9 @@ class Voice
         ],
 
         'bowl.groups.same' => [
-            'pg' => 'You make one set of picks. It counts in the :challenge and in every group you join. There is no prize in a group, only in the :challenge.',
-            'pg13' => 'One set of picks counts in the :challenge and in every group you join. No prize in a group, only in the :challenge.',
-            'r' => 'One set of picks counts in the :challenge and in every group you join, so a bad one follows you everywhere. No prize in a group, only in the :challenge.',
+            'pg' => 'There is no prize in a group, only in the :challenge. One set of picks counts in both.',
+            'pg13' => 'No prize in a group, only in the :challenge. One set of picks counts in both.',
+            'r' => 'No prize in a group, only in the :challenge. One set of picks counts in both, so a bad one follows you everywhere.',
         ],
 
         'bowl.groups.private' => [
@@ -2497,10 +2490,22 @@ class Voice
             'r' => ':inviter wants you in :group, a private group picking every bowl game. Pick the winners, no spreads, and lose to people who will bring it up at dinner. Each game locks at its own kickoff, busy or not.',
         ],
 
+        'notify.bowl_group_invite.challenge_title' => [
+            'pg' => 'There is a site-wide challenge, too',
+            'pg13' => "There's a site-wide challenge, too",
+            'r' => "There's a site-wide challenge, too",
+        ],
+
+        'notify.bowl_group_invite.challenge' => [
+            'pg' => 'It is separate from :group, and everybody on the app is in it. Your same picks enter you, free. The prize is there: there is no prize in the private group.',
+            'pg13' => "It's separate from :group, and everybody on the app is in it. Your same picks enter you, free. That's where the prize is: no prize in the private group, only bragging rights.",
+            'r' => "It's separate from :group, and everybody on the app is in it. Your same picks enter you, free. That's where the prize is: no prize in the private group, only the right to be unbearable.",
+        ],
+
         'notify.bowl_group_invite.prize' => [
-            'pg' => 'The same picks enter you, free, against everybody on the app. There is no prize for the private group itself.',
-            'pg13' => 'The same picks enter you, free, against everybody on the app. No prize for the private group itself, only bragging rights.',
-            'r' => 'The same picks enter you, free, against everybody on the app. No prize for the private group itself, only the right to be unbearable.',
+            'pg' => 'First place wins it.',
+            'pg13' => 'First place wins it.',
+            'r' => 'First place or nothing.',
         ],
 
         'notify.bowl_group_invite.inbox' => [
@@ -2527,9 +2532,9 @@ class Voice
          * like, to a reader and to a spam filter.
          */
         'notify.bowl_invite.prize' => [
-            'pg' => 'Everybody who plays is in it, and it is free.',
-            'pg13' => "Everybody who plays is in it, and it's free.",
-            'r' => 'Everybody who plays is in it. Second place wins nothing.',
+            'pg' => 'Everybody is in. First place wins it.',
+            'pg13' => "Everybody's in. First place wins it.",
+            'r' => "Everybody's in. First place or nothing.",
         ],
 
         'notify.bowl_invite.start_title' => [

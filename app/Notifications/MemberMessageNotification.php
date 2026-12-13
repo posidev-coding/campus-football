@@ -195,8 +195,8 @@ abstract class MemberMessageNotification extends Notification
     }
 
     /**
-     * The bowl prize in its gold panel: whose first place pays, what it
-     * pays, and one line under it.
+     * The bowl prize in its gold panel: the contest that pays it, what it
+     * pays, and one SHORT line under it. Anything longer goes in the mail.
      *
      * @return list<array{type: 'prize', label: string, prize: string, text: string}>
      */
@@ -204,7 +204,7 @@ abstract class MemberMessageNotification extends Notification
     {
         return [[
             'type' => 'prize',
-            'label' => Voice::line('bowl.challenge.prize_label', Bowl::challenge(), for: $notifiable),
+            'label' => Bowl::CHALLENGE,
             'prize' => Bowl::PRIZE,
             'text' => Voice::line($key, for: $notifiable),
         ]];

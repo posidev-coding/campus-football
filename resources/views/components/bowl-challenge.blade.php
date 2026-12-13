@@ -1,5 +1,5 @@
 {{--
-    THE GLOBAL BOWL CHALLENGE, said as one thing with a prize on it: what
+    THE STOCKING STUFFER BOWL CHALLENGE, said as one thing with a prize on it: what
     everybody who plays is in, and the only standings that win anything. A
     private Bowl Group is never drawn with this card, which is how the two
     stay apart.

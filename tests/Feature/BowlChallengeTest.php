@@ -11,7 +11,7 @@ use App\Support\Voice;
 use Livewire\Livewire;
 
 /*
- * THE GLOBAL BOWL CHALLENGE AND THE PRIVATE GROUPS, kept apart
+ * THE STOCKING STUFFER BOWL CHALLENGE AND THE PRIVATE GROUPS, kept apart
  * (bowl-season-refresh.md, "Last-minute changes"). Everybody who plays is in
  * the Challenge and it alone pays; a private group is the same picks ranked
  * against fewer people. One misread costs somebody a prize they thought they
@@ -190,14 +190,14 @@ describe('the copy', function () {
         foreach (ContentRating::cases() as $rating) {
             $me = User::factory()->make(['content_rating' => $rating]);
 
-            expect(Voice::line($key, Bowl::challenge(), $me))->toMatch('/\bno prize\b/i', "{$key}.{$rating->value}");
+            expect(Voice::line($key, ['group' => 'Rocky Top', ...Bowl::challenge()], $me))->toMatch('/\bno prize\b/i', "{$key}.{$rating->value}");
         }
     })->with([
         'bowl.groups.same',
         'bowl.groups.private',
         'bowl.groups.start',
         'notify.bowl_invite.start',
-        'notify.bowl_group_invite.prize',
+        'notify.bowl_group_invite.challenge',
     ]);
 
     it('puts the prize in the opening mail, and never in its subject', function () {
@@ -209,7 +209,7 @@ describe('the copy', function () {
 
         // In the gold panel, naming whose first place pays.
         expect($html)->toContain('#f2b441')
-            ->and(strip_tags($html))->toContain(Voice::line('bowl.challenge.prize_label', Bowl::challenge(), $pat))
+            ->and(strip_tags($html))->toContain(Bowl::CHALLENGE)
             ->and($html)->toContain(e(Bowl::PRIZE))
             ->and($mail->subject)->not->toContain('gift')
             ->and($mail->subject)->not->toContain('$');

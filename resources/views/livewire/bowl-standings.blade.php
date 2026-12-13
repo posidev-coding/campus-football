@@ -18,7 +18,7 @@ use Livewire\Component;
  * stands, whose standings these are, the table, and the way to play your
  * own people.
  *
- * TWO KINDS, NEVER MISTAKEN FOR EACH OTHER. The Global Bowl Challenge wears
+ * TWO KINDS, NEVER MISTAKEN FOR EACH OTHER. The Stocking Stuffer Bowl Challenge wears
  * its card, with the prize and how it is won; a private group wears its own
  * name and a line saying the prize is not here. The regular season's groups
  * are archived while the bowl is open and are offered nowhere.

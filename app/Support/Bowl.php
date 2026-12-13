@@ -52,7 +52,7 @@ class Bowl
      * every screen and mail says. Never "Everybody" or "Overall" beside it,
      * or the reader is left working out which of their standings pays.
      */
-    public const CHALLENGE = 'Global Bowl Challenge';
+    public const CHALLENGE = 'Stocking Stuffer Bowl Challenge';
 
     /**
      * What first place in it wins (the founder's call, 2026-12-13), sent by

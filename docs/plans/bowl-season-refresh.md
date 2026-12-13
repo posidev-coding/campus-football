@@ -346,13 +346,14 @@ Unplanned. The founder asked for these on Dec 13, after checkpoint 5's guest
 check and before any mail.
 
 - **One prize, one contest that pays it.** What everybody is in is now called the
-  **Global Bowl Challenge** (`Bowl::CHALLENGE`), and first place wins a **$25
+  **Stocking Stuffer Bowl Challenge** (`Bowl::CHALLENGE`), and first place wins a **$25
   Amazon eGift card** (`Bowl::PRIZE`) that the founder sends to the winner's email
   address. `x-bowl-challenge` says so on Home, at the door, on Standings and in the
   welcome. A private group never wears that card: it wears its own name and a
   line saying the prize is not here.
   Since the first test mail, every line about a private group also says "no prize"
   outright, in the app and in both mails.
+  It was the "Global Bowl Challenge" for a few hours, until that mail's first test.
 - **The opening mail, after its first test.** The prize sits in a gold panel, the
   button says "Let's go bowling", and starting a group of your own has a title and
   a paragraph to itself.
