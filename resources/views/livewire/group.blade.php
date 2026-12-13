@@ -171,6 +171,16 @@ new class extends Component
             return;
         }
 
+        // THE REGULAR SEASON IS ARCHIVED while the bowl pick'em is open (the
+        // founder's call, 2026-12-13): no screen offers a weekly group, and
+        // its old address lands on the bowl. Nothing is deleted. Closed, this
+        // is the clubhouse again. After the seat check, like the one above.
+        if (! $group->isLobby() && Bowl::isOpen()) {
+            $this->redirect(Bowl::PATH, navigate: true);
+
+            return;
+        }
+
         // Each kind lives at its own address: a shared link always reads
         // /contests/... for a room and /groups/... for a group. Keyed on
         // the WRONG address specifically, so a component mounted outside

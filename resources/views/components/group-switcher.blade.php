@@ -66,17 +66,16 @@
     // all past by then, and the tables and the Lobby row render BARE.
     // Never a substituted week.
     /*
-     * WHILE THE BOWL PICK'EM IS OPEN (bowl-pickem.md, slice 9) the menu is
-     * the bowl screen and the reader's season-long groups, and nothing
-     * else: the overview it used to lead with redirects to /bowl, so the
-     * row says where it goes, and the rooms, the tables and the Lobby door
+     * WHILE THE BOWL PICK'EM IS OPEN the menu is the bowl screen and the page
+     * the reader is on, and nothing else. The weekly groups are archived
+     * until it closes (group.blade.php's mount), the overview it used to lead
+     * with redirects to /bowl, and the rooms, the tables and the Lobby door
      * are the weekly game's, which is dark. The week label and the open-room
      * count are not asked at all. Closed, the list below is untouched.
      */
     if (App\Support\Bowl::isOpen()) {
         $items = [
             ['value' => 'all', 'label' => "Bowl Pick'em", 'href' => App\Support\Bowl::PATH],
-            ...$seats->privateGroups()->map(fn ($group) => $row($group, 'My Groups'))->all(),
         ];
     } else {
         $contests = $seats->weekLabel() === null ? null : $seats->weekLabel().' Contests';

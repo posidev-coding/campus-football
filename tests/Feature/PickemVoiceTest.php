@@ -2,6 +2,7 @@
 
 use App\Enums\ContentRating;
 use App\Models\User;
+use App\Support\Bowl;
 use App\Support\Voice;
 
 /*
@@ -231,6 +232,7 @@ it('speaks every register on the rebuild\'s new families', function (string $key
     'notify.season_wrap.inbox',
     'notify.member.yours_alone',
     'notify.bowl_invite.body',
+    'notify.bowl_invite.prize',
     'notify.bowl_invite.groups',
     'notify.bowl_invite.share',
     'notify.bowl_invite.inbox',
@@ -257,6 +259,8 @@ it('leaves no stray token in the weekly loop\'s copy', function () {
         'former' => 'Fourth and Long', 'size' => '15', 'deadline' => 'Thu 12:00pm ET',
         // The member messages name the reader under every sign-in button.
         'name' => 'Pat',
+        // The opening names the Challenge and what it pays.
+        ...Bowl::challenge(),
     ];
 
     foreach ($lines as $key => $variants) {

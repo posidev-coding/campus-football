@@ -557,6 +557,45 @@
     padding-bottom: max(82px, 5.695vw);
 }
 
+/* A SEATED READER'S HOME: the wordmark, the string that sticks and the field
+   are three boxes of the one sky, each bled to the edges. The boxes cancel
+   the page's padding between them, so the field does not. */
+:root[data-skin] [data-bowl-top],
+:root[data-skin] [data-bowl-string] {
+    margin-inline: calc(50% - 50vw);
+    padding-inline: calc(50vw - 50%);
+    border-radius: 0;
+    background: var(--skin-sky-1);
+}
+
+/* Whichever of the two opens the page: the wordmark's row on a phone, the
+   string from `sm`, where the header carries the brand. */
+:root[data-skin] [data-bowl-top] {
+    margin-top: -1.25rem;
+}
+
+@media (width >= 40rem) {
+    :root[data-skin] [data-bowl-string] {
+        margin-top: -1.25rem;
+    }
+}
+
+:root[data-skin] [data-bowl-scene][data-bowl-joined] {
+    margin-top: 0;
+    padding-top: 0.5rem;
+}
+
+/* The art is hung from the ground, so this shorter box opens partway down its
+   sky. The string's own night fades into it: no line under the bulbs. */
+:root[data-skin] [data-bowl-joined]::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: -1;
+    height: 5rem;
+    background: linear-gradient(var(--skin-sky-1), transparent);
+}
+
 /* Its pitch comes down over the top of the strip, where the lamps hang, so
    the towers stay home: a mast through a sentence is the sentence gone. */
 :root[data-skin] [data-bowl-scene='strip'] [data-skin-tower] {

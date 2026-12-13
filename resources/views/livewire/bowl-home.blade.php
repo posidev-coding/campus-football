@@ -7,6 +7,7 @@ use App\Livewire\Concerns\ReadsBowlStandings;
 use App\Livewire\Concerns\StartsBowlGroup;
 use App\Models\Pick;
 use App\Models\SlateGame;
+use App\Support\Bowl;
 use App\Support\Placing;
 use App\Support\Voice;
 use Carbon\CarbonInterface;
@@ -49,6 +50,8 @@ new class extends Component
 
     public function mount(): void
     {
+        $this->describe();
+
         $this->upNextIds = $this->chooseUpNext();
     }
 
@@ -288,6 +291,8 @@ new class extends Component
             <p class="pt-1.5 text-sm text-zinc-300">{{ Voice::line('bowl.pitch') }}</p>
         </x-bowl-scene>
 
+        <x-bowl-challenge />
+
         @include('partials.bowl-door')
     @endif
 
@@ -295,7 +300,7 @@ new class extends Component
         @auth
             {{-- The headline keeps two lines of room whatever it says, so a
                  pick that changes it never moves the cards below. --}}
-            <x-bowl-scene :lights="$this->lights">
+            <x-bowl-scene :lights="$this->lights" sticky>
                 <div class="flex min-h-[4.25rem] flex-col justify-end md:min-h-0" data-bowl-headline="{{ $this->headline['state'] }}">
                     <p class="text-3xl leading-[1.1] font-extrabold tracking-tight text-balance md:text-[2.5rem]">{{ $this->headline['line'] }}</p>
                 </div>
@@ -313,6 +318,8 @@ new class extends Component
                     <flux:button :href="$this->headline['href']" :wire:navigate="! str_contains($this->headline['href'], '#')" variant="primary" class="min-h-12 w-full text-base" data-bowl-action>
                         {{ $this->headline['button'] }}
                     </flux:button>
+
+                    <x-bowl-challenge :href="route('bowl.standings')" />
 
                     @include('partials.bowl-verified')
 
@@ -350,7 +357,7 @@ new class extends Component
                 <div class="flex min-w-0 flex-col gap-6">
                     <section class="flex flex-col gap-2" data-bowl-home-standings>
                         <div class="flex items-baseline justify-between gap-3">
-                            <h2 class="text-base font-bold">Standings</h2>
+                            <h2 class="text-base font-bold">{{ Bowl::CHALLENGE }}</h2>
                             <flux:link :href="route('bowl.standings')" wire:navigate variant="subtle" class="relative text-sm font-medium after:absolute after:-inset-3">See everybody</flux:link>
                         </div>
 
@@ -372,9 +379,23 @@ new class extends Component
                         @endif
                     </section>
 
-                    {{-- PLAY YOUR OWN PEOPLE: the link for the group they have,
-                         or the way to start one. "Invite your people" lands here. --}}
+                    {{-- YOUR GROUPS, under a heading of their own so nobody takes
+                         them for the Challenge above: the link for the group
+                         they have and the way to another, or the way to start
+                         one. "Invite your people" lands here. --}}
                     <section id="bowl-people" class="flex scroll-mt-[calc(var(--chrome-offset)+1rem)] flex-col gap-3" data-bowl-people>
+                        <div class="flex flex-col gap-1">
+                            <div class="flex items-baseline justify-between gap-3">
+                                <h2 class="text-base font-bold">Your private groups</h2>
+
+                                @if ($this->myGroups->isNotEmpty())
+                                    {{-- A hash has to be a real page load. --}}
+                                    <flux:link :href="route('bowl.standings').'#bowl-start'" variant="subtle" class="relative text-sm font-medium after:absolute after:-inset-3" data-bowl-another>Start another</flux:link>
+                                @endif
+                            </div>
+                            <p class="text-sm text-zinc-500 dark:text-zinc-400" data-bowl-same-picks>{{ Voice::line('bowl.groups.same', Bowl::challenge()) }}</p>
+                        </div>
+
                         @forelse ($this->myGroups as $group)
                             @include('partials.bowl-group-invite', ['group' => $group, 'open' => $this->myGroups->count() === 1])
                         @empty

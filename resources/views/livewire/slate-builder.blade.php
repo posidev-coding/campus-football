@@ -21,6 +21,7 @@ use App\Services\CfbCalendar;
 use App\Services\Contests\ContestLine;
 use App\Services\Contests\GameQualityScore;
 use App\Services\Contests\SuggestSlate;
+use App\Support\Bowl;
 use App\Support\Cadence;
 use App\Support\SlateFeasibility;
 use App\Support\Voice;
@@ -94,6 +95,13 @@ new class extends Component
             ->exists();
 
         abort_unless($runsIt, 403);
+
+        // Archived with its clubhouse while the bowl pick'em is open.
+        if (Bowl::isOpen()) {
+            $this->redirect(Bowl::PATH, navigate: true);
+
+            return;
+        }
 
         // One mode per group per season: the contest is the group's, so
         // the URL never has to carry it.

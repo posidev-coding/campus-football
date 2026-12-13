@@ -51,6 +51,9 @@ game at 8:00pm.
 | Weekly pick'em | **Dark for this postseason.** The Picks tab is the bowl pick'em and nothing else |
 | Groups | **New Bowl Groups.** The existing unified group is not split, moved or touched |
 | The opening (2026-12-13) | **One site-wide pool and private groups, not two founder groups.** Everybody who joins is in the house contest, the Campus Football site pool, open to the public. The founder starts one Bowl Group of his own for friends and family and shares its link himself. Anyone can start and share their own. The opening mail offers the site pool only: a group button would put work colleagues in the founder's family group |
+| The prize (2026-12-13) | **First place in the Global Bowl Challenge wins a $25 Amazon gift card**, sent by the founder to the winner's email address. The Challenge is the house contest under its public name. Private groups win nothing, and say so. **A tie goes to the closest guess at the title game's total points.** The Standings card already says so |
+| One set of picks (2026-12-13) | **A player picks once, and it counts in the Challenge and in every group they are in.** Never a set per group |
+| The regular-season groups (2026-12-13) | **Archived: hidden altogether while the bowl is open**, and their addresses land on `/bowl`. Replaces "stays reachable" below. Nothing is deleted |
 | Who can start a Bowl Group | **Any player** |
 | Reminders | Mail, push and the inbox. Mail only to a confirmed address |
 | The Picks area (2026-12-10) | **Pared down while the bowl is open.** The lobby, open rooms and whatever else nobody used are hidden, not deleted. The regular-season group stays reachable and gets a simpler clubhouse — slice 9 |
@@ -604,7 +607,8 @@ the lobby.
   tours stop offering the lobby, rooms, "start a group" and "how it works".
   A hidden screen opened by its old URL goes to `/bowl`, temporarily, never
   a 404 and never a 301.
-- **The regular-season group stays one tap away.** A member of a weekly group
+- **The regular-season group stays one tap away.** (Reversed Dec 13: it is
+  hidden while the bowl is open. See the decisions.) A member of a weekly group
   gets one row for it on the bowl screen's Groups tab, named as the regular
   season. Slice 2 already put the card pointing the other way.
 - **The clubhouse in the postseason is a record, not a lobby.** It opens on
@@ -697,7 +701,7 @@ color or add an ornament.
 | By | What |
 |---|---|
 | Dec 19 | Confirm the evening sync puts quarterfinal teams on the slate the night the first round ends |
-| Jan 15 | The tiebreaker: combined points in the title game, asked when that game becomes pickable. `EnterTiebreaker` gates on a handle; this needs its own action |
+| Jan 15 | The tiebreaker: combined points in the title game, asked when that game becomes pickable. **Promised on the Standings card**, and it decides the gift card, so it cannot slip. Still to settle when it is built: two equally close guesses. `EnterTiebreaker` gates on a handle; this needs its own action |
 | Jan 26 | Settlement: one run after the title game is final, confirmed entries only, then the announcement. Unset `CFB_SKIN` |
 | After Jan 26 | Decide, with the bowl numbers in hand, whether the lobby and rooms come back next season. Slice 9 hid them; it did not settle this |
 
@@ -712,7 +716,7 @@ slice 10 is a skin, a copy fix and a polish pass on the invitee's path. Deleting
 ## Where this stands (Sun Dec 13, noon ET)
 
 **Built, merged and in production:** slices 1 to 7, 9 and 10, the slate's
-first day, the book's line and its close, CFB-169 and CFB-170. The house
+first day, the book's line and its close, CFB-169, CFB-170 and CFB-153. The house
 slate is built: 44 games from Fri Dec 18.
 
 **The door is open and the holiday skin is on.** `/picks` lands on `/bowl`,
@@ -725,10 +729,8 @@ Bowl. Nobody has been told: the invite has not gone out.
 |---|---|
 | More UI work, which the founder wants before the invite: [bowl-season-refresh.md](bowl-season-refresh.md) | The invite |
 | The founder's friends-and-family group, a test send, the opening mail (no `--groups`), the group link | Mon Dec 14 at the latest |
-| CFB-153, then CFB-154 (a Redis stall 500s the door and the sign-in link) | The invite, if quick |
 | Slice 8: reminders and the deadline nudge | Thu Dec 17 |
 | CFB-162 (activity numbers overstate every graded game) | Fri Dec 18, 11:00am ET |
-| Live scores on the bowl screen | Fri Dec 18 |
 | `pickem:bowl-status`, the only measure of whether this worked | Sun Dec 20 |
 | The tiebreaker | Jan 15 |
 | Settlement and the announcement | Jan 26 |

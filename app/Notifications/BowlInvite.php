@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Enums\SignInDestination;
 use App\Models\Group;
 use App\Models\User;
+use App\Support\Bowl;
 use App\Support\MemberMessages;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -58,6 +59,7 @@ class BowlInvite extends MemberMessageNotification
     {
         $blocks = [
             ...$this->line('notify.bowl_invite.body', $notifiable),
+            ...$this->line('notify.bowl_invite.prize', $notifiable, Bowl::challenge()),
             ...$this->button($notifiable, self::BUTTON, SignInDestination::Bowl, null, route('bowl')),
         ];
 

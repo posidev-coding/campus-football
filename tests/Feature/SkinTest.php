@@ -333,8 +333,13 @@ describe('wearing a skin', function () {
         // One test is one container; a new request starts with a new card.
         app()->forgetScopedInstances();
 
+        // Home is a bowl screen while it is open, so its link says so too.
+        expect($image($this->get(route('home'))->assertOk()->getContent()))->toBe($card);
+
+        app()->forgetScopedInstances();
+
         // Only the bowl's links: the rest of the app keeps its own.
-        expect($image($this->get(route('home'))->assertOk()->getContent()))->toContain(Brand::asset('og-image'));
+        expect($image($this->get(route('standings'))->assertOk()->getContent()))->toContain(Brand::asset('og-image'));
     });
 
     it('meets the mail\'s own colors at both edges of its picture', function () {

@@ -15,8 +15,9 @@ dark, and Home on a desktop. Its scene and lights are written to be lifted.
 | 1 | The look | `bowl-refresh-1-look` | Merged: [PR 278](https://github.com/posidev-coding/campus-football/pull/278) |
 | 2 | Tabs and Standings | `bowl-refresh-2-tabs` | Merged: [PR 279](https://github.com/posidev-coding/campus-football/pull/279) |
 | 3 | Home | `bowl-refresh-3-home` | Merged: [PR 280](https://github.com/posidev-coding/campus-football/pull/280) |
-| 4 | Compact cards and live scores | `bowl-refresh-4-picks` | In review: [PR 282](https://github.com/posidev-coding/campus-football/pull/282) |
-| 5 | Production check, then the invite | none | Not started |
+| 4 | Compact cards and live scores | `bowl-refresh-4-picks` | Merged: [PR 282](https://github.com/posidev-coding/campus-football/pull/282) |
+| 4b | Last-minute changes (unplanned) | `bowl-refresh-5-last-minute` | In review: [PR 283](https://github.com/posidev-coding/campus-football/pull/283) |
+| 5 | Production check, then the invite | none | Started Dec 13: the guest check is done, the phone checks and both sends wait for 4b |
 
 **How a checkpoint works.** One session, one pull request. Start from an
 up-to-date `main` after the previous PR has merged. The last commit updates the
@@ -339,9 +340,30 @@ When it's finished: update the Status table and "Notes between sessions" in the 
 
 ---
 
+## Checkpoint 4b: Last-minute changes
+
+Unplanned. The founder asked for these on Dec 13, after checkpoint 5's guest
+check and before any mail.
+
+- **One prize, one contest that pays it.** What everybody is in is now called the
+  **Global Bowl Challenge** (`Bowl::CHALLENGE`), and first place wins a **$25
+  Amazon gift card** (`Bowl::PRIZE`) that the founder sends to the winner's email
+  address. `x-bowl-challenge` says so on Home, at the door, on Standings and in the
+  welcome. A private group never wears that card: it wears its own name and a
+  line saying the prize is not here.
+- **One set of picks counts everywhere**, in the Challenge and in every group. It
+  always worked this way; Home now says so.
+- **The regular season's groups are archived** while the bowl is open: no screen
+  offers one, and their addresses land on `/bowl`. Nothing is deleted, and they
+  come back when the bowl closes. This replaces the season rows of checkpoint 2.
+- **The lights stick on Home**, as they do on Picks.
+- **No swearing in any bowl line**, in any register. `BowlChallengeTest` sweeps them.
+- **Bowl links preview as the bowl**: title, prize and, on a group's link, the
+  group's name. They used to carry the regular season's line.
+
 ## Checkpoint 5: Production check, then the invite
 
-**Needs:** all four merged and deployed. The founder does the taps on a real phone
+**Needs:** all four and 4b merged and deployed. The founder does the taps on a real phone
 and sends the mail.
 
 1. A new address goes from a group link to the door to a first pick, with nothing
@@ -372,8 +394,8 @@ literal jokes in Blade. New keys:
 `bowl.standings.waiting`, `bowl.lines.move`. Tone for `bowl.home.some`:
 
 - **pg** "12 lit. 25 to go."
-- **pg13** "12 lit. 25 to go. It's dark as hell out here."
-- **r** "12 lit. 25 to go. Light the damn thing."
+- **pg13** "12 lit. 25 to go. It's awfully dark out here."
+- **r** "12 lit. 25 to go. This string won't light itself."
 
 Roast the pick, never the person. Georgia appears in no copy, fixture or example.
 
@@ -451,6 +473,17 @@ the regular-season Home, and any change to League beyond its tab.
 ## Notes between sessions
 
 Each session adds what the next one needs and could not guess. Newest first.
+
+- **Checkpoint 4b, Dec 13.** What the phone checks need:
+  - The guest check of production passed: every bowl screen loads with no errors
+    and no sideways scroll, 44 games from Fri Dec 18, 11:00am ET.
+  - New to check on the phone: Home's lights stay stuck while it scrolls, and the
+    text preview of a group's link names the group.
+  - A tie for first goes to the closest guess at the title game's total points, and
+    the Standings card says so. The place to make that guess is not built (due
+    Jan 15).
+  - The season thank-you was never sent. If it ever is, its standings button lands
+    on `/bowl` while the bowl is open.
 
 - **Checkpoint 4, Dec 13.** Compact cards and live scores are built. What
   checkpoint 5 needs:

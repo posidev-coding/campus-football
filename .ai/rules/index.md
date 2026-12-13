@@ -75,6 +75,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Actions/MakeBowlPick.php,app/Support/Bowl.php,app/Actions/BuildBowlSlate.php | .ai/rules/support-actions.md |
 | routes/**,app/Http/Controllers/Ops/**,app/Support/RemoteBoard.php,app/Console/Commands/Issue*.php | .ai/rules/support-console-commands.md |
 | app/Enums/SignInDestination.php,app/Http/Controllers/Auth/SignInLinkController.php,app/Support/SignInLink.php,app/Models/User.php | .ai/rules/support-models.md |
+| resources/views/components/bowl-challenge.blade.php,app/Support/Bowl.php,app/Support/Voice.php,resources/views/livewire/bowl-standings.blade.php | .ai/rules/support-support-views-livewire.md |
 | app/Actions/GrantWalletEntry.php,app/Actions/EnterFilmRoom.php,app/Support/RankLadder.php,app/Support/PickemPreflight.php | .ai/rules/support-support.md |
 | resources/views/livewire/tour.blade.php,app/Support/Tours.php,resources/views/livewire/pickem-home.blade.php | .ai/rules/support-views-livewire.md |
 | app/Support/**, app/Actions/**, app/Services/CfbCalendar.php | .ai/rules/support.md |

@@ -16,8 +16,11 @@ use App\Models\SlateGame;
 use App\Support\Bowl;
 use App\Support\BowlBoard;
 use App\Support\BowlLights;
+use App\Support\PageMeta;
 use App\Support\PickemPulse;
 use App\Support\Remember;
+use App\Support\Skin;
+use App\Support\Voice;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
@@ -53,6 +56,31 @@ trait PlaysBowl
      */
     #[Locked]
     public array $refusals = [];
+
+    /**
+     * What a link to this screen unfurls as: the game, the Challenge and its
+     * prize, or the Bowl Group the link is for. Called from mount(), because
+     * a crawler reads the first response and nothing after it. While the bowl
+     * is closed to this reader it says nothing, and the brand's card stands.
+     */
+    protected function describe(?Group $bowlGroup = null): void
+    {
+        $meta = app(PageMeta::class);
+
+        // Null with no skin, and the slot then keeps the brand's own card.
+        $meta->set(image: Skin::image('og-bowl'));
+
+        if (! $this->available) {
+            return;
+        }
+
+        $meta->set(
+            title: $bowlGroup === null ? "Bowl Pick'em" : $bowlGroup->name." · Bowl Pick'em",
+            description: $bowlGroup === null
+                ? Voice::line('bowl.challenge.meta', Bowl::challenge())
+                : Voice::line('bowl.challenge.meta_group', ['group' => $bowlGroup->name, ...Bowl::challenge()]),
+        );
+    }
 
     /** Everybody once open; a signed-in admin before. */
     #[Computed]

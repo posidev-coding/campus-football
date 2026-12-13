@@ -7,8 +7,7 @@ use App\Models\Group;
 use App\Models\Pick;
 use App\Models\SlateGame;
 use App\Services\Contests\BowlMode;
-use App\Support\PageMeta;
-use App\Support\Skin;
+use App\Support\Bowl;
 use App\Support\Voice;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -87,9 +86,8 @@ new class extends Component
             ->all();
 
         // What the link unfurls as. A Bowl Group's link travels by text, so
-        // this card is many people's first look. Null with no skin, and the
-        // slot then keeps the brand's own card.
-        app(PageMeta::class)->set(image: Skin::image('og-bowl'));
+        // this card is many people's first look.
+        $this->describe($this->bowlGroup);
 
         if ($this->available && auth()->check()) {
             $this->seat($this->bowlGroup);
@@ -333,6 +331,8 @@ new class extends Component
                 </div>
             @endif
 
+            <x-bowl-challenge />
+
             @include('partials.bowl-door')
 
             {{-- The slate beneath the door, read-only: what they are being
@@ -409,6 +409,8 @@ new class extends Component
                                         : Voice::line('bowl.seated_group', ['group' => $this->bowlGroup->name]) }}
                                 </flux:subheading>
                             </div>
+
+                            <x-bowl-challenge :href="route('bowl.standings')" />
 
                             @if ($this->counts)
                                 {{-- HOW A PICK IS MADE. There is no
