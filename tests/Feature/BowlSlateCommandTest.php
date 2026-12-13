@@ -554,6 +554,295 @@ describe('topping up', function () {
     });
 });
 
+/** A kickoff said the way a person says it — Eastern — as the UTC instant the feed stores. */
+function bowlKickoff(string $eastern): CarbonImmutable
+{
+    return CarbonImmutable::parse($eastern, config('cfb.timezone'))->utc();
+}
+
+/** One successful run of the command, as everything it printed. */
+function bowlSlateRun(array $options = []): string
+{
+    expect(Artisan::call('pickem:bowl-slate', $options))->toBe(0);
+
+    return Artisan::output();
+}
+
+/** The first printed line holding the needle — a table row, or a call-out read by its own prefix. */
+function bowlSlateLine(string $output, string $needle): ?string
+{
+    return collect(explode("\n", $output))->first(fn (string $line) => str_contains($line, $needle));
+}
+
+/*
+ * THE SLATE'S FIRST DAY (config cfb.bowl_first_day, decided 2026-12-11). The
+ * 2026 slate starts Fri Dec 18, and the bowls that kick off before it stay
+ * off — on the first build and on every scheduled top-up. Unset means no
+ * first day, a value that is not a real date refuses, and the day never
+ * removes a game.
+ *
+ * bowlSeason() holds two games ahead of Dec 18: the Celebration Bowl (Dec
+ * 12, no teams) and the Myrtle Beach Bowl (Dec 15), which every test above
+ * builds onto the slate.
+ */
+describe('the first day', function () {
+    it('leaves off the last minute before the first day and offers its first minute', function () {
+        config(['cfb.bowl_first_day' => '2026-12-18']);
+
+        $games = bowlSeason();
+        $eve = bowlGame(['note' => 'Frisco Bowl', 'kickoff_at' => bowlKickoff('2026-12-17 23:59')]);
+        $midnight = bowlGame(['note' => 'Boca Raton Bowl', 'kickoff_at' => bowlKickoff('2026-12-18 00:00')]);
+
+        $output = bowlSlateRun(['--force' => true]);
+
+        expect(bowlBuilt()->keys()->all())
+            ->toContain($midnight->id)
+            ->not->toContain($eve->id)
+            ->not->toContain($games['undercard']->id)
+            ->not->toContain($games['celebration']->id)
+            ->toHaveCount(7);
+
+        expect(bowlSlateLine($output, 'Left off: Frisco Bowl'))->toContain("kicks off before the slate's first day, Fri Dec 18.")
+            ->and(bowlSlateLine($output, 'Left off: Myrtle Beach Bowl'))->toContain("kicks off before the slate's first day, Fri Dec 18.")
+            ->and(bowlSlateLine($output, 'Left off: Boca Raton Bowl'))->toBeNull();
+    });
+
+    /*
+     * The day is the EASTERN day. 03:00 UTC on Dec 18 is 10pm ET on Dec 17:
+     * before the first day. Held against midnight UTC it reads as the 18th
+     * and lands on the slate, where nothing can take it off again.
+     *
+     * Broken back 2026-12-11: with firstDay() built in UTC instead of
+     * cfb.timezone, this test goes red on the 10pm game.
+     */
+    it('reads the day in Eastern: 10pm ET on the 17th is 03:00 UTC on the 18th, and is still off', function () {
+        config(['cfb.bowl_first_day' => '2026-12-18']);
+
+        bowlSeason();
+        $night = bowlGame(['note' => 'Frisco Bowl', 'kickoff_at' => '2026-12-18 03:00:00']);
+        $midnight = bowlGame(['note' => 'Boca Raton Bowl', 'kickoff_at' => '2026-12-18 05:00:00']);
+
+        // The fixture is the trap it claims to be: the 18th in UTC, the 17th in Eastern.
+        expect($night->kickoff_at->utc()->toDateString())->toBe('2026-12-18')
+            ->and($night->kickoff_at->timezone(config('cfb.timezone'))->format('Y-m-d H:i'))->toBe('2026-12-17 22:00');
+
+        $this->artisan('pickem:bowl-slate --force')->assertSuccessful();
+
+        expect(bowlBuilt()->keys()->all())
+            ->not->toContain($night->id)
+            ->toContain($midnight->id);
+    });
+
+    it('is the start of that day in cfb.timezone, whatever zone that is', function () {
+        config(['cfb.bowl_first_day' => '2026-12-18']);
+
+        expect(app(BuildBowlSlate::class)->firstDay()->utc()->toDateTimeString())->toBe('2026-12-18 05:00:00');
+
+        config(['cfb.timezone' => 'America/Chicago']);
+
+        expect(app(BuildBowlSlate::class)->firstDay()->utc()->toDateTimeString())->toBe('2026-12-18 06:00:00');
+    });
+
+    it('offers every game when no first day is set, exactly as before', function () {
+        // Nothing sets it here: phpunit.xml pins the suite to unset.
+        expect(config('cfb.bowl_first_day'))->toBeNull();
+
+        $games = bowlSeason();
+        $plan = app(BuildBowlSlate::class)->plan();
+
+        expect($plan['first_day'])->toBeNull()
+            ->and(collect($plan['rows'])->where('before_first_day', true))->toBeEmpty()
+            ->and(collect($plan['rows'])->where('action', BuildBowlSlate::ADD))->toHaveCount(7);
+
+        $this->artisan('pickem:bowl-slate --force')->assertSuccessful();
+
+        expect(bowlBuilt())->toHaveCount(7)
+            ->and(bowlBuilt()->keys()->all())->toContain($games['undercard']->id);
+    });
+
+    it('refuses a first day it cannot read, and writes nothing', function (mixed $value) {
+        config(['cfb.bowl_first_day' => $value]);
+        bowlSeason();
+
+        $this->artisan('pickem:bowl-slate --dry')
+            ->expectsOutputToContain('BOWL_FIRST_DAY reads')
+            ->assertFailed();
+
+        $this->artisan('pickem:bowl-slate --force')
+            ->expectsOutputToContain("Refusing to guess the slate's first day")
+            ->assertFailed();
+
+        expect(Group::query()->where('kind', Group::KIND_BOWL)->exists())->toBeFalse()
+            ->and(Slate::query()->whereNull('saturday')->exists())->toBeFalse()
+            ->and(SlateGame::query()->exists())->toBeFalse()
+            ->and(FeedRun::latestFor('bowl-slate')->status)->toBe('failed');
+    })->with([
+        'slashes' => ['12/18/2026'],
+        'words' => ['Dec 18'],
+        'a day that does not exist' => ['2026-02-30'],
+        'a thirteenth month' => ['2026-13-01'],
+        'a time on the end' => ['2026-12-18 00:00:00'],
+        'a leading space' => [' 2026-12-18'],
+        'a trailing newline' => ["2026-12-18\n"],
+        'a two-digit year' => ['26-12-18'],
+        'an unpadded day' => ['2026-12-5'],
+        'a blank' => [''],
+        'a number' => [20261218],
+        'a boolean' => [true],
+    ]);
+
+    it('refuses on a slate that exists, too: the top-up adds nothing and moves no line', function () {
+        $games = bowlSeason();
+
+        $this->artisan('pickem:bowl-slate --force')->assertSuccessful();
+
+        // Both would be written by a run that went ahead.
+        $late = bowlGame(['note' => 'Las Vegas Bowl', 'kickoff_at' => bowlKickoff('2026-12-26 20:00')]);
+        GameOdd::query()->where('game_id', $games['main']->id)->update(['spread' => -9.5, 'captured_at' => '2026-12-14 09:00:00']);
+
+        config(['cfb.bowl_first_day' => '18 Dec 2026']);
+
+        $this->artisan('pickem:bowl-slate')
+            ->expectsOutputToContain('BOWL_FIRST_DAY reads')
+            ->assertFailed();
+
+        expect(bowlBuilt()->keys()->all())->not->toContain($late->id)
+            ->and(bowlBuilt())->toHaveCount(7)
+            ->and(bowlBuilt()[$games['main']->id]->market_spread)->toBe(-6.5);
+    });
+
+    it('keeps a game that was on the slate before the first day was set, says why, and still moves its line', function () {
+        $games = bowlSeason();
+
+        // Built with no first day: the Dec 15 bowl is on the slate.
+        $this->artisan('pickem:bowl-slate --force')->assertSuccessful();
+        expect(bowlBuilt()->keys()->all())->toContain($games['undercard']->id);
+
+        config(['cfb.bowl_first_day' => '2026-12-18']);
+        GameOdd::query()->where('game_id', $games['undercard']->id)->update([
+            'spread' => 3.0, 'favorite_team_id' => $games['undercard']->away_team_id, 'captured_at' => '2026-12-14 09:00:00',
+        ]);
+
+        $why = "kicks off before the slate's first day, Fri Dec 18, and stays: it was already on the slate";
+        $dry = bowlSlateRun(['--dry' => true]);
+
+        // Its own row, its own call-out, and the count that sets it apart
+        // from the Celebration Bowl, which the day leaves off.
+        expect(bowlSlateLine($dry, 'Myrtle Beach Bowl'))->toContain("| keep: {$why}")->toContain('| move to ')
+            ->and(bowlSlateLine($dry, 'Still on: Myrtle Beach Bowl'))->toContain("{$why}.")
+            ->and($dry)->toContain('First day: Fri Dec 18. 1 game(s) left off by it, 1 ahead of it kept (already on the slate).');
+
+        // The scheduled run: still there, same tier, and its line has moved.
+        bowlSlateRun();
+
+        $kept = bowlBuilt()[$games['undercard']->id];
+
+        expect(bowlBuilt())->toHaveCount(7)
+            ->and($kept->tier)->toBe(6)
+            ->and($kept->favorite_team_id)->toBe($games['undercard']->away_team_id)
+            ->and($kept->market_spread)->toBe(3.0);
+    });
+
+    it('does not add a game before the first day on the scheduled run', function () {
+        config(['cfb.bowl_first_day' => '2026-12-18']);
+
+        $games = bowlSeason();
+        // Two bowls still waiting on a team when a person builds the slate:
+        // one ahead of the first day, one after it.
+        $early = bowlGame(['note' => 'Frisco Bowl', 'away_team_id' => null, 'kickoff_at' => bowlKickoff('2026-12-16 21:00')]);
+        $late = bowlGame(['note' => 'Las Vegas Bowl', 'away_team_id' => null, 'kickoff_at' => bowlKickoff('2026-12-26 20:00')]);
+
+        $this->artisan('pickem:bowl-slate --force')->assertSuccessful();
+        expect(bowlBuilt())->toHaveCount(6);
+
+        // Both teams land. The top-up, with no --force, takes the one it may.
+        $early->update(['away_team_id' => Team::factory()->create()->id]);
+        $late->update(['away_team_id' => Team::factory()->create()->id]);
+
+        $output = bowlSlateRun();
+
+        expect(bowlBuilt()->keys()->all())
+            ->toContain($late->id)
+            ->not->toContain($early->id)
+            ->not->toContain($games['undercard']->id)
+            ->toHaveCount(7);
+
+        expect(bowlSlateLine($output, 'Left off: Frisco Bowl'))->toContain("kicks off before the slate's first day, Fri Dec 18.")
+            ->and($output)->toContain('First day: Fri Dec 18. 3 game(s) left off by it.');
+    });
+
+    it('leaves off a game with no kickoff time when a first day is set, and names it', function () {
+        bowlSeason();
+        $unscheduled = bowlGame(['note' => 'Frisco Bowl']);
+
+        // games.kickoff_at cannot be null in the schema today, so the game
+        // loses its time on the way out of the database, as the builder reads it.
+        Game::retrieved(function (Game $game) use ($unscheduled) {
+            if ($game->id === $unscheduled->id) {
+                $game->setRawAttributes(['kickoff_at' => null] + $game->getAttributes(), sync: true);
+            }
+        });
+
+        $row = fn () => collect(app(BuildBowlSlate::class)->plan()['rows'])->firstWhere('game.id', $unscheduled->id);
+
+        // No first day: there is nothing to place it against, so it is
+        // offered as it always was.
+        expect($row()['game']->kickoff_at)->toBeNull()
+            ->and($row()['action'])->toBe(BuildBowlSlate::ADD)
+            ->and($row()['before_first_day'])->toBeFalse();
+
+        config(['cfb.bowl_first_day' => '2026-12-18']);
+
+        expect($row()['action'])->toBe(BuildBowlSlate::SKIP)
+            ->and($row()['before_first_day'])->toBeTrue()
+            ->and($row()['reason'])->toBe("has no kickoff time, so it cannot be placed against the slate's first day, Fri Dec 18");
+
+        $output = bowlSlateRun(['--force' => true]);
+
+        expect(bowlSlateLine($output, 'Left off: Frisco Bowl'))->toContain('has no kickoff time')
+            ->and(bowlBuilt()->keys()->all())->not->toContain($unscheduled->id);
+    });
+
+    it('still stops on a playoff note it does not know, even ahead of the first day', function () {
+        config(['cfb.bowl_first_day' => '2026-12-18']);
+
+        bowlSeason();
+        bowlGame(['note' => 'College Football Playoff Play-In Game', 'kickoff_at' => bowlKickoff('2026-12-16 20:00')]);
+
+        $this->artisan('pickem:bowl-slate --force')
+            ->expectsOutputToContain('a playoff note with no round this knows')
+            ->assertFailed();
+
+        expect(Slate::query()->whereNull('saturday')->exists())->toBeFalse();
+    });
+
+    it('prints the first day and how many games it left off, on a dry run and a real one', function () {
+        config(['cfb.bowl_first_day' => '2026-12-18']);
+        bowlSeason();
+
+        // The Celebration Bowl (Dec 12) and the Myrtle Beach Bowl (Dec 15).
+        $line = 'First day: Fri Dec 18. 2 game(s) left off by it.';
+
+        $this->artisan('pickem:bowl-slate --dry')
+            ->expectsOutput($line)
+            ->expectsOutputToContain('9 postseason game(s): 6 on the slate after this run (6 to add), 3 left off. 52 points before upset bonuses.')
+            ->assertSuccessful();
+
+        $this->artisan('pickem:bowl-slate --force')->expectsOutput($line)->assertSuccessful();
+        $this->artisan('pickem:bowl-slate')->expectsOutput($line)->assertSuccessful();
+    });
+
+    it('says on every run that no first day is set', function () {
+        bowlSeason();
+
+        $line = 'No first day set, every game is offered.';
+
+        $this->artisan('pickem:bowl-slate --dry')->expectsOutput($line)->assertSuccessful();
+        $this->artisan('pickem:bowl-slate --force')->expectsOutput($line)->assertSuccessful();
+        $this->artisan('pickem:bowl-slate')->expectsOutput($line)->assertSuccessful();
+    });
+});
+
 describe('the schedule', function () {
     $entry = fn () => collect(app(Schedule::class)->events())
         ->filter(fn (Event $event) => str_contains($event->command ?? '', 'pickem:bowl-slate'))
