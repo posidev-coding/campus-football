@@ -652,6 +652,74 @@ Light left a phone's address bar black. An `x-effect` in `<body>` re-tints it
 from `$flux.dark`. It cannot go on the meta tag itself — Alpine only initialises
 inside `<body>`, so `x-data` in `<head>` is never picked up.
 
+## The seasonal skin is one attribute and one stylesheet
+
+`CFB_SKIN=holiday` or `CFB_SKIN=winter` (bowl-pickem.md slice 10). Unset, or any
+other value, is no skin and the app renders exactly as it does without one —
+`App\Support\Skin::current()` is the only reader and it answers `null` for
+everything but those two words. There is no default.
+
+A skin is **one attribute on the root element** — `data-skin` — on the app and
+auth layouts, and never the admin panel (its own layout, its own stylesheet).
+Everything it does is in `resources/css/skin.css`, under that attribute. It may
+re-point colors and draw ornaments; it may not move, resize or reflow anything.
+
+**The look** is a cold clear night with warm light: a midnight header, a deep
+evergreen tab bar with the current tab in gold, snow-white surfaces in light
+mode and a midnight page in dark, warm gold kept as the accent, and a frost
+blue to act with. The action color is not red (it reads as destructive beside
+an error state) and not green (a won pick is emerald): hue 205° against
+emerald's 160° and red's 0°.
+
+**Two cascade facts carry the whole thing**, and both look like mistakes:
+
+- **Nothing in skin.css is inside an `@layer`.** Tailwind's utilities live in
+  `@layer utilities`, and an unlayered rule beats a layered one whatever the
+  specificity. That is how `[data-skin] [data-skin-chrome='header']` re-colors
+  a bar that wears `bg-white/85` with no `!important` anywhere.
+- **The tokens are re-pointed on the body's children, not on `:root`.**
+  `Brand::cssVariables()` writes a `:root{--color-brand-lager:…}` block when an
+  admin has retinted a brand color. A value declared one level in wins over an
+  inherited one for as long as the skin is set, and hands the retint straight
+  back when it is not. The selector skips `[data-boot-splash]`, so the splash
+  inherits nothing from the skin.
+
+**Re-point the token, not the element.** The action color is spelled two ways —
+Flux's accent and the literal blue scale — in dozens of files; dark mode builds
+its page, bands and cards from four zinc steps; light mode builds its page and
+every sticky band from `white`. Moving the token moves all of them together. A
+rule on `body` alone leaves every band that had to match the page a visibly
+different color.
+
+**The header is a dark bar on a light page**, so in light mode the neutrals are
+re-pointed *for the bar alone* (dark steps become light type, light steps become
+faint fills) and handed back to anything that opens out of it — a menu and the
+search palette are page surfaces that merely live in the header's markup. The
+two chrome handles, `data-skin-chrome="header"` and `="tabs"`, are rendered only
+while a skin is set.
+
+**Ornaments** are empty `aria-hidden` elements from `<x-skin.ornament name>`,
+rendered only for a skin that wears them (`Skin::ORNAMENTS`), each absolutely
+positioned with no pointer events:
+
+| Ornament | Skins | Where |
+| --- | --- | --- |
+| `snowcap` | both | along the header's lower edge; hidden below `sm` when the header has no section strip (it has no height there) |
+| `snowfall` | both | behind the top of Home and the bowl screen; the skin's ONE animation, none under reduced motion |
+| `lights` | holiday | across the bowl screen's top, in the page's own top padding |
+| `sprig` | holiday | beside the bowl screen's heading |
+
+Cranberry lives in the holiday's two ornaments and nowhere else.
+
+**Mail** takes the same colors inline — the header band, the paper behind the
+card and the button — from `Skin::COLORS`, because a mail client reads no custom
+property. `SkinTest` holds that palette and the stylesheet's to the same eight
+values, and fails on any selector in skin.css that is not gated on `[data-skin`.
+
+**`phpunit.xml` pins `CFB_SKIN` unset**, like `BOWL_OPEN`: a developer wearing a
+skin locally would otherwise have every page the suite reads rendered with skin
+attributes in it.
+
 ## `wire:sort` takes a bare METHOD NAME, never a call expression
 
 `wire:sort="reorder($item, $position)"` looks more explicit and sends NULLs.

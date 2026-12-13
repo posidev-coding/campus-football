@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+{{-- The seasonal skin's one switch, as on layouts/app; absent with no skin. --}}
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}"@if (($skin = App\Support\Skin::current()) !== null) data-skin="{{ $skin }}"@endif>
 <head>
     @include('partials.head')
 </head>
@@ -10,7 +11,7 @@
     <div
         x-data
         x-effect="document.querySelector('meta[name=theme-color]')
-            ?.setAttribute('content', $flux.dark ? '#09090b' : '#ffffff')"
+            ?.setAttribute('content', $flux.dark ? '{{ App\Support\Skin::color('night') ?? '#09090b' }}' : '{{ App\Support\Skin::color('snow') ?? '#ffffff' }}')"
         hidden
     ></div>
 

@@ -27,7 +27,11 @@ width: 100% !important;
 </head>
 <body>
 
-<table class="wrapper" width="100%" cellpadding="0" cellspacing="0" role="presentation">
+{{-- The paper goes from cream to snow under the seasonal skin, inline so it
+     beats the theme stylesheet's `.wrapper` and `.body` — and absent, byte
+     for byte, with no skin. --}}
+@php $paper = App\Support\Skin::color('drift'); @endphp
+<table class="wrapper" width="100%" cellpadding="0" cellspacing="0" role="presentation"@if ($paper !== null) style="background-color: {{ $paper }};"@endif>
 <tr>
 <td align="center">
 <table class="content" width="100%" cellpadding="0" cellspacing="0" role="presentation">
@@ -35,7 +39,7 @@ width: 100% !important;
 
 <!-- Email Body -->
 <tr>
-<td class="body" width="100%" cellpadding="0" cellspacing="0" style="border: hidden !important;">
+<td class="body" width="100%" cellpadding="0" cellspacing="0" style="border: hidden !important;@if ($paper !== null) background-color: {{ $paper }};@endif">
 <table class="inner-body" align="center" width="570" cellpadding="0" cellspacing="0" role="presentation">
 <!-- Body content -->
 <tr>

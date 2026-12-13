@@ -553,17 +553,23 @@ new class extends Component
 <div class="flex flex-col gap-4 md:mx-auto md:w-full md:max-w-2xl" data-bowl>
     <h1 class="sr-only">Bowl Pick'em</h1>
 
+    {{-- The seasonal skin's ornaments for this screen: snowfall behind its
+         top, and (holiday) a string of lights across it. Both are out of
+         flow and render nothing without a skin. --}}
+    <x-skin.ornament name="snowfall" />
+    <x-skin.ornament name="lights" />
+
     @if (! $this->available)
         {{-- Plain on purpose: nothing behind it, nothing to tap. --}}
         <div class="rounded-xl border border-zinc-200 p-5 dark:border-zinc-700" data-bowl-closed>
-            <flux:heading size="lg">Bowl Pick'em</flux:heading>
+            <flux:heading size="lg">Bowl Pick'em<x-skin.ornament name="sprig" /></flux:heading>
             <flux:subheading>{{ Voice::line('bowl.closed') }}</flux:subheading>
         </div>
     @elseif ($this->slate === null)
         {{-- Before opening only an admin can be standing here. After it,
              a reader gets the plain line and never a build command. --}}
         <div class="rounded-xl border border-zinc-200 p-5 dark:border-zinc-700" data-bowl-no-house>
-            <flux:heading size="lg">Bowl Pick'em</flux:heading>
+            <flux:heading size="lg">Bowl Pick'em<x-skin.ornament name="sprig" /></flux:heading>
             @if (auth()->user()?->isAdmin())
                 <flux:subheading>No bowl slate yet. Build it with <code>pickem:bowl-slate --force</code>, then come back.</flux:subheading>
             @else
@@ -580,7 +586,9 @@ new class extends Component
 
             <div class="flex flex-col gap-4 rounded-xl border border-zinc-200 p-5 dark:border-zinc-700">
                 <div class="flex flex-col gap-1">
-                    <flux:heading size="lg">{{ $this->bowlGroup?->name ?? "Bowl Pick'em" }}</flux:heading>
+                    {{-- The sprig rides the screen's own name only: a
+                         Bowl Group's door is titled with the group's. --}}
+                    <flux:heading size="lg">{{ $this->bowlGroup?->name ?? "Bowl Pick'em" }}@if ($this->bowlGroup === null)<x-skin.ornament name="sprig" />@endif</flux:heading>
                     <flux:subheading>
                         {{ $this->bowlGroup === null
                             ? Voice::line('bowl.pitch')
@@ -658,7 +666,7 @@ new class extends Component
                                  tap moves nothing, and is gone the next time
                                  the tab opens. --}}
                             <div class="flex flex-col gap-1" data-bowl-welcome>
-                                <flux:heading size="lg">{{ $this->bowlGroup?->name ?? "Bowl Pick'em" }}</flux:heading>
+                                <flux:heading size="lg">{{ $this->bowlGroup?->name ?? "Bowl Pick'em" }}@if ($this->bowlGroup === null)<x-skin.ornament name="sprig" />@endif</flux:heading>
                                 <flux:subheading>
                                     {{ $this->bowlGroup === null
                                         ? Voice::line('bowl.seated')

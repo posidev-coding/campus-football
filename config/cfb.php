@@ -85,6 +85,23 @@ return [
     'bowl_first_day' => env('BOWL_FIRST_DAY'),
 
     /*
+     * The seasonal skin the app is wearing (bowl-pickem.md slice 10).
+     *
+     * `holiday` or `winter`. Unset, or ANY other value, is no skin: the app
+     * exactly as it is without one — no attribute on the page, no ornament,
+     * no color moved. `winter` is the coat alone (midnight and evergreen
+     * chrome, the frost action color, snow); `holiday` is `winter` plus the
+     * Christmas touches (a string of lights and a sprig on the bowl screen).
+     * So the day after the holiday is a one-word change, and taking the coat
+     * off is removing the variable.
+     *
+     * Read ONLY through App\Support\Skin, which is where "any other value
+     * is no skin" is decided. No default here on purpose: a skin nobody
+     * chose is a skin the app never wears.
+     */
+    'skin' => env('CFB_SKIN'),
+
+    /*
      * Whether a pick reminder may also go out by SMS.
      *
      * OFF, and shipped that way on purpose. The path is wired and tested and

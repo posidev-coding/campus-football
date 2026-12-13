@@ -510,6 +510,11 @@ new class extends Component
 }; ?>
 
 <div class="flex flex-col gap-6">
+    {{-- The seasonal skin's snowfall, behind the top of the page. Nothing
+         renders without a skin, and with one it is out of flow: the column's
+         gap never sees it. --}}
+    <x-skin.ornament name="snowfall" />
+
     {{-- The brand bar. Scrolls away; the search bar below it is what pins.
          The slot carries the gamification chips it was reserved for — signed
          in only, because the balance is yours. --}}
