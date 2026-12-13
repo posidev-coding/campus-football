@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Users;
 use App\Enums\ActivityArea;
 use App\Enums\ActivityFeature;
 use App\Enums\ContentRating;
+use App\Filament\Resources\Users\Actions\InviteToBowlGroup;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Resources\Users\Pages\ViewUser;
@@ -318,7 +319,10 @@ class UserResource extends Resource
             // entries, memberships, follows and the wallet — that is a
             // decision made one person at a time, with the cascade spelled out
             // in front of you.
-            ->toolbarActions([])
+            ->toolbarActions([InviteToBowlGroup::make()])
+            // Ticks survive a search, so people can be found one by one.
+            ->deselectAllRecordsWhenFiltered(false)
+            ->selectCurrentPageOnly()
             ->emptyStateHeading('Nobody has signed up yet');
     }
 
