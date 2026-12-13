@@ -543,13 +543,23 @@ signs in the right account and lands where it says.
 
 ### Slice 8 — game-day reminders
 
-- `pickem:bowl-remind`, each morning ET on a day with a bowl kickoff. The
-  audience is house-group **members** whose entry counts and who have a
-  pickable, unpicked game today — memberships, never entries, or it reminds
-  only people who already played.
-- One per person per day, enforced by a key, not by the slate's stamps.
+**Not built as of Dec 12.** Due before Thu Dec 17: the first lock is Fri Dec 18
+at 11:00am ET, and the first confirmation windows close on Dec 20.
+
+- `pickem:bowl-remind {--dry} {--user=} {--day=}`, at 8:00am ET on a day with
+  a slate game still to kick. The audience is house-group **members** whose
+  entry counts and who have a pickable, unpicked game that day — memberships,
+  never entries, or it reminds only people who already played.
+- One per person per game day, enforced by a key on the `member_messages`
+  ledger, not by the slate's stamps. `--day` names the game day, so a person
+  can send Friday's reminder on Thursday evening and the morning run then
+  sends nothing to anyone who has it.
 - Channels: mail for a confirmed email on the pick'em list; push where
   subscribed; the inbox always.
+- **Proposed, the founder's to strike: mail stops after three reminders in a
+  row with no pick made since.** The inbox and push carry on. There are 16
+  game days, and somebody who joined and never picks should not get 16 mails
+  from a friend's app. Picking everything ends the reminders by itself.
 - **The deadline nudge:** one mail to each unconfirmed entrant the day before
   their window closes, carrying the sign-in-and-confirm link. Once, by key.
 - Tests: a member with every game picked hears nothing; a second run the same
@@ -668,6 +678,26 @@ Lock and the Bear. XP or currency for bowl picks. Talk for Bowl Groups. Tours,
 the team picker and the handle claim on any bowl path. A lobby. Account
 merging. A new `UxSignal`. A redesign of any screen for the holidays: slice 10
 is color and ornament. Deleting any pick'em feature: slice 9 hides.
+
+## Where this stands (Sat Dec 12, 9pm ET)
+
+**Built, merged and in production:** slices 1 to 7 and 9, the slate's first
+day, the book's line and its close, CFB-169 and CFB-170. The house slate is
+built: 44 games from Fri Dec 18.
+
+**Not done:**
+
+| What | Needed by |
+|---|---|
+| The opening itself: the rehearsal with `BOWL_OPEN` on, two Bowl Groups, the opening mail | Sun Dec 13 |
+| CFB-153, then CFB-154 (a Redis stall 500s the door and the sign-in link) | The opening, if quick |
+| Slice 8: reminders and the deadline nudge | Thu Dec 17 |
+| CFB-162 (activity numbers overstate every graded game) | Fri Dec 18, 11:00am ET |
+| Live scores on the bowl screen | Fri Dec 18 |
+| `pickem:bowl-status`, the only measure of whether this worked | Sun Dec 20 |
+| Slice 10, the winter coat | Optional |
+| The tiebreaker | Jan 15 |
+| Settlement and the announcement | Jan 26 |
 
 ## Schedule
 
