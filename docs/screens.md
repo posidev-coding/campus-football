@@ -116,6 +116,10 @@ Signed in, top to bottom:
    | `none` / `some` | "37 games. None picked." / "12 lit. 25 to go." | Make your picks / Keep picking |
    | `all` | "All 37 lit." | Invite your people (down the page) |
 
+   The count is games that can be picked now. The playoff games still waiting on
+   teams are said beside it ("7 more TBD"), and the link over Up
+   next is "See every game" with no number, so the page never shows two totals.
+
 3. **The Global Bowl Challenge** (`x-bowl-challenge`), with its prize, linking to
    the standings. Then the "you're confirmed" row or the confirm band, when either applies.
 4. **Up next**: three games, live first, then unpicked, then picked. The ids are

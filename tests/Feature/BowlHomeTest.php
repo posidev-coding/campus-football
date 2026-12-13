@@ -94,6 +94,27 @@ describe('the one headline and its one button', function () {
         homeExpect($me, 'some', '1 lit. 1 to go.', 'Keep picking', route('bowl'));
     });
 
+    it('never shows two totals: the games waiting on teams are explained beside the count', function () {
+        [$first, , $tbd, $other] = homeGames(bowlScreen([6, 6, 6, 6]));
+        $me = homePlayer();
+
+        // Every game has its teams: there is nothing to explain.
+        Livewire::actingAs($me)->test('bowl-home')->assertDontSee('more TBD');
+
+        collect([$tbd, $other])->each(fn (SlateGame $slateGame) => $slateGame->game->update(['home_team_id' => null]));
+
+        $page = Livewire::actingAs($me)->test('bowl-home')
+            ->assertSee('2 games. None picked.')
+            ->assertSee('2 more TBD')
+            ->assertSee('See every game')
+            ->assertDontSee('4 games');
+
+        // A tap changes the count and never this, so nothing under it moves.
+        $page->call('pick', $first->id, $first->game->home_team_id)
+            ->assertSee('1 lit. 1 to go.')
+            ->assertSee('2 more TBD');
+    });
+
     it('turns to the reader\'s people once everything is lit', function () {
         $slate = bowlScreen([6, 6]);
         $me = homePlayer();
@@ -336,7 +357,7 @@ describe('a guest', function () {
 
         $html = $this->get(route('home'))->assertOk()
             ->assertSee(Voice::line('bowl.pitch'))
-            ->assertSee('All 4 games')
+            ->assertSee('See every game')
             ->assertDontSeeHtml('data-bowl-action')
             ->assertDontSeeHtml('data-bowl-home-standings')
             ->assertDontSeeHtml('data-bowl-people')

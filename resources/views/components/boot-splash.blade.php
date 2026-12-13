@@ -27,11 +27,19 @@
     launch, and is also the whole show if JS dies; the stylesheet's 8s bail
     is the exit then. The phrases are shuffled server-side per load, so the
     deck is register-aware for a member and PG-13 for a guest launch.
+
+    UNDER THE SEASONAL SKIN it is a shorter, simpler curtain (the founder's
+    call, 2026-12-13): ONE card off the same deck that never changes, a
+    string of bulbs that lights in place of the dots, and it is down at
+    1.5s. `x-skin.splash` draws it. With no skin, everything below is as it
+    was.
 --}}
 @php
+    $festive = App\Support\Skin::current() !== null;
+    $hold = $festive ? 1500 : 2900;
     $bootPhrases = collect(['gates', 'chains', 'headsets', 'scores', 'turf', 'replay'])
         ->shuffle()
-        ->take(2)
+        ->take($festive ? 1 : 2)
         ->map(fn (string $key) => App\Support\Voice::line("splash.boot.{$key}"))
         ->values();
 @endphp
@@ -50,8 +58,10 @@
         begin() {
             if (! document.documentElement.hasAttribute('data-boot')) return;
 
-            this.timer = setInterval(() => { this.i = Math.min(this.i + 1, 1) }, 1400);
-            setTimeout(() => this.end(), 2900);
+            @if (! $festive)
+                this.timer = setInterval(() => { this.i = Math.min(this.i + 1, 1) }, 1400);
+            @endif
+            setTimeout(() => this.end(), {{ $hold }});
         },
 
         end() {
@@ -66,6 +76,9 @@
     x-transition:leave.opacity.duration.500ms
     aria-hidden="true"
 >
+    @if ($festive)
+        <x-skin.splash :phrase="$bootPhrases->first()" />
+    @else
     {{-- The glow, behind everything and out of flow. `-z-10` inside the
          curtain's own z-50 stacking context puts it over `bg-zinc-950` and
          under every in-flow child, so no sibling needs `relative`. --}}
@@ -101,4 +114,5 @@
         <span class="size-1.5 animate-pulse rounded-full bg-zinc-300 [animation-delay:200ms] dark:bg-zinc-700"></span>
         <span class="size-1.5 animate-pulse rounded-full bg-zinc-300 [animation-delay:400ms] dark:bg-zinc-700"></span>
     </div>
+    @endif
 </div>

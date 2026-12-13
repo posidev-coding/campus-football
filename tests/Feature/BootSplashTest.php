@@ -3,6 +3,7 @@
 use App\Enums\ContentRating;
 use App\Models\User;
 use App\Support\Brand;
+use App\Support\Skin;
 use App\Support\Voice;
 
 /**
@@ -141,6 +142,46 @@ describe('the curtain', function () {
             ->and($curtain)->toContain('relative h-16 w-full')
             ->and($curtain)->toContain('text-lg')
             ->and($html)->toContain(Brand::wordmark()['main']);
+    });
+});
+
+describe('the curtain under the seasonal skin', function () {
+    beforeEach(fn () => config(['cfb.skin' => Skin::HOLIDAY]));
+
+    it('deals one card that never changes, as the deck wrote it, with no wait for Alpine', function (string $path) {
+        $html = $this->get($path)->assertOk()->content();
+        $curtain = substr($html, strpos($html, 'data-boot-splash'));
+
+        preg_match_all('/data-boot-phrase>([^<]+)</', $curtain, $dealt);
+
+        $pool = collect(['gates', 'chains', 'headsets', 'scores', 'turf', 'replay'])
+            ->map(fn (string $key) => Voice::line("splash.boot.{$key}"));
+
+        expect($dealt[1])->toHaveCount(1)
+            ->and($pool)->toContain(html_entity_decode(trim($dealt[1][0]), ENT_QUOTES))
+            ->and($curtain)->not->toContain('wire:key="boot-')
+            ->and($curtain)->not->toContain('setInterval')
+            ->and($curtain)->not->toContain('cfb-boot-glow')
+            ->and($curtain)->toContain(Brand::wordmark()['main']);
+    })->with(['app layout' => '/', 'auth layout' => '/login']);
+
+    it('is down in about half the time, and its whole string is lit before that', function () {
+        $html = $this->get(route('home'))->assertOk()->content();
+
+        preg_match_all('/data-boot-bulb style="animation-delay: (\d+)ms"/', $html, $delays);
+
+        expect($html)->toContain('end(), 1500')
+            ->and($delays[1])->toHaveCount(9)
+            // 250ms is how long one bulb takes to come on.
+            ->and(max(array_map(intval(...), $delays[1])) + 250)->toBeLessThan(1500);
+    });
+
+    it('shares no id with the page\'s own scene, which a hidden copy would blank', function () {
+        $html = $this->get(route('home'))->assertOk()->content();
+        $curtain = substr($html, strpos($html, 'data-boot-field'));
+        $field = substr($curtain, 0, strpos($curtain, '</svg>'));
+
+        expect($field)->not->toContain('id=')->not->toContain('url(#')->not->toContain('href=');
     });
 });
 
