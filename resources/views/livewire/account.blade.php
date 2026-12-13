@@ -1158,7 +1158,7 @@ new class extends Component
              grammar on a different screen — one verb to remember. Behind
              the pick'em flag, because outside it Picks is a promise and
              there is nothing to walk. And put away while the bowl pick'em
-             is the Picks tab: My Picks redirects to /bowl then, so the
+             is the Picks tab: My Picks redirects to /bowls then, so the
              replay would land on a screen with no walk on it. The bowl
              gate is asked FIRST, so the row's Pennant read is unchanged
              whenever the bowl is closed. --}}

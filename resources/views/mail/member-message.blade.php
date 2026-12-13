@@ -4,7 +4,7 @@
 
 {{-- The two one-off member messages: the season's thank-you and the bowl
      opening (App\Notifications\MemberMessageNotification). The notification
-     decides the order; this only draws three kinds of block.
+     decides the order; this only draws five kinds of block.
 
      Nothing here may be indented: four leading spaces is a Markdown code
      block. A `link` block writes its URL out in full on the line under its
@@ -27,6 +27,12 @@
 @elseif ($block['type'] === 'link')
 {{ $block['text'] }}{{ '  ' }}
 <x-mail::plain-link :url="$block['url']" />
+
+@elseif ($block['type'] === 'prize')
+<x-mail::prize :label="$block['label']" :prize="$block['prize']" :text="$block['text']" />
+
+@elseif ($block['type'] === 'heading')
+## {{ $block['text'] }}
 
 @else
 {{ $block['text'] }}

@@ -415,7 +415,7 @@ describe('the weekly build door', function () {
 
         // Slice 5: a bowl-kind seat is not a private weekly group, so it has
         // no card at all here (Seats reads weekly groups only) — and so it
-        // can never be called dark. It lives on /bowl.
+        // can never be called dark. It lives on /bowls.
         $this->actingAs($member)->get(route('pickem.home'))
             ->assertOk()
             ->assertDontSeeHtml('wire:key="play-'.$house->id.'"')

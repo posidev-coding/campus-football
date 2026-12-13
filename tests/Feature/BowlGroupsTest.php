@@ -160,7 +160,7 @@ describe('a bowl seat is never a weekly group', function () {
             ->assertRedirect(route('bowl.group', ['code' => $bowlGroup->code]));
     });
 
-    it('sends a house member from the clubhouse to /bowl', function () {
+    it('sends a house member from the clubhouse to /bowls', function () {
         [$house] = bowlHouse();
         $user = User::factory()->create();
         GroupMember::factory()->create(['group_id' => $house->id, 'user_id' => $user->id]);

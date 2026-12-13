@@ -69,7 +69,7 @@
      * WHILE THE BOWL PICK'EM IS OPEN the menu is the bowl screen and the page
      * the reader is on, and nothing else. The weekly groups are archived
      * until it closes (group.blade.php's mount), the overview it used to lead
-     * with redirects to /bowl, and the rooms, the tables and the Lobby door
+     * with redirects to /bowls, and the rooms, the tables and the Lobby door
      * are the weekly game's, which is dark. The week label and the open-room
      * count are not asked at all. Closed, the list below is untouched.
      */

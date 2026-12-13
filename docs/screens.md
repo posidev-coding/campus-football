@@ -110,7 +110,7 @@ Signed in, top to bottom:
 
    | State | Headline | Button |
    | --- | --- | --- |
-   | `live` | "2 games on right now." | Follow along (`/bowl`, which opens on them) |
+   | `live` | "2 games on right now." | Follow along (`/bowls`, which opens on them) |
    | `results` | "11-3. 3rd of 24." | Pick the next games |
    | `idle` (nothing open, or a record and everything picked) | the record | See the standings |
    | `none` / `some` | "37 games. None picked." / "12 lit. 25 to go." | Make your picks / Keep picking |
@@ -134,7 +134,7 @@ Signed in, top to bottom:
 A guest gets the low scene, the Challenge card, the door and three read-only games. The door lands
 back on Home.
 
-**Reading Home seats nobody.** `/bowl` and Standings seat a signed-in reader on
+**Reading Home seats nobody.** `/bowls` and Standings seat a signed-in reader on
 arrival. Home is where everybody lands, and a seat starts a confirmation window,
 so here the first pick takes the seat.
 
@@ -1209,7 +1209,7 @@ Alpine): the browser variant wears `data-install-only` and coaches back to
 the icon with a quiet "Continue in browser" underneath; the in-app variant
 wears `data-standalone-only` for the Android link-capture case, where the
 click lands inside the PWA and coaching would be nonsense. Both exits lead
-where `Bowl::confirmationLanding()` says: Home, or `/bowl` for a reader
+where `Bowl::confirmationLanding()` says: Home, or `/bowls` for a reader
 seated in the bowl house, whose button reads "Go to Bowl Pick'em". `mount()`
 bounces unverified visitors to the notice screen — the page must never claim
 a verification that has not happened. `VerifiedLandingTest` pins the branch,
@@ -1217,22 +1217,22 @@ both bodies, both exits, and the ignored `intended()`.
 
 ## The bowl screens: a band on the door, a bar once seated
 
-`/bowl` (`livewire/bowl.blade.php`). The plan and its slices are
+`/bowls` (`livewire/bowl.blade.php`). The plan and its slices are
 docs/plans/bowl-pickem.md; this is the shape the slice 10 audit left it in,
 judged for one reader: somebody on a phone who followed a friend's link and
 has never seen the app.
 
-**Two screens, two tabs** (bowl-season-refresh.md, checkpoint 2). `/bowl` is
-the pick list and nothing else; `/bowl/standings` (`livewire/bowl-standings`)
+**Two screens, two tabs** (bowl-season-refresh.md, checkpoint 2). `/bowls` is
+the pick list and nothing else; `/bowls/standings` (`livewire/bowl-standings`)
 is the table, the groups and the way to start one. They were three tabs inside
-`/bowl`, so an old `?view=standings` or `?view=groups` link redirects, and
+`/bowls`, so an old `?view=standings` or `?view=groups` link redirects, and
 keeps its group as `?group=CODE`. A guest on a group's link is not redirected:
 the door is what that link is for. What both screens know about the reader is
 `PlaysBowl`; the door is `OpensBowlDoor` and `partials/bowl-door`.
 
 **The door wears the band; a seated reader gets the bar.** `x-bowl-bar` is one
 row of the same night: the screen's name, and on Standings the reader's tally
-beside it. Below `sm` the app has no top bar and `/bowl` has no section strip,
+beside it. Below `sm` the app has no top bar and `/bowls` has no section strip,
 so a guest's screen used to BEGIN with a form. `x-bowl-hero` says what the
 screen is before it asks for a name: the title, one line of pitch, and what
 the slate itself can state — "44 games", "Dec 18 – Jan 25" (`slateFacts()`:
@@ -1310,12 +1310,12 @@ one of the reader's own groups. A code they are not in reads as the Challenge. W
 a group chosen its `x-invite-panel` is under the table, open: a group is only
 worth having with people in it. With everybody, "Start a group" is there
 instead. The regular season's groups are archived while the bowl is open and are
-offered nowhere; their addresses redirect to `/bowl`. A guest reads
+offered nowhere; their addresses redirect to `/bowls`. A guest reads
 the same table and gets one button, to the door.
 
 **The page a confirmation lands on says so.** A browser reader's confirming
 click redirects to `Bowl::confirmationLanding()` carrying the `verify.moment`
-flash. Home spends it on its celebration row; `/bowl` spends it on one emerald
+flash. Home spends it on its celebration row; `/bowls` spends it on one emerald
 row above the cards (`verify.celebration.bowl`). That row is printed on the
 flash's own request inside a `wire:ignore` slot: a row rendered plainly would
 leave on the first tap and pull every card up from under the thumb, and a

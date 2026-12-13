@@ -17,7 +17,7 @@ use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
- * BOWL PICK'EM — /bowl and /bowl/{CODE}: the pick list, and the door to it
+ * BOWL PICK'EM — /bowls and /bowls/{CODE}: the pick list, and the door to it
  * (bowl-pickem.md; bowl-season-refresh.md, checkpoint 2). The standings and
  * the groups are their own screen, `bowl-standings`.
  *
@@ -51,7 +51,7 @@ new class extends Component
     private const MOVED_VIEWS = ['standings', 'groups'];
 
     /**
-     * The /bowl/{code} code as it arrived, upper-cased; looked up, never
+     * The /bowls/{code} code as it arrived, upper-cased; looked up, never
      * trusted. Named apart from My Picks' editable `code` field, because
      * SearchLockedPropertiesTest sweeps locked names across every view.
      */

@@ -25,7 +25,7 @@ new #[Layout('components.layouts.auth')] class extends Component
      * entirely), and this is how this one finds out. The flash means the
      * Home it lands on celebrates, in the installed app and the browser
      * alike; the redirect is also what ends the poll. On any other landing
-     * — an intended URL, or /bowl — the flash dies unread, as it does behind
+     * — an intended URL, or /bowls — the flash dies unread, as it does behind
      * the mailed link (VerifyEmailController::landing()).
      */
     public function checkVerified(): void
@@ -56,7 +56,7 @@ new #[Layout('components.layouts.auth')] class extends Component
      * The one way out for a confirmed reader. An intended URL wins, as it
      * does everywhere. Without one the landing is Bowl::confirmationLanding()
      * — the answer the mailed sign-in-and-confirm link is minted from, so the
-     * tab that waited and the tab that clicked agree: /bowl for somebody
+     * tab that waited and the tab that clicked agree: /bowls for somebody
      * seated in the bowl house, Home for everybody else. The bowl screen's
      * band opens this screen with a plain link that stores no intended URL,
      * and Home's onboarding and team picker are on no bowl path.

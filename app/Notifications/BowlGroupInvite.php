@@ -6,7 +6,6 @@ use App\Enums\SignInDestination;
 use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\User;
-use App\Support\Bowl;
 use App\Support\MemberMessages;
 use Illuminate\Support\Str;
 
@@ -15,7 +14,7 @@ use Illuminate\Support\Str;
  * private Bowl Group, by name. Sent by pickem:group-invite to the accounts
  * its owner picked.
  *
- * One button, which signs the reader in and lands on /bowl/{code}, where
+ * One button, which signs the reader in and lands on /bowls/{code}, where
  * arriving takes the seat: in the group, and in the Global Bowl Challenge
  * with the same picks. Unlike the opening it carries NO plain link to share:
  * who is in a private group is its owner's to decide.
@@ -63,7 +62,7 @@ class BowlGroupInvite extends MemberMessageNotification
         return [
             ...$this->line('notify.bowl_group_invite.body', $notifiable, $this->replacements()),
             ...$this->button($notifiable, 'Join '.Str::squish($this->group->name), SignInDestination::Bowl, $this->group->code, $this->address()),
-            ...$this->line('notify.bowl_group_invite.prize', $notifiable, Bowl::challenge()),
+            ...$this->prize('notify.bowl_group_invite.prize', $notifiable),
         ];
     }
 

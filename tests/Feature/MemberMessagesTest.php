@@ -818,7 +818,7 @@ describe('pickem:bowl-invite', function () {
 
         $buttons = memberBlocks(new BowlInvite(mail: true, groupIds: [$family->id]), $pat)->where('type', 'button')->values();
 
-        expect($buttons->pluck('label')->all())->toBe(['Make my bowl picks', 'Join Friends & Family']);
+        expect($buttons->pluck('label')->all())->toBe([BowlInvite::BUTTON, 'Join Friends & Family']);
 
         $this->post($buttons[0]['url'])->assertRedirect(route('bowl', absolute: false));
         $this->assertAuthenticatedAs($pat);
@@ -835,7 +835,25 @@ describe('pickem:bowl-invite', function () {
             ->and($other->fresh()->remember_token)->toBe($other->remember_token);
     });
 
-    it('offers the plain /bowl link to share when no group is named', function () {
+    it('pitches starting a group of your own under a title, after its button', function () {
+        bowlInviteOpen();
+        $pat = User::factory()->create();
+
+        $blocks = memberBlocks(new BowlInvite(mail: true), $pat);
+        $types = $blocks->pluck('type')->all();
+        $title = array_search('heading', $types, true);
+
+        expect($title)->toBeGreaterThan(array_search('button', $types, true))
+            ->and($blocks[$title]['text'])->toBe(Voice::line('notify.bowl_invite.start_title', for: $pat))
+            ->and($blocks[$title + 1])->toBe(['type' => 'line', 'text' => Voice::line('notify.bowl_invite.start', for: $pat)])
+            // It says where to do it, and that place has the form.
+            ->and($blocks[$title + 1]['text'])->toContain('Standings tab')
+            ->and((string) (new BowlInvite(mail: true))->toMail($pat)->render())->toMatch('/<h2[^>]*>'.preg_quote(e($blocks[$title]['text']), '/').'<\/h2>/');
+
+        $this->actingAs($pat)->get(route('bowl.standings'))->assertOk()->assertSee('data-bowl-start', false);
+    });
+
+    it('offers the plain /bowls link to share when no group is named', function () {
         bowlInviteOpen();
         $pat = User::factory()->create();
 
@@ -884,7 +902,7 @@ describe('pickem:bowl-invite', function () {
         $gone->delete();
 
         expect(memberBlocks($note, $pat)->where('type', 'button')->pluck('label')->all())
-            ->toBe(['Make my bowl picks', 'Join Friends & Family']);
+            ->toBe([BowlInvite::BUTTON, 'Join Friends & Family']);
     });
 
     it('never lets a group\'s name become a link or markup in the mail', function () {

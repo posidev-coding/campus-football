@@ -22,7 +22,7 @@ use Livewire\Livewire;
 /*
  * THE BOWL DOOR (bowl-pickem.md, slice 5): first name, last name, email, one
  * button. A new address is signed in and seated; a held one is mailed a
- * sign-in link that lands back on the same /bowl/{code}; a signed-in reader
+ * sign-in link that lands back on the same /bowls/{code}; a signed-in reader
  * has no door and is seated. Closed, nobody but an admin gets past "not open
  * yet", and the door creates nothing.
  */
@@ -75,7 +75,7 @@ describe('an address nobody holds', function () {
         Event::assertDispatchedTimes(Registered::class, 1);
     });
 
-    it('sends exactly one mail, the sign-in-and-confirm one, and lands its link on /bowl', function () {
+    it('sends exactly one mail, the sign-in-and-confirm one, and lands its link on /bowls', function () {
         openTheBowl();
 
         walkThroughTheDoor('newcomer@example.com');
@@ -102,7 +102,7 @@ describe('an address nobody holds', function () {
 });
 
 describe('an address somebody holds', function () {
-    it('signs nobody in, mails a link back to the same /bowl/{code}, and offers the password', function () {
+    it('signs nobody in, mails a link back to the same /bowls/{code}, and offers the password', function () {
         openTheBowl();
         $group = Group::factory()->bowlGroup()->create();
         $member = User::factory()->create(['email' => 'member@example.com']);
@@ -134,7 +134,7 @@ describe('an address somebody holds', function () {
         Notification::assertSentTo($member, SignInLinkNotification::class, fn (SignInLinkNotification $link) => $link->code === null);
     });
 
-    it('lands the member\'s link back on /bowl/{code} and seats them there', function () {
+    it('lands the member\'s link back on /bowls/{code} and seats them there', function () {
         openTheBowl();
         [$house] = bowlHouse();
         $group = Group::factory()->bowlGroup()->create();
@@ -190,10 +190,22 @@ describe('the sign-in link\'s bowl destination', function () {
     });
 
     it('builds the bowl paths with route(), never from input', function () {
-        expect(SignInDestination::Bowl->url())->toBe('/bowl')
-            ->and(SignInDestination::Bowl->url('ABCD1234'))->toBe('/bowl/ABCD1234')
+        expect(SignInDestination::Bowl->url())->toBe('/bowls')
+            ->and(SignInDestination::Bowl->url('ABCD1234'))->toBe('/bowls/ABCD1234')
             ->and(Bowl::PATH)->toBe(route('bowl', absolute: false));
     });
+});
+
+describe('the old address', function () {
+    it('still works, code, query string and all, for every link already sent', function (string $old, string $new) {
+        // 302: a browser keeps a 301 forever.
+        $this->get($old)->assertStatus(302)->assertRedirect($new);
+    })->with([
+        'the house' => ['/bowl', '/bowls'],
+        'a group link' => ['/bowl/ABCD1234', '/bowls/ABCD1234'],
+        'the standings of one group' => ['/bowl/standings?group=ABCD1234', '/bowls/standings?group=ABCD1234'],
+        'a code nobody has' => ['/bowl/not-a-code', '/bowls/not-a-code'],
+    ]);
 });
 
 describe('signed in already', function () {
@@ -218,7 +230,7 @@ describe('a dead code', function () {
     it('says so on the page, never a 404, and the door still seats the house', function () {
         openTheBowl();
 
-        $this->get('/bowl/not-a-code')
+        $this->get('/bowls/not-a-code')
             ->assertOk()
             ->assertSeeHtml('data-bowl-dead-code')
             ->assertSeeHtml('data-bowl-door');

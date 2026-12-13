@@ -104,7 +104,7 @@ class VerifyEmailNotification extends Notification implements ShouldQueue
          */
         if (! $notifiable->hasPassword()) {
             // Seated in the bowl house — the bowl door's own accounts — the
-            // link lands back on /bowl, never on Home's onboarding and team
+            // link lands back on /bowls, never on Home's onboarding and team
             // picker, which are on no bowl path (bowl-pickem.md, slice 5).
             return SignInLink::mailed($notifiable, Bowl::confirmationLanding($notifiable));
         }

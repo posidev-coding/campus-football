@@ -814,7 +814,7 @@ shipped. `SkinTest` holds that palette and the stylesheet's to the same eight
 values, and fails on any selector in skin.css that is not gated on `[data-skin`.
 
 **The two pictures are exports of the scene**, in `public/brand/skin/`:
-`mail-header.png` and `og-bowl.png`, the 1200×630 card a `/bowl` link unfurls
+`mail-header.png` and `og-bowl.png`, the 1200×630 card a `/bowls` link unfurls
 as. Redraw the scene and they are stale. `/__skin-art` (local only) lays them
 out, and `resources/views/dev/skin-art.blade.php` says how to export them.
 

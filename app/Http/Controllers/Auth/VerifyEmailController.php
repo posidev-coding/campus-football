@@ -48,11 +48,11 @@ class VerifyEmailController
      * and the flash dies unread on that landing — accepted, same precedent.
      *
      * "Home" is Bowl::confirmationLanding()'s answer, and for somebody seated
-     * in the bowl house that answer is /bowl: Home opens onboarding and the
+     * in the bowl house that answer is /bowls: Home opens onboarding and the
      * team picker, which are on no bowl path. It is the one rule every
      * landing after a confirmation asks — the sign-in link a passwordless
      * account is mailed, the notice screen's waiting tab, the off-ramp's two
-     * exits and this — so no two tabs can disagree. /bowl reads the flash
+     * exits and this — so no two tabs can disagree. /bowls reads the flash
      * too (slice 10): the bowl screen prints its own "confirmed" row on the
      * load that carries it. An intended URL is still where it dies unread.
      */

@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Enums\SignInDestination;
 use App\Models\User;
+use App\Support\Bowl;
 use App\Support\Brand;
 use App\Support\MemberMessages;
 use App\Support\SignInLink;
@@ -138,7 +139,7 @@ abstract class MemberMessageNotification extends Notification
     /**
      * The mail's body, top to bottom.
      *
-     * @return list<array{type: 'line'|'button'|'link', text?: string, label?: string, url?: string}>
+     * @return list<array{type: 'line'|'heading'|'prize'|'button'|'link', text?: string, label?: string, prize?: string, url?: string}>
      */
     abstract protected function blocks(User $notifiable): array;
 
@@ -179,6 +180,34 @@ abstract class MemberMessageNotification extends Notification
         $text = Voice::line($key, $replace, for: $notifiable);
 
         return $text === '' ? [] : [['type' => 'line', 'text' => $text]];
+    }
+
+    /**
+     * A short bold title over the line that follows it, deletable the same way.
+     *
+     * @return list<array{type: 'heading', text: string}>
+     */
+    protected function heading(string $key, User $notifiable): array
+    {
+        $text = Voice::line($key, for: $notifiable);
+
+        return $text === '' ? [] : [['type' => 'heading', 'text' => $text]];
+    }
+
+    /**
+     * The bowl prize in its gold panel: whose first place pays, what it
+     * pays, and one line under it.
+     *
+     * @return list<array{type: 'prize', label: string, prize: string, text: string}>
+     */
+    protected function prize(string $key, User $notifiable): array
+    {
+        return [[
+            'type' => 'prize',
+            'label' => Voice::line('bowl.challenge.prize_label', Bowl::challenge(), for: $notifiable),
+            'prize' => Bowl::PRIZE,
+            'text' => Voice::line($key, for: $notifiable),
+        ]];
     }
 
     /**

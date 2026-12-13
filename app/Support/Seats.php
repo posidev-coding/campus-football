@@ -66,7 +66,7 @@ final class Seats
      *
      * WEEKLY seats only (Group::scopeWeekly): a bowl-kind membership — the
      * bowl house or a Bowl Group — is not a private weekly group, and every
-     * partition below would otherwise file it as one. It lives on /bowl.
+     * partition below would otherwise file it as one. It lives on /bowls.
      */
     public static function for(?User $user): self
     {

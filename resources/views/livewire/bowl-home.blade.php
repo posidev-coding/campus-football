@@ -25,7 +25,7 @@ use Livewire\Component;
  * way out to the rest of the app. A guest gets the pitch and the door.
  *
  * READING HOME SEATS NOBODY. Home is the app's front door, and a seat starts
- * a confirmation window, so unlike /bowl this screen takes no seat on
+ * a confirmation window, so unlike /bowls this screen takes no seat on
  * arrival: the first pick from here does.
  */
 new class extends Component
@@ -283,7 +283,7 @@ new class extends Component
     <h1 class="sr-only">Bowl Pick'em</h1>
 
     @if ($this->slate === null)
-        {{-- Open with nothing built yet: the same plain line /bowl gives. --}}
+        {{-- Open with nothing built yet: the same plain line /bowls gives. --}}
         <x-bowl-scene size="strip" data-bowl-closed>
             <p class="text-3xl leading-tight font-extrabold tracking-tight" aria-hidden="true">Bowl Pick'em</p>
             <p class="pt-1.5 text-sm text-zinc-300">{{ Voice::line('bowl.closed') }}</p>

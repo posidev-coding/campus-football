@@ -35,7 +35,7 @@ class Bowl
      * pick'em doors' redirects, which nothing sends anybody through until
      * BOWL_OPEN is set; BowlDoorTest pins it equal to route('bowl').
      */
-    public const PATH = '/bowl';
+    public const PATH = '/bowls';
 
     /**
      * The confirmation window: a bowl entry counts while its email is
@@ -59,7 +59,7 @@ class Bowl
      * the founder to the winner's email address. A private group's standings
      * win nothing, and say so.
      */
-    public const PRIZE = '$25 Amazon gift card';
+    public const PRIZE = '$25 Amazon eGift card';
 
     /**
      * The two of them as Voice replacements, so no line spells either out.
@@ -118,7 +118,7 @@ class Bowl
     }
 
     /**
-     * Where an unasked confirmation link for this account lands: /bowl for
+     * Where an unasked confirmation link for this account lands: /bowls for
      * somebody seated in the bowl house — the bowl door's own accounts —
      * and Home for everybody else. Home opens onboarding and the team
      * picker, which are on no bowl path (bowl-pickem.md, "Not building").

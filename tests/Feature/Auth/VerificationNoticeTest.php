@@ -79,15 +79,15 @@ describe('the waiting surface', function () {
  * button all leave this screen by one door. With no intended URL in the
  * session that door asks Bowl::confirmationLanding() — the answer the mailed
  * sign-in-and-confirm link is minted from, so the tab that waited and the tab
- * that clicked agree. Somebody seated in the bowl house got here from /bowl's
+ * that clicked agree. Somebody seated in the bowl house got here from /bowls's
  * band, a plain link that stores no intended URL, and Home opens onboarding
  * and the team picker, which are on no bowl path (bowl-pickem.md, "Not
  * building"). Everybody else lands on Home, exactly as before.
  */
 describe('where the wait ends', function () {
-    it('lands a seated bowl player back on /bowl when the poll sees the confirmation', function () {
+    it('lands a seated bowl player back on /bowls when the poll sees the confirmation', function () {
         // The real walk: the bowl is open, a signed-in reader is seated on
-        // arrival at /bowl, and the band's Resend opens this screen.
+        // arrival at /bowls, and the band's Resend opens this screen.
         bowlSlate([6]);
         $this->travelTo('2026-12-20 12:00:00');
         config(['cfb.bowl_open' => true]);
@@ -139,7 +139,7 @@ describe('where the wait ends', function () {
             ->assertSee('data-verified-celebration', escape: false);
     });
 
-    it('lets an intended URL win over /bowl, as it wins over Home', function () {
+    it('lets an intended URL win over /bowls, as it wins over Home', function () {
         $player = noticeBowlPlayer();
 
         session(['url.intended' => route('account', absolute: false)]);
@@ -151,7 +151,7 @@ describe('where the wait ends', function () {
         $component->call('checkVerified')->assertRedirect(route('account'));
     });
 
-    it('bounces an already-confirmed bowl player to /bowl, never to Home', function () {
+    it('bounces an already-confirmed bowl player to /bowls, never to Home', function () {
         $player = noticeBowlPlayer(['email_verified_at' => now()]);
 
         $this->actingAs($player)

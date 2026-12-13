@@ -97,11 +97,11 @@ describe('the landing branch', function () {
  * A BOWL PLAYER'S CLICK. Every landing after a confirmation asks
  * Bowl::confirmationLanding(): the sign-in link a passwordless account is
  * mailed, the notice screen's waiting tab, and this controller. Somebody
- * seated in the bowl house lands on /bowl; Home opens onboarding and the team
+ * seated in the bowl house lands on /bowls; Home opens onboarding and the team
  * picker, which are on no bowl path. Everybody else is untouched.
  */
 describe('a bowl player\'s click', function () {
-    it('lands a seated bowl player on /bowl, confirmed', function () {
+    it('lands a seated bowl player on /bowls, confirmed', function () {
         $player = seatInBowlHouse(User::factory()->unverified()->create());
 
         $this->actingAs($player)
@@ -127,7 +127,7 @@ describe('a bowl player\'s click', function () {
             ->assertSessionHas('verify.moment');
     });
 
-    it('lets an intended URL win over /bowl, as it wins over Home', function () {
+    it('lets an intended URL win over /bowls, as it wins over Home', function () {
         $player = seatInBowlHouse(User::factory()->unverified()->create());
 
         $this->withSession(['url.intended' => route('account')])
@@ -136,7 +136,7 @@ describe('a bowl player\'s click', function () {
             ->assertRedirect(route('account'));
     });
 
-    it('lands a stale re-clicked link on /bowl too', function () {
+    it('lands a stale re-clicked link on /bowls too', function () {
         $player = seatInBowlHouse(User::factory()->create()); // already verified
 
         $this->actingAs($player)
@@ -144,10 +144,10 @@ describe('a bowl player\'s click', function () {
             ->assertRedirect(route('bowl'));
     });
 
-    it('still sends an installed bowl player to the off-ramp, whose exits lead to /bowl', function () {
+    it('still sends an installed bowl player to the off-ramp, whose exits lead to /bowls', function () {
         $player = seatInBowlHouse(User::factory()->unverified()->installed()->create());
 
-        // The tab's job is still to end: the off-ramp wins over /bowl exactly
+        // The tab's job is still to end: the off-ramp wins over /bowls exactly
         // as it wins over an intended URL.
         $this->actingAs($player)
             ->get(signedVerifyUrl($player))

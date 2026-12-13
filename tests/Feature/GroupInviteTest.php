@@ -78,7 +78,7 @@ describe('the personal invite', function () {
         expect($button['label'])->toBe('Join Friends & Family')
             // A private group's owner picks who is in it: no link to pass around.
             ->and($blocks->where('type', 'link'))->toBeEmpty()
-            ->and($blocks->pluck('text')->filter()->implode(' '))->toContain(Bowl::CHALLENGE)->toContain(Bowl::PRIZE);
+            ->and($blocks->flatMap(fn (array $block): array => array_values($block))->implode(' '))->toContain(Bowl::CHALLENGE)->toContain(Bowl::PRIZE);
 
         $this->post($button['url'])->assertRedirect(route('bowl.group', ['code' => 'FAMILY22'], absolute: false));
         $this->get(route('bowl.group', ['code' => 'FAMILY22']))->assertOk()->assertSee(Bowl::PRIZE);
@@ -175,7 +175,7 @@ describe('the personal invite', function () {
     it('names the inviter, the group and the prize in every register', function (ContentRating $rating) {
         [$group, $pat] = inviteGroup();
         $aunt = User::factory()->create(['content_rating' => $rating]);
-        $text = memberBlocks(new BowlGroupInvite(true, $group, $pat), $aunt)->pluck('text')->filter()->implode(' ');
+        $text = memberBlocks(new BowlGroupInvite(true, $group, $pat), $aunt)->flatMap(fn (array $block): array => array_values($block))->implode(' ');
 
         expect($text)->toContain('Pat Summitt')->toContain('Friends & Family')->toContain(Bowl::CHALLENGE)->toContain(Bowl::PRIZE)
             ->not->toMatch('/(?<!\w):[a-z_]+/');

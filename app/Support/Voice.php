@@ -1430,6 +1430,13 @@ class Voice
             'r' => 'First place wins a :prize. Everybody who plays is in it, and second place wins nothing.',
         ],
 
+        // Over the prize in a mail: whose first place pays. Never just "first place".
+        'bowl.challenge.prize_label' => [
+            'pg' => 'First place in the :challenge',
+            'pg13' => 'First place in the :challenge',
+            'r' => 'First place in the :challenge',
+        ],
+
         'bowl.challenge.rules' => [
             'pg' => "Most points after the national title game wins. A tie goes to the closest guess at that game's total points, which we'll ask for before it kicks off. The gift card is digital and goes to the winner's email address, so confirm yours.",
             'pg13' => "Most points after the national title game wins. A tie goes to the closest guess at that game's total points, which we'll ask for before it kicks off. The gift card is digital and goes to the winner's email address, so confirm yours.",
@@ -1443,27 +1450,27 @@ class Voice
         ],
 
         'bowl.challenge.meta_group' => [
-            'pg' => ':group is picking every bowl. Join them, and you are in the :challenge for a :prize too.',
-            'pg13' => ":group is picking every bowl. Join them, and you're in the :challenge for a :prize too.",
-            'r' => ":group is picking every bowl and keeping score. Get in there, and you're in the :challenge for a :prize too.",
+            'pg' => ':group is picking every bowl. Join them, and the same picks enter you in the :challenge, where first place wins a :prize.',
+            'pg13' => ':group is picking every bowl. Join them, and the same picks enter you in the :challenge, where first place wins a :prize.',
+            'r' => ':group is picking every bowl and keeping score. Get in there, and the same picks enter you in the :challenge, where first place wins a :prize.',
         ],
 
         'bowl.groups.same' => [
-            'pg' => 'You make one set of picks. It counts in the :challenge and in every group you join.',
-            'pg13' => 'One set of picks. It counts in the :challenge and in every group you join.',
-            'r' => 'One set of picks. It counts in the :challenge and in every group you join, so a bad one follows you everywhere.',
+            'pg' => 'You make one set of picks. It counts in the :challenge and in every group you join. There is no prize in a group, only in the :challenge.',
+            'pg13' => 'One set of picks counts in the :challenge and in every group you join. No prize in a group, only in the :challenge.',
+            'r' => 'One set of picks counts in the :challenge and in every group you join, so a bad one follows you everywhere. No prize in a group, only in the :challenge.',
         ],
 
         'bowl.groups.private' => [
-            'pg' => 'Just this group, using the same picks. The :prize is for first place in the :challenge.',
-            'pg13' => 'Just your people, same picks. Bragging rights only: the :prize is for first place in the :challenge.',
-            'r' => 'Just your people, same picks. All you win here is the right to be unbearable: the :prize is for first place in the :challenge.',
+            'pg' => 'Just this group, using the same picks. There is no prize here: the :prize is for first place in the :challenge.',
+            'pg13' => 'Just your people, same picks. No prize here, only bragging rights. The :prize is for first place in the :challenge.',
+            'r' => 'Just your people, same picks. No prize here, only the right to be unbearable. The :prize is for first place in the :challenge.',
         ],
 
         'bowl.groups.start' => [
-            'pg' => 'Start a group and share the link. Everybody picks one slate; your group gets its own standings.',
-            'pg13' => 'Start a group, share the link. Same slate for everybody, your own standings to brag about.',
-            'r' => 'Start a group, send the link, and find out which of your friends knows ball.',
+            'pg' => 'Start a group and share the link. Everybody picks one slate, and your group gets its own standings. There is no prize for a group.',
+            'pg13' => 'Start a group, share the link. Same slate for everybody, your own standings to brag about. No prize, only bragging.',
+            'r' => 'Start a group, send the link, and find out which of your friends knows ball. No prize, only proof.',
         ],
 
         'bowl.groups.created' => [
@@ -2491,9 +2498,9 @@ class Voice
         ],
 
         'notify.bowl_group_invite.prize' => [
-            'pg' => 'The same picks also enter you in the :challenge, against everybody on the app. First place there wins a :prize. It is free, and there is nothing extra to fill out.',
-            'pg13' => "The same picks also enter you in the :challenge, against everybody on the app. First place there wins a :prize. It's free, and there's nothing extra to fill out.",
-            'r' => 'The same picks also enter you in the :challenge, against everybody on the app. First place there wins a :prize, second place wins nothing, and there is nothing extra to fill out.',
+            'pg' => 'The same picks enter you, free, against everybody on the app. There is no prize for the private group itself.',
+            'pg13' => 'The same picks enter you, free, against everybody on the app. No prize for the private group itself, only bragging rights.',
+            'r' => 'The same picks enter you, free, against everybody on the app. No prize for the private group itself, only the right to be unbearable.',
         ],
 
         'notify.bowl_group_invite.inbox' => [
@@ -2520,9 +2527,21 @@ class Voice
          * like, to a reader and to a spam filter.
          */
         'notify.bowl_invite.prize' => [
-            'pg' => 'Everybody who plays is in the :challenge, and first place wins a :prize. It is free. You can also start a private group for your own friends and family, and the same picks count there.',
-            'pg13' => "Everybody who plays is in the :challenge, and first place wins a :prize. It's free. Start a private group for your own people too: same picks, your own standings.",
-            'r' => 'Everybody who plays is in the :challenge, and first place wins a :prize. Second place wins nothing. Start a private group for your own people too: same picks, smaller room to be wrong in.',
+            'pg' => 'Everybody who plays is in it, and it is free.',
+            'pg13' => "Everybody who plays is in it, and it's free.",
+            'r' => 'Everybody who plays is in it. Second place wins nothing.',
+        ],
+
+        'notify.bowl_invite.start_title' => [
+            'pg' => 'Bring your own rivals',
+            'pg13' => 'Bring your own rivals',
+            'r' => 'Bring people you can beat',
+        ],
+
+        'notify.bowl_invite.start' => [
+            'pg' => 'Start a private group for your friends and family on the Standings tab. The same picks count there, and your group gets its own standings. There is no prize for a private group.',
+            'pg13' => 'Start a private group for your friends, your family or the office on the Standings tab. Same picks, your own standings. No prize in a private group, only bragging rights.',
+            'r' => 'Start a private group for your friends, your family or the office on the Standings tab. Same picks, smaller room to be wrong in. No prize in a private group, only the right to be unbearable.',
         ],
 
         'notify.bowl_invite.groups' => [

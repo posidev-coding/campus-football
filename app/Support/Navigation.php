@@ -87,8 +87,8 @@ class Navigation
     {
         /*
          * WHILE THE BOWL PICK'EM IS OPEN the Picks tab IS the bowl screen and
-         * nothing else (bowl-pickem.md, slice 9): it points at /bowl, /bowl
-         * and /bowl/{code} light it, and the strip is gone — its four chips
+         * nothing else (bowl-pickem.md, slice 9): it points at /bowls, /bowls
+         * and /bowls/{code} light it, and the strip is gone — its four chips
          * are doors to a weekly game that is dark. The Standings tab joins
          * it and League steps out of the bars. Asked once per build, and
          * the config half is asked first (App\Support\Bowl), so the regular
@@ -156,7 +156,7 @@ class Navigation
                 // to light.
                 //
                 // The bowl screen's two routes join the list only while the
-                // bowl pick'em is open: closed, /bowl is an admin's rehearsal
+                // bowl pick'em is open: closed, /bowls is an admin's rehearsal
                 // or a "not open yet" page and lights no tab, as it always
                 // has. That makes this list calendar-conditional for the two
                 // bowl names — the same answer for a guest, a member and the
@@ -187,7 +187,7 @@ class Navigation
                  * just joined — which is the moment you stopped browsing.
                  *
                  * NO STRIP while the bowl pick'em is open, for an admin
-                 * too: every chip here would land on /bowl.
+                 * too: every chip here would land on /bowls.
                  */
                 'sections' => (! $bowl && (config('cfb.pickem_open') === true || (bool) auth()->user()?->isAdmin())) ? [
                     ['route' => 'pickem.home', 'label' => 'My Picks', 'routes' => ['pickem.home', 'pickem.group', 'pickem.room', 'pickem.create', 'pickem.build', 'pickem.join', 'pickem.talk', 'pickem.how']],

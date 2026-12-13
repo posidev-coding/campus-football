@@ -208,7 +208,7 @@ final class HelpTopics
      * topics that explain a door the Picks area has put away. Each of these
      * answers with "take me there", and "there" — the Lobby, the room
      * price list, the new-group wizard, the rules screen with its wagers —
-     * redirects to /bowl for the length of the postseason. An answer that
+     * redirects to /bowls for the length of the postseason. An answer that
      * walks a reader to a different screen than the one it described is
      * worse than a decline, and a decline already offers to send the
      * question to a person.
