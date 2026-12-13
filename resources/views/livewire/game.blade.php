@@ -157,7 +157,12 @@ new class extends Component
         }
 
         if (app(SyncGameSummary::class)->isStale($this->game)) {
-            FetchGameSummary::dispatch($this->game->id)->onQueue('live');
+            // The job's unique lock is in Redis, and this runs on mount: a
+            // store that is down must not cost the reader the score.
+            Remember::orSkip(
+                'game:summary:'.$this->game->id,
+                fn () => FetchGameSummary::dispatch($this->game->id)->onQueue('live'),
+            );
         }
     }
 

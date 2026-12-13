@@ -6,6 +6,7 @@ use App\Models\AthleteGameStat;
 use App\Models\Team;
 use App\Services\Espn\Sync\SyncAthleteStats;
 use App\Support\AutomatedAgents;
+use App\Support\Remember;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 
@@ -59,7 +60,9 @@ new class extends Component
         // skipped view renders what we hold and writes nothing, so the log is
         // still stale for the next person and their view still queues.
         if ($stats->isStale($athlete) && AutomatedAgents::isPerson(request())) {
-            $this->queue();
+            // Nobody asked for this one, so a Redis that cannot hold the job's
+            // unique lock skips it rather than taking the page down.
+            Remember::orSkip('player:log:'.$athlete->id, fn () => $this->queue());
         }
     }
 
@@ -77,10 +80,15 @@ new class extends Component
 
     private function queue(bool $force = false): void
     {
-        $this->stampAtQueue = $this->athlete->game_log_fetched_at?->getTimestamp();
-        $this->queuedAt = now()->getTimestamp();
+        $stamp = $this->athlete->game_log_fetched_at?->getTimestamp();
+        $asked = now()->getTimestamp();
 
         FetchAthleteGameLog::dispatch($this->athlete->id, $force);
+
+        // Only once it is really queued: these two are what `refreshing` waits
+        // on, and a dispatch that failed has nothing on its way back.
+        $this->stampAtQueue = $stamp;
+        $this->queuedAt = $asked;
     }
 
     /**

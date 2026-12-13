@@ -158,7 +158,7 @@ trait AsksQuestions
         }
 
         if (Search::tooShort($this->q)) {
-            return StatAnswer::capped($user) ? 'none' : 'idle';
+            return StatAnswer::cappedIfKnown($user) === false ? 'idle' : 'none';
         }
 
         if (! StatAnswer::looksLikeAQuestion($this->q)) {
@@ -177,7 +177,13 @@ trait AsksQuestions
             return 'none';
         }
 
-        return StatAnswer::capped($user) ? 'capped' : 'offer';
+        // Null is a limiter nobody could reach. Neither "you are out" nor "go
+        // ahead" is known to be true, so the search stands on its own.
+        return match (StatAnswer::cappedIfKnown($user)) {
+            true => 'capped',
+            false => 'offer',
+            null => 'none',
+        };
     }
 
     /**

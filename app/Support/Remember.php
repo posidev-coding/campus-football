@@ -5,6 +5,7 @@ namespace App\Support;
 use Closure;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use RedisException;
 use Throwable;
 
 /**
@@ -164,14 +165,78 @@ class Remember
             return false;
         }
 
-        $sideEffect();
+        // Guarded as well: the gate is on the `cache` connection and a job's
+        // unique lock is on `default`, so either can fail while the other is up.
+        return self::orSkip($key, $sideEffect);
+    }
+
+    /**
+     * Fire a side effect a render starts on its way past, or skip it when the
+     * store cannot be reached.
+     *
+     * For a dispatch with no oncePer() gate because the job is unique: the
+     * game page's box score, the player page's log. Taking that unique lock IS
+     * a store call, made while the page mounts, so it was a 500 on a page whose
+     * rows were all there (CFB-153). Skipped, the page draws what it holds, and
+     * the next view finds it still stale and asks again.
+     *
+     * Not for something a reader tapped. A refresh they asked for has to fail
+     * out loud rather than do nothing.
+     *
+     * @param  Closure(): mixed  $sideEffect
+     * @return bool whether the side effect ran
+     */
+    public static function orSkip(string $key, Closure $sideEffect): bool
+    {
+        try {
+            // A bare statement on purpose. A dispatch happens when its
+            // PendingDispatch is destroyed, so holding the return value would
+            // move the store call outside this try.
+            $sideEffect();
+        } catch (RedisException $e) {
+            self::storeFailed('dispatch', $key, $e, 'skipped it, the next view asks again');
+
+            return false;
+        }
 
         return true;
     }
 
-    private static function storeFailed(string $operation, string $key, Throwable $e): void
+    /**
+     * Ask the store something only the store knows, or null when it cannot be
+     * reached.
+     *
+     * For a render that reads a fact with no row behind it: a limiter's count,
+     * whether a one-time code is out. There is no source to fall back to, so
+     * the answer is null, meaning NOT KNOWN, and never the empty answer a
+     * healthy store would give. The caller skips what it was about to draw.
+     *
+     * For rendering only. A gate in front of a write or a bill has to let the
+     * store throw, or an outage opens it.
+     *
+     * @template TValue
+     *
+     * @param  Closure(): TValue  $ask
+     * @return TValue|null
+     */
+    public static function orUnknown(string $key, Closure $ask)
     {
-        Log::warning("Cache store unavailable on {$operation}; read the source instead", [
+        try {
+            return $ask();
+        } catch (RedisException $e) {
+            self::storeFailed('read', $key, $e, 'nothing else holds this, so it is not known');
+
+            return null;
+        }
+    }
+
+    /**
+     * The one warning a store failure leaves, whoever caught it. Public for
+     * the throttle middleware, which catches one before any read here can.
+     */
+    public static function storeFailed(string $operation, string $key, Throwable $e, string $instead = 'read the source instead'): void
+    {
+        Log::warning("Cache store unavailable on {$operation}; {$instead}", [
             'store' => config('cache.default'),
             'key' => $key,
             'exception' => $e::class,

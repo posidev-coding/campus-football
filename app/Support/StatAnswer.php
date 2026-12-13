@@ -146,6 +146,18 @@ class StatAnswer
     }
 
     /**
+     * The same question for a SCREEN: null when the limiter cannot be reached.
+     *
+     * Home and /search ask it while they render, so a throwing limiter was a
+     * 500 on both (CFB-153). Only for deciding what to draw. The gate in
+     * front of the bill is capped() inside for(), and that one still throws.
+     */
+    public static function cappedIfKnown(User $user): ?bool
+    {
+        return Remember::orUnknown(self::limiterKey($user), fn (): bool => self::capped($user));
+    }
+
+    /**
      * Does this read like a question rather than a name?
      *
      * The one gate that runs on every keystroke, so it stays string work. It is
