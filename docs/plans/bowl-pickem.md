@@ -101,7 +101,8 @@ production's scoreboard, and no kickoff reads as a placeholder.
 With the three bowls before Dec 18 left off, **the slate tops out at 44 games,
 37 of them pickable on opening day, worth 192 points before upset bonuses.**
 With the first day set, the dry run's summary should read: 48 postseason
-games, 44 to add, 4 left off.
+games, 44 to add, 4 left off. The four are the three early bowls and the
+Celebration Bowl, which now carries the first day as its reason.
 
 **Production was still TBD at 9:57pm ET on Dec 7**, fifteen minutes after that
 merge and before its first scheduled run (23:45 and 04:10 ET daily). Confirm
@@ -416,14 +417,16 @@ nothing they cover is being removed.
   - Writes the book's current line onto every game still to kick, and
     rewrites it on each run. Never after kickoff, and never over a closed
     line (see "The line moves until kickoff").
-  - **Leaves off every game that kicks off before the season's first slate
-    day. NOT BUILT as of Dec 11, 1:30pm ET:** `main` has no first day, so a
-    build today puts the three early bowls on the slate. The day is a date in
-    Eastern time from `BOWL_FIRST_DAY`, and with none set there is no floor —
-    every game is offered, which is slice 4's behavior. A value that cannot be
-    read as a date stops the run. The dry run prints the day and names each
-    game it leaves off. A game already on the slate is never removed, so
-    **this has to be merged before the house slate is built in production.**
+  - **Leaves off every game that kicks off before the slate's first day**
+    (#274, merged Dec 12). The day is `BOWL_FIRST_DAY`, a `YYYY-MM-DD` date
+    read as the start of that day in Eastern time. With the variable absent
+    there is no first day and every game is offered, which is slice 4's
+    behavior. Any other value, a blank one included, stops the run. Every run
+    that plans prints the day and names each game it leaves off. A game
+    already on the slate is never removed, so **`BOWL_FIRST_DAY=2026-12-18`
+    has to be set and deployed in production before `--force`.** The dry
+    run's second line is the proof: `First day: Fri Dec 18. 4 game(s) left
+    off by it.` If it reads `No first day set`, stop.
   - Re-runnable after each sync. It adds, it never removes, and it never
     changes the tier of a game that has picks.
   - `--dry` prints every game, its tier, its points, its line and any
