@@ -4,9 +4,21 @@
     card speaks the spread on each side and a wager in its footer, and none
     of that is true of a straight-up pick.
 
-    What it says, top down: the bowl's own name (games.note), when it kicks
-    or how it stands, the heading it sits under (Playoff, Main Card,
-    Undercard) and what a win pays, the two teams, then the line.
+    What it says, top down: the bowl's own name (games.note) and what a win
+    pays, the two teams side by side, then when it kicks or how it stands, the
+    heading it sits under (Playoff, Main Card, Undercard) and the line. About
+    120px tall, because there are 44 of them (bowl-season-refresh.md,
+    checkpoint 4).
+
+    A TAP MOVES NOTHING. Everything a pick changes is paint: the logo keeps
+    one seat, a name keeps one weight, the ring is inset. A name that does not
+    fit wraps to a second line and is never clipped, picked or not.
+
+    A PICKED TEAM IS A SMALL SNOWY NIGHT, under the seasonal skin only: the
+    team's color is the sky, and skin.css hangs a few flakes in
+    `data-bowl-flakes`, the room the words leave, and lays a drift along the
+    bottom. Snow never touches type, so the flakes are not there once there is
+    a score: one beside "20" reads as a decimal point.
 
     THE TAP IS OPTIMISTIC AND NEVER A LIE. `pending` fills the tapped side
     and empties the other the instant it is tapped; the server's render is
@@ -33,10 +45,10 @@
     means no line row and no upset chip, never a zero, never "pending", and
     never the burden standing in for a missing number.
 
-    THE LINE MOVES UNTIL KICKOFF, and the card says which line it is
-    showing. Before the close it is "Line: … · as of" the day it was last
-    read, and the upset chip rides whoever is the underdog on THAT line —
-    it can change sides. Once `line_closed_at` is stamped it is "Closing
+    THE LINE MOVES UNTIL KICKOFF, which the list says once, over the cards
+    (partials/bowl-list); the card says which line it is showing. Before the
+    close it is "Line: … · as of" the day it was last read, and the upset chip
+    rides whoever is the underdog on THAT line — it can change sides. Once `line_closed_at` is stamped it is "Closing
     line: …", with no date, and that is the line the bonus is paid against.
 
     `interactive` false is the same card read-only: a guest, or a reader
@@ -112,9 +124,7 @@
     // The chip rides the side that is NOT the favorite on the line shown.
     $upsetPays = $lined && $bonus !== null;
 
-    // Said once, where it changes what a pick pays: a chip that can still
-    // change sides. Gone at kickoff — nothing can be done about it then.
-    $chipCanMove = $upsetPays && ! $closed && ! $kicked;
+    $scored = $live || $final;
 @endphp
 
 <div
@@ -143,50 +153,22 @@
         },
     }"
     data-bowl-game="{{ $slateGame->id }}"
-    {{ $attributes->class(['flex min-w-0 flex-col rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900']) }}
+    {{ $attributes->class(['flex min-w-0 flex-col rounded-xl border border-zinc-200 bg-white p-2.5 dark:border-zinc-800 dark:bg-zinc-900']) }}
 >
-    <div class="flex items-start justify-between gap-2 border-b border-zinc-100 px-3 py-2 dark:border-zinc-800/60">
-        <div class="flex min-w-0 flex-col gap-0.5">
-            {{-- Wraps rather than truncates: the playoff names are the
-                 longest strings in the app, and a clipped bowl is a bowl
-                 nobody can name. --}}
-            <p class="text-sm leading-snug font-semibold break-words">{{ $game->note ?? $game->name }}</p>
+    <div class="flex items-start justify-between gap-2 px-0.5 pb-2">
+        {{-- Wraps rather than truncates: the playoff names are the longest
+             strings in the app, and a clipped bowl is a bowl nobody can name. --}}
+        <p class="min-w-0 text-xs leading-snug font-bold break-words">{{ $game->note ?? $game->name }}</p>
 
-            <p class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-micro">
-                @if ($live)
-                    <span class="flex items-center gap-1 font-semibold text-red-600 dark:text-red-400">
-                        <x-live-dot />
-                        {{ $game->liveStatusLine() ?? 'Live' }}
-                    </span>
-                @elseif ($final)
-                    <span class="font-medium text-zinc-500">Final</span>
-                @else
-                    @if ($game->kickoffLabel($when) !== null)
-                        <span class="font-medium text-zinc-600 dark:text-zinc-400">{{ $game->kickoffLabel($when) }}</span>
-                    @endif
-
-                    @if ($kicked)
-                        <span class="font-semibold text-zinc-500">Kicked off</span>
-                    @endif
-                @endif
-
-                @if ($heading !== null)
-                    <span class="text-zinc-500" data-bowl-tier>
-                        {{ $heading }}@if ($points !== null) · {{ $points }} {{ Str::plural('pt', $points) }}@endif
-                    </span>
-                @endif
-            </p>
-        </div>
-
-        <span class="flex shrink-0 items-center gap-1.5 text-micro">
+        <span class="flex shrink-0 items-center gap-1.5 text-xs leading-snug">
             @if ($graded)
                 @if ($pick->result === App\Models\Pick::WIN)
-                    <span class="flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400" data-bowl-result="win">
+                    <span class="flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-400" data-bowl-result="win">
                         <flux:icon.check-circle-fill variant="micro" class="size-3.5" />
                         +{{ $pick->points ?? 0 }}
                     </span>
                 @else
-                    <span class="flex items-center gap-1 font-semibold text-red-600 dark:text-red-400" data-bowl-result="loss">
+                    <span class="flex items-center gap-1 font-bold text-red-700 dark:text-red-400" data-bowl-result="loss">
                         <flux:icon.x-circle-fill variant="micro" class="size-3.5" />
                         {{ $pick->points ?? 0 }}
                     </span>
@@ -195,12 +177,16 @@
                 {{-- An absent pick is an absent row worth zero, said plainly.
                      Quiet, and still type: zinc-400 on a light card is 2.5:1. --}}
                 <span class="font-medium text-zinc-500 dark:text-zinc-400" data-bowl-result="none">No pick · 0</span>
+            @elseif ($points !== null)
+                <span class="font-bold" data-bowl-points>{{ $points }} {{ Str::plural('pt', $points) }}</span>
             @endif
 
             {{-- The game's own page. The chevron is all there is to see of
                  this link, so it is held to the 3:1 a control's mark needs
                  (zinc-400 on a light card is 2.5), and its `::after` makes
-                 the 24px mark a 44px target without moving the title. --}}
+                 the 24px mark a thumb's target without moving the title. The
+                 tiles below are positioned and later in the page, so where
+                 the target runs over one the tile keeps the tap. --}}
             <a
                 href="{{ route('game', $game) }}"
                 wire:navigate
@@ -212,7 +198,7 @@
         </span>
     </div>
 
-    <div class="flex flex-col gap-1.5 px-2.5 py-2.5">
+    <div class="grid grid-cols-2 gap-2">
         @foreach ($sides as $side)
             @php
                 $team = $side['team'];
@@ -222,11 +208,18 @@
                 $palette = $team?->palette();
                 $tappable = $interactive && ! $kicked && ! $tbd && $team !== null;
                 $stored = $picked ? 'true' : 'false';
+                $upset = $upsetPays && $team !== null && $team->id !== $favorite->id;
+
+                // A score leaves a phone about 80px for the name. One long
+                // word cannot wrap, so it gives up a point of size instead.
+                $name = $team?->placeName() ?? 'TBD';
+                $longWord = $scored && max(array_map(mb_strlen(...), explode(' ', $name))) >= 10;
             @endphp
 
             <button
                 type="button"
                 wire:key="bowl-side-{{ $slateGame->id }}-{{ $team?->id ?? 'open-'.$loop->index }}"
+                data-bowl-side
                 data-picked="{{ $stored }}"
                 @if ($tappable)
                     x-on:click="tap({{ $slateGame->id }}, {{ $team->id }})"
@@ -241,74 +234,105 @@
                 @style([
                     '--team-accent: '.$palette?->surface => $palette,
                     '--team-accent-contrast: '.$palette?->text => $palette,
-                    '--team-keyline: '.$team?->altAccentColor() => $palette && $team?->altAccentColor(),
                 ])
                 @class([
-                    'group/side focus-ring flex w-full items-center gap-2 rounded-lg border border-zinc-200 px-2.5 py-2 text-start transition-colors dark:border-zinc-700',
-                    // The fill, keyed to data-picked. Dark mode un-brands by
-                    // the utility itself; the light border is the signal there.
-                    'data-[picked=true]:team-accent data-[picked=true]:team-keyline data-[picked=true]:border-black/10 dark:data-[picked=true]:border-zinc-100',
-                    'data-[picked=false]:hover:border-zinc-400 dark:data-[picked=false]:hover:border-zinc-500' => $tappable,
-                    'data-[picked=false]:opacity-60' => $kicked && ! $graded,
+                    'group/side focus-ring relative isolate flex min-w-0 items-center overflow-hidden rounded-xl px-2 pt-2 pb-2.5 text-start ring-[1.5px] ring-zinc-200 transition-[background-color,color,box-shadow] ring-inset dark:ring-zinc-700',
+                    $scored ? 'gap-1.5' : 'gap-2',
+                    // The fill, keyed to data-picked. Dark mode un-brands: a
+                    // neutral tile, and the light ring is the signal there.
+                    'data-[picked=true]:bg-(--team-accent) data-[picked=true]:text-(--team-accent-contrast) data-[picked=true]:ring-0',
+                    'dark:data-[picked=true]:bg-zinc-800 dark:data-[picked=true]:text-zinc-100 dark:data-[picked=true]:ring-2 dark:data-[picked=true]:ring-zinc-100',
+                    'data-[picked=false]:hover:ring-zinc-400 dark:data-[picked=false]:hover:ring-zinc-500' => $tappable,
                 ])
             >
                 {{-- A constant seat for the logo, pucked white only on a
                      filled side: a one-color mark in its own team's color
                      would vanish into the surface. --}}
-                <span class="flex size-8 shrink-0 items-center justify-center rounded-full group-data-[picked=true]/side:bg-white group-data-[picked=true]/side:shadow-sm group-data-[picked=true]/side:ring-1 group-data-[picked=true]/side:ring-black/10 dark:group-data-[picked=true]/side:bg-transparent dark:group-data-[picked=true]/side:shadow-none dark:group-data-[picked=true]/side:ring-0">
-                    <x-team-logo :team="$team" size="sm" />
+                <span @class([
+                    'flex shrink-0 items-center justify-center rounded-full group-data-[picked=true]/side:bg-white dark:group-data-[picked=true]/side:bg-transparent',
+                    $scored ? 'size-7.5' : 'size-8.5',
+                ])>
+                    <x-team-logo
+                        :team="$team"
+                        :size="$scored ? 'size-7' : 'size-8'"
+                        :class="$scored
+                            ? 'group-data-[picked=true]/side:size-5.5 dark:group-data-[picked=true]/side:size-7'
+                            : 'group-data-[picked=true]/side:size-6.5 dark:group-data-[picked=true]/side:size-8'"
+                    />
                 </span>
 
-                <span class="flex min-w-0 flex-1 items-center gap-1.5">
-                    @if ($side['rank'])
-                        <span class="tabular shrink-0 text-micro font-semibold text-zinc-500 group-data-[picked=true]/side:text-current group-data-[picked=true]/side:opacity-75">{{ $side['rank'] }}</span>
-                    @endif
-
+                <span class="min-w-0">
                     <span @class([
-                        'min-w-0 truncate text-sm font-medium group-data-[picked=true]/side:font-bold',
-                        'text-zinc-400' => $team === null,
-                    ])>
-                        {{ $team?->placeName() ?? 'TBD' }}
-                    </span>
+                        'block leading-[1.15] font-bold break-words',
+                        $longWord ? 'text-[0.8125rem] tracking-tight' : 'text-sm',
+                        'text-zinc-500' => $team === null,
+                    ])>{{ $name }}</span>
 
-                    @if ($side['record'])
-                        <span class="tabular shrink-0 text-micro text-zinc-400 group-data-[picked=true]/side:text-current group-data-[picked=true]/side:opacity-70">{{ $side['record'] }}</span>
+                    {{-- The rank is down here, not before the name, where it
+                         would push a long one onto another line. --}}
+                    @php
+                        $facts = array_filter([$side['rank'] ? '#'.$side['rank'] : null, $side['record']]);
+                    @endphp
+
+                    @if ($facts !== [] || $upset)
+                        <span class="tabular block pt-0.5 text-micro text-zinc-500 group-data-[picked=true]/side:text-current dark:text-zinc-400">
+                            {{ implode(' · ', $facts) }}
+                            @if ($facts !== [] && $upset) · @endif
+                            @if ($upset)
+                                {{-- Red on a team's color cannot be read, so on
+                                     a picked side it takes the side's own ink. --}}
+                                <span class="font-bold whitespace-nowrap text-red-700 group-data-[picked=true]/side:text-current dark:text-red-400" data-bowl-upset>+{{ $bonus }}{{ $scored ? '' : ' upset' }}@if ($scored)<span class="sr-only"> upset</span>@endif</span>
+                            @endif
+                        </span>
                     @endif
                 </span>
 
-                <span class="flex shrink-0 items-center gap-1.5">
-                    @if ($upsetPays && $team !== null && $team->id !== $favorite->id)
-                        <span class="rounded bg-amber-100 px-1.5 py-0.5 text-micro font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-300" data-bowl-upset>+{{ $bonus }} upset</span>
-                    @endif
-
-                    <flux:icon.check-circle-fill variant="micro" class="hidden size-3.5 group-data-[picked=true]/side:block" />
-
-                    @if ($live || $final)
-                        <span class="tabular w-6 text-right text-sm font-semibold tracking-tight">{{ $side['score'] }}</span>
-                    @endif
-                </span>
+                @if ($scored)
+                    <span class="tabular ms-auto shrink-0 text-xl leading-none font-extrabold tracking-tight" data-bowl-score>{{ $side['score'] }}</span>
+                @else
+                    <span class="-my-2.5 -ms-2 -me-2 min-w-0 flex-1 self-stretch" aria-hidden="true" data-bowl-flakes></span>
+                @endif
             </button>
         @endforeach
     </div>
 
-    @if ($tbd)
-        <p class="border-t border-zinc-100 px-3 py-2 text-micro font-medium text-zinc-500 dark:border-zinc-800/60" data-bowl-tbd>
-            {{ App\Support\Voice::line('bowl.tbd') }}
+    <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 px-0.5 pt-1.5 text-micro text-zinc-500 dark:text-zinc-400">
+        <p class="flex items-center gap-x-1.5">
+            @if ($live)
+                <span class="flex items-center gap-1 font-bold text-red-700 dark:text-red-400" data-bowl-live>
+                    <x-live-dot />
+                    {{ $game->liveStatusLine() ?? 'Live' }}
+                </span>
+            @elseif ($final)
+                <span class="font-semibold">Final</span>
+            @elseif ($kicked)
+                <span class="font-semibold">Kicked off</span>
+            @elseif ($game->kickoffLabel($when) !== null)
+                <span class="font-semibold">{{ $game->kickoffLabel($when) }}</span>
+            @endif
+
+            @if ($heading !== null)
+                <span data-bowl-tier>{{ $heading }}</span>
+            @endif
         </p>
-    @elseif ($lined || $pickem)
-        {{-- Stated as a fact about the game, not as a number on each side:
-             the pick is the winner, and "+6.5" on a button reads as a bet. --}}
-        <p class="border-t border-zinc-100 px-3 py-2 text-micro text-zinc-500 dark:border-zinc-800/60" data-bowl-line="{{ $closed ? 'closed' : 'open' }}">
-            {{ $closed ? 'Closing line' : 'Line' }}:
-            <span class="font-medium text-zinc-700 dark:text-zinc-300">{{ $pickem ? 'Pick\'em' : $favorite->placeName().' −'.$bookLine }}</span>
-            {{-- Each on its own line: `@endif@if` does not compile. --}}
-            @if ($lineDate !== null) · as of {{ $lineDate }} @endif
-            @if ($chipCanMove) · moves until kickoff @endif
-        </p>
-    @endif
+
+        @if ($tbd)
+            <p class="font-medium" data-bowl-tbd>
+                {{ App\Support\Voice::line('bowl.tbd') }}
+            </p>
+        @elseif ($lined || $pickem)
+            {{-- Stated as a fact about the game, not as a number on each side:
+                 the pick is the winner, and "+6.5" on a button reads as a bet. --}}
+            <p data-bowl-line="{{ $closed ? 'closed' : 'open' }}">
+                {{ $closed ? 'Closing line' : 'Line' }}:
+                {{ $pickem ? 'Pick\'em' : $favorite->placeName().' −'.$bookLine }}
+                @if ($lineDate !== null) · as of {{ $lineDate }} @endif
+            </p>
+        @endif
+    </div>
 
     @if ($refusal !== null)
-        <p role="status" aria-live="polite" class="border-t border-red-100 bg-red-50 px-3 py-2 text-xs font-medium text-red-800 last:rounded-b-lg dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200" data-bowl-refusal>
+        <p role="status" aria-live="polite" class="mt-2 rounded-lg bg-red-50 px-2.5 py-2 text-xs font-medium text-red-800 dark:bg-red-950/40 dark:text-red-200" data-bowl-refusal>
             {{ $refusal }}
         </p>
     @endif
@@ -316,7 +340,7 @@
     @if ($interactive)
         {{-- The request never came back: nothing was stored, and the card
              is already showing what is. --}}
-        <p x-show="failed" x-cloak role="status" aria-live="polite" class="border-t border-red-100 bg-red-50 px-3 py-2 text-xs font-medium text-red-800 last:rounded-b-lg dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200" data-bowl-failed>
+        <p x-show="failed" x-cloak role="status" aria-live="polite" class="mt-2 rounded-lg bg-red-50 px-2.5 py-2 text-xs font-medium text-red-800 dark:bg-red-950/40 dark:text-red-200" data-bowl-failed>
             {{ App\Support\Voice::line('bowl.pick.failed') }}
         </p>
     @endif

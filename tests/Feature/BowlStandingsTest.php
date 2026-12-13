@@ -4,7 +4,6 @@ use App\Enums\ContentRating;
 use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\Pick;
-use App\Models\Slate;
 use App\Models\SlateEntry;
 use App\Models\User;
 use App\Support\Bowl;
@@ -166,22 +165,6 @@ describe('whose standings', function () {
 });
 
 describe('the table', function () {
-    /** A seated entrant with one graded pick worth `$points`. */
-    function bowlScreenEntrant(Slate $slate, int $points, array $attributes = []): User
-    {
-        $user = bowlScreenPlayer($attributes);
-        $slateGame = $slate->games->first();
-
-        SlateEntry::query()->create(['slate_id' => $slate->id, 'user_id' => $user->id]);
-        Pick::query()->create([
-            'slate_game_id' => $slateGame->id, 'user_id' => $user->id,
-            'picked_team_id' => $slateGame->game->home_team_id,
-            'result' => $points > 0 ? Pick::WIN : Pick::LOSS, 'points' => $points,
-        ]);
-
-        return $user;
-    }
-
     /** One standings row's text, by user. */
     function bowlRowText(string $html, User $user): string
     {
@@ -249,7 +232,7 @@ describe('the table', function () {
             .file_get_contents(app_path('Livewire/Concerns/ReadsBowlStandings.php'))
             .file_get_contents(app_path('Livewire/Concerns/PlaysBowl.php'));
 
-        expect($screen)->toContain('BowlBoard::rows($this->slate, $this->standingsGroup)')
+        expect($screen)->toContain('BowlBoard::listed($this->slate, $this->standingsGroup)')
             ->toContain('Bowl::entryCounts(auth()->user(), $this->mySeat)')
             ->not->toContain('SlateEntry')
             ->not->toContain('email_verified_at')

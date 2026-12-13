@@ -14,6 +14,8 @@ use App\Models\Pick;
 use App\Models\Slate;
 use App\Models\SlateGame;
 use App\Support\Bowl;
+use App\Support\BowlBoard;
+use App\Support\BowlLights;
 use App\Support\PickemPulse;
 use App\Support\Remember;
 use Illuminate\Auth\AuthenticationException;
@@ -154,6 +156,42 @@ trait PlaysBowl
     }
 
     /**
+     * The string of lights: the reader's slate as one bulb a game.
+     *
+     * @return list<array{id: int, state: string, tbd: bool}>
+     */
+    #[Computed]
+    public function lights(): array
+    {
+        return BowlLights::for($this->slate?->games ?? collect(), $this->myPicks);
+    }
+
+    /**
+     * Is there anything for an open page to catch up on? Each bowl screen
+     * wears `wire:poll.30s.visible` on this answer, and a poll reads our own
+     * tables: the live sync is what asks ESPN, whoever is watching.
+     *
+     * Yes while a game is on or kicks off within the hour, so a page opened
+     * before kickoff sees it. And yes for the few minutes after a final,
+     * until `line_closed_at` is stamped: grading is queued and the upset
+     * bonus waits for the close, so a page that stopped at "Final" would
+     * never light its bulb. The same hours bound it as bound a live game.
+     */
+    #[Computed]
+    public function polls(): bool
+    {
+        return ($this->slate?->games ?? collect())->contains(function (SlateGame $slateGame): bool {
+            $game = $slateGame->game;
+
+            return match (true) {
+                $game->completed => $slateGame->line_closed_at === null && $game->kickoff_at !== null && ! $game->isPastGrace(),
+                $game->hasKickedOff() => $game->isOnNow(),
+                default => $game->kickoff_at !== null && $game->kickoff_at->lte(now()->addHour()),
+            };
+        });
+    }
+
+    /**
      * Seat the signed-in reader in the house, and in a Bowl Group when they
      * came by its link.
      *
@@ -168,6 +206,11 @@ trait PlaysBowl
             app(JoinBowl::class)->handle(auth()->user(), $bowlGroup);
         } catch (BowlNotOpen) {
             // No house built yet: the screen says so to the admin.
+        }
+
+        // Somebody new on a group's standings, which are held for 30 seconds.
+        if ($bowlGroup !== null) {
+            BowlBoard::forget($this->slate, $bowlGroup);
         }
 
         unset($this->mySeat, $this->counts, $this->myGroups);
@@ -193,6 +236,9 @@ trait PlaysBowl
             // The Picks dot may be about this very game. The pick is already
             // saved, so a store that cannot be reached is not a failed tap.
             Remember::orSkip('pickem-pulse:dot', fn () => PickemPulse::forgetAttention(auth()->user()));
+
+            // A first pick is what puts somebody on the standings.
+            BowlBoard::forget($this->slate, null, ...$this->myGroups);
         } catch (PickLocked) {
             $this->refusals[$slateGameId] = 'bowl.pick.locked';
         } catch (BowlEntryUnconfirmed) {
@@ -205,6 +251,6 @@ trait PlaysBowl
             $this->refusals[$slateGameId] = 'bowl.pick.changed';
         }
 
-        unset($this->myPicks, $this->mySeat, $this->counts);
+        unset($this->myPicks, $this->mySeat, $this->counts, $this->lights);
     }
 }

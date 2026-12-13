@@ -110,7 +110,7 @@ describe('the one headline and its one button', function () {
         $me = homePlayer();
         homePick($me, $final, Pick::WIN);
 
-        homeExpect($me, 'live', '1 game on right now.', 'Follow along', route('bowl').'#bowl-played');
+        homeExpect($me, 'live', '1 game on right now.', 'Follow along', route('bowl'));
     });
 
     it('is a record and a place once results are in and games are open', function () {

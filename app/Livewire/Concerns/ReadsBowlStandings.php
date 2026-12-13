@@ -4,7 +4,6 @@ namespace App\Livewire\Concerns;
 
 use App\Models\Group;
 use App\Models\SlateGame;
-use App\Models\User;
 use App\Support\BowlBoard;
 use App\Support\Placing;
 use Illuminate\Support\Collection;
@@ -30,9 +29,9 @@ trait ReadsBowlStandings
     }
 
     /**
-     * The standings rows, straight from BowlBoard: it decides who is listed,
-     * in what order and who is marked unconfirmed. This only shapes a row
-     * for the page — "You", or a first name and last initial.
+     * The standings rows, as BowlBoard lists them: it decides who is on, in
+     * what order and who is marked unconfirmed, and holds the answer for 30
+     * seconds. This only says which row is the reader's.
      *
      * @return Collection<int, array{id: int, name: string, rank: int, points: int, correct: int, played: int, confirmed: bool, mine: bool}>
      */
@@ -45,15 +44,10 @@ trait ReadsBowlStandings
 
         $me = auth()->id();
 
-        return BowlBoard::rows($this->slate, $this->standingsGroup)->map(fn (array $row) => [
-            'id' => $row['user']->id,
-            'name' => $row['user']->id === $me ? 'You' : $this->shortName($row['user']),
-            'rank' => $row['rank'],
-            'points' => $row['points'],
-            'correct' => $row['correct'],
-            'played' => $row['played'],
-            'confirmed' => $row['confirmed'],
-            'mine' => $row['user']->id === $me,
+        return collect(BowlBoard::listed($this->slate, $this->standingsGroup))->map(fn (array $row) => [
+            ...$row,
+            'name' => $row['id'] === $me ? 'You' : $row['name'],
+            'mine' => $row['id'] === $me,
         ]);
     }
 
@@ -119,13 +113,5 @@ trait ReadsBowlStandings
             ['label' => 'Correct', 'value' => $mine['correct'].' of '.$mine['played']],
             ['label' => 'Points', 'value' => $mine['points'].' pts'],
         ];
-    }
-
-    /** "Pat S." — first name and last initial. A handle is never required here. */
-    private function shortName(User $user): string
-    {
-        $initial = Str::upper(mb_substr(trim((string) $user->last_name), 0, 1));
-
-        return trim($user->first_name.' '.($initial === '' ? '' : $initial.'.'));
     }
 }

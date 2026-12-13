@@ -772,7 +772,8 @@ positioned box and gives it room with bottom padding:
 | The bowl screen's band (`x-bowl-hero`), full-bleed | `hero` | 204px, or 14.167vw past 1440px |
 | Home's top while the bowl is open (`x-bowl-scene`), full-bleed | `hero` | 204px, or 14.167vw past 1440px |
 | The same for a guest, whose door has to fit under it | `strip`, pines at 0.6 and no towers | 82px, or 5.695vw |
-| The bar on a seated bowl screen (`x-bowl-bar`), full-bleed | `strip`, with its pines at 0.6 so none stands behind the title | 82px, or 5.695vw |
+| The bar on Standings (`x-bowl-bar`), full-bleed | `strip`, with its pines at 0.6 so none stands behind the title | 82px, or 5.695vw |
+| Under the pick list's sticky bar (`data-bowl-strip`), full-bleed | `strip`, pines at 0.75 | 98px, or 6.806vw |
 | The auth layout, behind Back | `strip` | its own 8rem, or 10.417vw |
 
 **Only the snowbank may touch the scene's bottom edge.** Anything else drawn
@@ -788,8 +789,15 @@ long as the page is open, and an earlier skin had one on the Picks tab's label
 **Half the app's panels are a bordered box with no fill**, which read as a card
 on a white page and as a hole on snow. skin.css fills exactly that idiom
 (`border border-zinc-200`, rounded, no fill said anywhere). A new panel either
-matches it or says its own fill. Pick cards are left alone: their fill is the
+matches it or says its own fill. Weekly pick cards are left alone: their fill is the
 pick.
+
+**A picked bowl tile is a small snowy night**, the one pick card the skin
+touches. The team's color is the sky. A still drift lies behind the words along
+the bottom, and a few still flakes hang in `data-bowl-flakes`, the room the
+words leave: a long name leaves little, and a score leaves none, because a flake
+beside "20" reads as a decimal point. It is keyed to `data-picked`, like the rest
+of the picked look, and takes no room, so a tap moves nothing.
 
 **Every re-pointed color is held to 4.5:1 by test, not by eye.** `SkinTest`
 computes the ratio for each pairing the skin creates (type on snow, on a chip,

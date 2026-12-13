@@ -10,6 +10,8 @@ use App\Models\SlateEntry;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 
 /**
  * Bowl Pick'em standings (bowl-pickem.md, slice 5): the house slate's
@@ -25,9 +27,75 @@ use Illuminate\Support\Collection;
  * Three queries for the whole board, never per row: the entries with their
  * users, the house seats, the pick tallies — plus the group's members when
  * one is asked for.
+ *
+ * `rows()` is the live read. A SCREEN READS `listed()`: the same rows as
+ * plain arrays, held for 30 seconds, because every reader watching a game
+ * polls the standings and the table is the same for all of them.
  */
 final class BowlBoard
 {
+    /** How long a table of rows is held: one poll of one reader. */
+    private const TTL = 30;
+
+    /**
+     * The board as a page prints it, one read per 30 seconds however many are
+     * looking. Nothing here is about the reader — whose row is "You" is the
+     * screen's to say — and nothing here is a model.
+     *
+     * @return list<array{id: int, name: string, rank: int, points: int, correct: int, played: int, confirmed: bool}>
+     */
+    public static function listed(Slate $houseSlate, ?Group $bowlGroup = null): array
+    {
+        return Remember::orSource(
+            self::key($houseSlate, $bowlGroup),
+            self::TTL,
+            fn (): array => self::rows($houseSlate, $bowlGroup)
+                ->map(fn (array $row): array => [
+                    'id' => $row['user']->id,
+                    'name' => self::shortName($row['user']),
+                    'rank' => $row['rank'],
+                    'points' => $row['points'],
+                    'correct' => $row['correct'],
+                    'played' => $row['played'],
+                    'confirmed' => $row['confirmed'],
+                ])
+                ->values()
+                ->all(),
+        );
+    }
+
+    /**
+     * Drop the held table for each scope given (null is everybody), when a
+     * reader has just put themselves on one: they are never shown a table
+     * that is missing them. A store that cannot be reached is holding
+     * nothing to drop.
+     */
+    public static function forget(?Slate $houseSlate, ?Group ...$bowlGroups): void
+    {
+        if ($houseSlate === null) {
+            return;
+        }
+
+        foreach ($bowlGroups as $bowlGroup) {
+            $key = self::key($houseSlate, $bowlGroup);
+
+            Remember::orSkip($key, fn () => Cache::forget($key));
+        }
+    }
+
+    private static function key(Slate $houseSlate, ?Group $bowlGroup): string
+    {
+        return 'bowl:standings:v1:'.$houseSlate->id.':'.($bowlGroup?->id ?? 'all');
+    }
+
+    /** "Pat S." — first name and last initial. A handle is never required here. */
+    private static function shortName(User $user): string
+    {
+        $initial = Str::upper(mb_substr(trim((string) $user->last_name), 0, 1));
+
+        return trim($user->first_name.' '.($initial === '' ? '' : $initial.'.'));
+    }
+
     /**
      * @return Collection<int, array{user: User, points: int, correct: int, played: int, confirmed: bool, rank: int}>
      */

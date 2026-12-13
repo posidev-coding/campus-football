@@ -7,7 +7,6 @@ use App\Livewire\Concerns\ReadsBowlStandings;
 use App\Livewire\Concerns\StartsBowlGroup;
 use App\Models\Pick;
 use App\Models\SlateGame;
-use App\Support\BowlLights;
 use App\Support\Placing;
 use App\Support\Voice;
 use Carbon\CarbonInterface;
@@ -67,7 +66,7 @@ new class extends Component
 
         $this->savePick($slateGameId, $teamId, $action);
 
-        unset($this->standings, $this->started, $this->lights, $this->tally, $this->top);
+        unset($this->standings, $this->started, $this->tally, $this->top);
     }
 
     /** A tap saves for an entry that counts, and for a reader whose first tap takes the seat. */
@@ -121,13 +120,6 @@ new class extends Component
         return $slateGame->game->home_team_id !== null && $slateGame->game->away_team_id !== null;
     }
 
-    /** @return list<array{id: int, state: string, tbd: bool}> */
-    #[Computed]
-    public function lights(): array
-    {
-        return BowlLights::for($this->slate?->games ?? collect(), $this->myPicks);
-    }
-
     /**
      * The counts the headline is made of. `open` is the games that can be
      * picked right now and `lit` the reader's picks among them: the same two
@@ -170,9 +162,12 @@ new class extends Component
             return null;
         }
 
-        // A push is graded and is neither a win nor a loss.
+        // A push is graded and is neither a win nor a loss. Both counts come
+        // off the reader's own picks: the row may be 30 seconds old, and half
+        // of a record from each would be a record nobody had.
         $lost = $this->myPicks->where('result', Pick::LOSS)->count();
-        $line = $mine['correct'].'-'.$lost.'.';
+        $won = $this->myPicks->where('result', Pick::WIN)->count();
+        $line = $won.'-'.$lost.'.';
 
         return $rows->count() < 2 ? $line : $line.' '.Placing::label([
             'place' => $mine['rank'],
@@ -214,7 +209,7 @@ new class extends Component
             'none' => ['Make your picks', route('bowl')],
             'some' => ['Keep picking', route('bowl')],
             'all' => ['Invite your people', '#bowl-people'],
-            'live' => ['Follow along', route('bowl').'#bowl-played'],
+            'live' => ['Follow along', route('bowl')],
             'results' => ['Pick the next games', route('bowl')],
             'idle' => ['See the standings', route('bowl.standings')],
         };
@@ -276,7 +271,7 @@ new class extends Component
 {{-- `relative`: the phone's search button is laid over the top corner of the
      scene from outside it, because the panel it opens is `fixed` and the
      scene is its own stacking context. --}}
-<div class="relative flex flex-col gap-5 md:mx-auto md:w-full md:max-w-2xl lg:max-w-4xl" data-bowl-home>
+<div class="relative flex flex-col gap-5 md:mx-auto md:w-full md:max-w-2xl lg:max-w-4xl" @if ($this->polls) wire:poll.30s.visible @endif data-bowl-home>
     <h1 class="sr-only">Bowl Pick'em</h1>
 
     @if ($this->slate === null)

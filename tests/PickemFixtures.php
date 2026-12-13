@@ -9,8 +9,10 @@ use App\Models\Game;
 use App\Models\GameOdd;
 use App\Models\Group;
 use App\Models\GroupMember;
+use App\Models\Pick;
 use App\Models\Season;
 use App\Models\Slate;
+use App\Models\SlateEntry;
 use App\Models\SlateGame;
 use App\Models\User;
 use App\Models\Week;
@@ -357,6 +359,56 @@ function bowlScreenPlayer(array $attributes = [], ?string $joined = null): User
     if ($joined !== null) {
         $seat->forceFill(['created_at' => $joined])->save();
     }
+
+    return $user;
+}
+
+/** One card's own HTML and nothing after it: a card holds no <section>. */
+function bowlCardHtml(string $html, SlateGame|int $slateGame): string
+{
+    $id = $slateGame instanceof SlateGame ? $slateGame->id : $slateGame;
+    $marker = 'data-bowl-game="'.$id.'"';
+
+    expect($html)->toContain($marker);
+
+    $at = strpos($html, $marker);
+    $card = substr($html, strrpos(substr($html, 0, $at), '<'));
+
+    return substr($card, 0, strpos($card, '</section>') ?: strlen($card));
+}
+
+/** The words inside the first element carrying this marker. */
+function bowlWords(string $html, string $marker): string
+{
+    expect($html)->toContain($marker);
+
+    $from = substr($html, strpos($html, $marker));
+    $from = substr($from, strpos($from, '>') + 1);
+
+    return trim(preg_replace('/\s+/', ' ', strip_tags(substr($from, 0, strpos($from, '</')))));
+}
+
+/** @return list<string> the state of every bulb in the bar, in order */
+function bowlBulbs(string $html): array
+{
+    $bar = substr($html, strpos($html, 'data-bowl-lit'), strpos($html, 'data-bowl-count>') - strpos($html, 'data-bowl-lit'));
+    preg_match_all('/data-light="(\w+)"/', $bar, $found);
+
+    return $found[1];
+}
+
+/** A seated entrant with one graded pick worth `$points`. */
+function bowlScreenEntrant(Slate $slate, int $points, array $attributes = []): User
+{
+    $user = bowlScreenPlayer($attributes);
+    $slateGame = $slate->games->first();
+
+    SlateEntry::query()->create(['slate_id' => $slate->id, 'user_id' => $user->id]);
+    Pick::query()->create([
+        'slate_game_id' => $slateGame->id, 'user_id' => $user->id,
+        'picked_team_id' => $slateGame->game->home_team_id,
+        'result' => $points > 0 ? Pick::WIN : Pick::LOSS, 'points' => $points,
+    ]);
 
     return $user;
 }

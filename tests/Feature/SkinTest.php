@@ -526,6 +526,8 @@ describe('the stylesheet', function () {
             'the mark on a lit control, night' => [$onNightControl, $blue400],
             'the bar, snow on midnight' => [$snow, $midnight],
             'the bar, quiet type on midnight' => [$mist, $midnight],
+            // Tailwind's own red-300, which no skin re-points: it sits on the pick list's bar.
+            'the live games on the pick list\'s bar' => ['#ffa2a2', $midnight],
             'the light bar\'s quietest type' => [$barQuiet, $midnight],
             'where you are, lit on midnight' => [$lit, $midnight],
             'where you are, lit over a scene' => [$lit, $skyTop],
@@ -604,8 +606,32 @@ describe('the stylesheet', function () {
             expect($room($hero, '--skin-bank')[$unit] + $room($hero, '--skin-fall')[$unit])
                 ->toBeLessThanOrEqual($room(':root[data-skin] [data-bowl-scene]', 'padding')[$unit] + 0.001)
                 ->and($room($hero, '--skin-bank')[$unit] + $room($strip, '--skin-fall')[$unit])
-                ->toBeLessThanOrEqual($room(':root[data-skin] [data-bowl-scene=\'strip\']', 'padding-bottom')[$unit] + 0.001);
+                ->toBeLessThanOrEqual($room(':root[data-skin] [data-bowl-scene=\'strip\']', 'padding-bottom')[$unit] + 0.001)
+                // The strip of field under the pick list's sticky bar.
+                ->and($room($hero, '--skin-bank')[$unit] + $room($strip, '--skin-fall')[$unit])
+                ->toBeLessThanOrEqual($room(':root[data-skin] [data-bowl-strip]', 'padding-bottom')[$unit] + 0.001);
         }
+    });
+
+    it('puts still snow on a picked bowl tile, keyed to the pick and never on its words', function () {
+        $rules = collect(skinRules())->filter(fn (array $rule): bool => str_contains($rule['selector'], 'data-picked'));
+
+        // `data-picked` is the one owner of the picked look: no class, and
+        // nothing on a tile that is not picked.
+        expect($rules->pluck('selector')->all())->toBe([
+            ':root[data-skin] [data-bowl-side][data-picked=\'true\']::after',
+            ':root[data-skin] [data-picked=\'true\'] > [data-bowl-flakes]',
+        ]);
+
+        [$drift, $flakes] = $rules->pluck('body')->all();
+
+        // The drift is paint behind the words, out of flow and out of the
+        // tap's way; the flakes are the background of the room words leave.
+        expect($drift)->toContain('position: absolute;')
+            ->toContain('z-index: -1;')
+            ->toContain('pointer-events: none;')
+            ->and($flakes)->toStartWith('background:')
+            ->and($drift.$flakes)->not->toContain('animation');
     });
 
     it('takes the scene and the snowbank out of flow and out of reach', function () {
