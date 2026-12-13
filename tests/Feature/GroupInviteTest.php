@@ -1,6 +1,8 @@
 <?php
 
 use App\Enums\ContentRating;
+use App\Filament\Resources\Users\Actions\InviteToBowlGroup;
+use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Jobs\Middleware\ThrottleMail;
 use App\Jobs\SendMemberMessage;
 use App\Models\Group;
@@ -12,8 +14,10 @@ use App\Notifications\BowlInvite;
 use App\Support\Bowl;
 use App\Support\MemberMessages;
 use App\Support\Voice;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
+use Livewire\Livewire;
 
 /*
  * THE TWO INVITES. The founder asks some people into his own group by name
@@ -182,6 +186,79 @@ describe('the personal invite', function () {
             ->toContain('Site-wide')->toContain('separate from Friends & Family')
             ->not->toMatch('/(?<!\w):[a-z_]+/');
     })->with(ContentRating::cases());
+});
+
+describe('inviting from the admin Users list', function () {
+    $invite = fn (): TestAction => TestAction::make(InviteToBowlGroup::NAME)->table()->bulk();
+
+    it('shows what everybody ticked would get, sends exactly that, and keeps the opening away from them', function () use ($invite) {
+        [$group, $pat] = inviteGroup(owner: ['admin' => true]);
+        $aunt = User::factory()->create(['first_name' => 'Aunt', 'last_name' => 'Edna']);
+        $eddie = User::factory()->unverified()->create(['first_name' => 'Cousin', 'last_name' => 'Eddie']);
+        $clark = User::factory()->create();
+        GroupMember::factory()->create(['group_id' => $group->id, 'user_id' => $clark->id]);
+        $neighbor = User::factory()->create();
+
+        Livewire::actingAs($pat)->test(ListUsers::class)
+            ->selectTableRecords([$aunt->id, $eddie->id, $clark->id])
+            ->mountAction($invite())
+            ->assertMountedActionModalSee([
+                '1 by email, 1 in the app only, 1 skipped',
+                'Aunt Edna',
+                'In the app only: address not confirmed',
+                'Skipped: already in the group',
+                route('bowl.group', ['code' => 'FAMILY22']),
+            ])
+            ->callMountedAction()
+            ->assertHasNoActionErrors()
+            ->assertNotified('Invited 2 to Friends &amp; Family');
+
+        expect(memberMails())->toHaveCount(1)
+            ->and(memberMailTo($aunt)->getSubject())->toStartWith('Pat Summitt invited you to Friends & Family')
+            ->and($eddie->notifications()->count())->toBe(1)
+            ->and($clark->notifications()->count())->toBe(0)
+            ->and($neighbor->notifications()->count())->toBe(0)
+            ->and(MemberMessages::bowlInviteAudience()->pluck('id')->all())->toBe([$neighbor->id]);
+
+        // Ticked again, nobody hears it twice.
+        Livewire::actingAs($pat)->test(ListUsers::class)
+            ->selectTableRecords([$aunt->id, $eddie->id])
+            ->callAction($invite())
+            ->assertNotified('Nobody new to invite');
+
+        expect(memberMails())->toHaveCount(1);
+    });
+
+    it('offers only groups the admin started, and refuses a forged one', function () use ($invite) {
+        [$group] = inviteGroup();
+        $admin = User::factory()->create(['admin' => true]);
+        $aunt = User::factory()->create();
+
+        Livewire::actingAs($admin)->test(ListUsers::class)->assertActionHidden($invite());
+
+        $own = Group::factory()->bowlGroup('Mine')->create(['code' => 'MINEMINE']);
+        GroupMember::factory()->create(['group_id' => $own->id, 'user_id' => $admin->id, 'role' => GroupMember::COMMISSIONER]);
+
+        Livewire::actingAs($admin)->test(ListUsers::class)
+            ->selectTableRecords([$aunt->id])
+            ->callAction($invite(), ['group' => $group->id]);
+
+        expect(memberMails())->toBeEmpty()
+            ->and($aunt->notifications()->count())->toBe(0);
+    });
+
+    it('says why when the command refuses', function () use ($invite) {
+        [, $pat] = inviteGroup(owner: ['admin' => true]);
+        $aunt = User::factory()->create();
+        config(['cfb.bowl_open' => false]);
+
+        Livewire::actingAs($pat)->test(ListUsers::class)
+            ->selectTableRecords([$aunt->id])
+            ->callAction($invite())
+            ->assertNotified('Nothing sent');
+
+        expect(memberMails())->toBeEmpty();
+    });
 });
 
 describe('the general opening, after it', function () {
