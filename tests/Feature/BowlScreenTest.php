@@ -13,7 +13,9 @@ use App\Services\Contests\BowlLine;
 use App\Support\Bowl;
 use App\Support\BowlBoard;
 use App\Support\Voice;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 
@@ -1114,5 +1116,541 @@ describe('the Groups tab', function () {
             ->toContain(Str::after(route('bowl.group', ['code' => $mine->code]), '://'))
             ->toContain('data-bowl-start')
             ->not->toContain('data-bowl-group="'.$other->code.'"');
+    });
+});
+
+/*
+ * SLICE 10, PART 3: what the UI audit added or reshaped. A first-time
+ * visitor arrives on a phone by a link a friend sent; the screen has to say
+ * what it is, what to tap and what they get before it asks for anything.
+ */
+
+/** The door's band: one div that holds no other div. */
+function bowlHeroHtml(string $html): string
+{
+    expect($html)->toContain('data-bowl-hero');
+
+    $at = strpos($html, 'data-bowl-hero');
+    $from = substr($html, strrpos(substr($html, 0, $at), '<'));
+
+    return substr($from, 0, strpos($from, '</div>'));
+}
+
+/** What the band states about the slate, in order. */
+function bowlHeroFacts(string $html): array
+{
+    preg_match_all('/<li[^>]*>([^<]*)<\/li>/', bowlHeroHtml($html), $facts);
+
+    return array_map('trim', $facts[1]);
+}
+
+describe('the band on the door', function () {
+    it('says what the screen is, and what its slate can state, before it asks for a name', function () {
+        // Three games on three days, Dec 15 to Dec 17 at 5:30pm ET.
+        bowlScreen([6, 6, 6]);
+
+        $html = $this->get(route('bowl'))->assertOk()->getContent();
+        $band = bowlHeroHtml($html);
+
+        expect($band)->toContain('data-bowl-hero-title>Bowl Pick&#039;em')
+            ->toContain(e(Voice::line('bowl.pitch')))
+            // The house's own door needs no line above its name.
+            ->not->toContain('data-bowl-hero-eyebrow')
+            ->and(bowlHeroFacts($html))->toBe(['3 games', 'Dec 15 – Dec 17'])
+            // The band, then the door, then the slate.
+            ->and(strpos($html, 'data-bowl-hero'))->toBeLessThan(strpos($html, 'data-bowl-door'))
+            ->and(strpos($html, 'data-bowl-door'))->toBeLessThan(strpos($html, 'data-bowl-preview'))
+            // The screen's heading is still the screen-reader one, so the
+            // band's copy of it is not read a second time.
+            ->and($html)->toContain('<h1 class="sr-only">Bowl Pick\'em</h1>')
+            ->and($band)->toMatch('/aria-hidden="true"\s+data-bowl-hero-title/');
+    });
+
+    it('reads its dates off the slate, in Eastern time', function () {
+        $slate = bowlScreen([6]);
+        $game = $slate->games->first()->game;
+
+        expect(bowlHeroFacts($this->get(route('bowl'))->getContent()))->toBe(['1 game', 'Dec 15']);
+
+        // 03:00 UTC on the 17th is still the 16th in Knoxville.
+        $game->update(['kickoff_at' => '2026-12-17 03:00:00']);
+
+        expect(bowlHeroFacts($this->get(route('bowl'))->getContent()))->toBe(['1 game', 'Dec 16']);
+    });
+
+    it('titles a Bowl Group\'s door with the group, under the screen\'s own name', function () {
+        bowlScreen([6]);
+        $group = Group::factory()->bowlGroup('UT Work')->create();
+
+        $band = bowlHeroHtml($this->get(route('bowl.group', ['code' => $group->code]))->assertOk()->getContent());
+
+        expect($band)->toContain('data-bowl-hero-eyebrow>Bowl Pick&#039;em')
+            ->toContain('data-bowl-hero-title>UT Work')
+            ->toContain(e(Voice::line('bowl.pitch_group', ['group' => 'UT Work'])))
+            // The group's name is the one a screen reader needs; the line
+            // above it repeats the heading and is the one hidden.
+            ->not->toMatch('/aria-hidden="true"\s+data-bowl-hero-title/')
+            ->toMatch('/aria-hidden="true"\s+data-bowl-hero-eyebrow/');
+    });
+
+    it('keeps the house\'s band over a dead code, with the notice between it and the door', function () {
+        bowlScreen([6]);
+
+        $html = $this->get(route('bowl.group', ['code' => 'ZZZZZZZZ']))->assertOk()->getContent();
+
+        expect(bowlHeroHtml($html))->toContain('data-bowl-hero-title>Bowl Pick&#039;em')
+            ->not->toContain('data-bowl-hero-eyebrow')
+            ->and(strpos($html, 'data-bowl-hero'))->toBeLessThan(strpos($html, 'data-bowl-dead-code'))
+            ->and(strpos($html, 'data-bowl-dead-code'))->toBeLessThan(strpos($html, 'data-bowl-door'));
+    });
+
+    it('is the whole page while the bowl is not open, with nothing to state and nothing to tap', function () {
+        bowlSlate([6]);
+
+        expect(Bowl::isOpen())->toBeFalse();
+
+        $html = $this->get(route('bowl'))->assertOk()->getContent();
+        $band = bowlHeroHtml($html);
+
+        expect($band)->toContain('data-bowl-closed')
+            ->toContain('data-bowl-hero-title>Bowl Pick&#039;em')
+            ->toContain(e(Voice::line('bowl.closed')))
+            ->not->toContain('data-bowl-facts')
+            ->and($html)->not->toContain('data-bowl-door')
+            ->not->toContain('data-bowl-preview');
+    });
+
+    it('is not on a seated reader\'s screen, which starts with its tabs', function () {
+        bowlScreen([6]);
+
+        $html = $this->actingAs(bowlScreenPlayer())->get(route('bowl'))->assertOk()->getContent();
+
+        expect($html)->not->toContain('data-bowl-hero')
+            ->toContain('wire:key="bowl-view-picks"');
+    });
+});
+
+describe('the door', function () {
+    it('is three fields and one action sized for a thumb, and says what it costs', function () {
+        bowlScreen([6]);
+
+        $html = $this->get(route('bowl'))->assertOk()->getContent();
+        $form = substr($html, strpos($html, 'data-bowl-door'));
+        $form = substr($form, 0, strpos($form, '</form>'));
+
+        // The names share a row at every width: the button is on a phone's first screen.
+        expect($form)->toContain('grid grid-cols-2 gap-3')
+            ->not->toContain('grid-cols-1')
+            // Three fields at 44px, one button at 48.
+            ->and(substr_count($form, 'min-h-11'))->toBe(3)
+            ->and(substr_count($form, 'min-h-12'))->toBe(1)
+            ->and(substr_count($form, 'type="submit"'))->toBe(1)
+            ->and($form)->toContain('data-bowl-promise')
+            ->toContain(e(Voice::line('bowl.door.promise')));
+    });
+
+    it('says the slate under it is a preview', function () {
+        bowlScreen([6]);
+
+        $html = $this->get(route('bowl'))->assertOk()->getContent();
+        $preview = substr($html, strpos($html, 'data-bowl-preview'));
+
+        expect($preview)->toContain('The slate')
+            ->toContain(e(Voice::line('bowl.preview')))
+            // The line is above the first card, not under the last.
+            ->and(strpos($preview, 'data-bowl-preview-note'))->toBeLessThan(strpos($preview, 'data-bowl-game='));
+    });
+
+    it('promises nothing the door does not do', function (ContentRating $rating) {
+        $line = Voice::line('bowl.door.promise', for: User::factory()->make(['content_rating' => $rating]));
+
+        // Free, no password, one email: all three, in every register.
+        expect(Str::lower($line))->toContain('free')
+            ->toContain('no password')
+            ->toContain('one email');
+    })->with(ContentRating::cases());
+});
+
+describe('the lines slice 10 added', function () {
+    it('has all three registers, each its own', function (string $key) {
+        $lines = collect(ContentRating::cases())
+            ->map(fn (ContentRating $rating) => Voice::line($key, for: User::factory()->make(['content_rating' => $rating])));
+
+        expect($lines->filter()->count())->toBe(3)
+            ->and($lines->unique()->count())->toBe(3);
+    })->with(['bowl.door.promise', 'bowl.preview', 'bowl.how', 'bowl.groups.invite']);
+
+    it('puts the instruction first when it says how a pick is made', function (ContentRating $rating) {
+        $line = Voice::line('bowl.how', for: User::factory()->make(['content_rating' => $rating]));
+
+        // Tap, it saves, it can change until kickoff: never eaten by the joke.
+        expect($line)->toStartWith('Tap a team')
+            ->toContain('saves')
+            ->toContain('until that game kicks off');
+    })->with(ContentRating::cases());
+
+    it('leads a group\'s invite row with the plain word, short enough for one line at 390px', function (ContentRating $rating) {
+        $line = Voice::line('bowl.groups.invite', for: User::factory()->make(['content_rating' => $rating]));
+
+        expect($line)->toStartWith('Invite')
+            ->and(mb_strlen($line))->toBeLessThanOrEqual(44);
+    })->with(ContentRating::cases());
+});
+
+describe('a first seated visit', function () {
+    it('is told how a pick is made, and keeps being told for the visit', function () {
+        $slate = bowlScreen([6, 6]);
+        [$first] = $slate->games->all();
+        $user = bowlScreenPlayer();
+
+        $component = Livewire::actingAs($user)->test('bowl')
+            ->assertSeeHtml('data-bowl-how')
+            ->assertSee(Voice::line('bowl.how', for: $user));
+
+        // The line is inside the welcome: the first tap moves nothing.
+        $welcome = substr($component->html(), strpos($component->html(), 'data-bowl-welcome'));
+
+        expect(strpos($welcome, 'data-bowl-how'))->toBeLessThan(strpos($welcome, 'data-bowl-count'));
+
+        $this->travel(30)->seconds();
+        $component->call('pick', $first->id, $first->game->home_team_id)
+            ->assertSeeHtml('data-bowl-how');
+
+        // The next visit knows.
+        $this->travel(30)->seconds();
+        $component->set('view', 'standings')->set('view', 'picks')
+            ->assertDontSeeHtml('data-bowl-how');
+    });
+
+    it('is not told to tap where a tap does not count', function () {
+        bowlScreen([6]);
+        $user = bowlScreenPlayer(['email_verified_at' => null], joined: now()->subDays(Bowl::CONFIRMATION_DAYS)->toDateTimeString());
+
+        Livewire::actingAs($user)->test('bowl')
+            ->assertSeeHtml('data-bowl-welcome')
+            ->assertDontSeeHtml('data-bowl-how');
+    });
+});
+
+describe('the running count', function () {
+    /** The bar's percentage, or null where no bar is drawn. */
+    function bowlProgress(string $html): ?int
+    {
+        return preg_match('/data-bowl-progress="(\d+)"/', $html, $found) === 1 ? (int) $found[1] : null;
+    }
+
+    /** The count row's own HTML, tag and all: spans and a link, so it ends at its first closing div. */
+    function bowlCountHtml(string $html): string
+    {
+        $at = strpos($html, 'data-bowl-count>');
+        $row = substr($html, strrpos(substr($html, 0, $at), '<'));
+
+        return substr($row, 0, strpos($row, '</div>'));
+    }
+
+    it('fills a bar as the picks go in', function () {
+        $slate = bowlScreen([6, 6, 6]);
+        [$first, $second, $third] = $slate->games->all();
+        $user = bowlScreenPlayer();
+
+        $component = Livewire::actingAs($user)->test('bowl');
+
+        expect(bowlProgress($component->html()))->toBe(0)
+            ->and(bowlCountHtml($component->html()))->toContain('style="width: 0%"');
+
+        $component->call('pick', $first->id, $first->game->home_team_id);
+
+        expect(bowlProgress($component->html()))->toBe(33)
+            ->and(bowlCountHtml($component->html()))->toContain('style="width: 33%"')
+            ->toContain('bg-blue-600');
+
+        $component->call('pick', $second->id, $second->game->home_team_id)
+            ->call('pick', $third->id, $third->game->away_team_id);
+
+        // Full, and in the color the words beside it turn.
+        expect(bowlProgress($component->html()))->toBe(100)
+            ->and(bowlCountHtml($component->html()))->toContain('All 3 picked')
+            ->toContain('bg-emerald-600')
+            ->not->toContain('bg-blue-600');
+    });
+
+    it('draws no bar when there is nothing to pick, and is the same row either way', function () {
+        $slate = bowlScreen([6]);
+        $user = bowlScreenPlayer();
+
+        $open = bowlCountHtml(Livewire::actingAs($user)->test('bowl')->html());
+
+        $this->travelTo($slate->games->first()->game->kickoff_at->addMinute());
+
+        $none = bowlCountHtml(Livewire::actingAs($user)->test('bowl')->html());
+
+        expect($none)->toContain('No games to pick right now')
+            ->not->toContain('data-bowl-progress')
+            // One height, whatever it says: a pick changes its words, never its box.
+            ->and($open)->toContain('min-h-11')
+            ->and($none)->toContain('min-h-11');
+    });
+
+    it('leads down to the played games once one has kicked, and says when one is live', function () {
+        $slate = bowlScreen([6, 6]);
+        [$first] = $slate->games->all();
+        $user = bowlScreenPlayer();
+
+        // Nothing has kicked: no fold, and nothing to lead to.
+        expect(Livewire::actingAs($user)->test('bowl')->html())->not->toContain('data-bowl-jump');
+
+        $this->travelTo($first->game->kickoff_at->addMinutes(20));
+        $first->game->update(['status' => 'in']);
+
+        $html = Livewire::actingAs($user)->test('bowl')->html();
+        $row = bowlCountHtml($html);
+
+        expect($row)->toContain('data-bowl-jump')
+            ->toContain('href="#bowl-played"')
+            ->toContain('x-on:click.prevent="$dispatch(\'bowl-show-played\')"')
+            // A thumb's worth, in a row that is already that tall.
+            ->toContain('min-h-11')
+            ->and(preg_replace('/\s+/', ' ', strip_tags($row)))->toContain('1 live')
+            // The fold is the link's target, and opens on the link's event.
+            ->and(bowlZoneHtml($html, 'played'))->toContain('id="bowl-played"')
+            ->toContain('x-on:bowl-show-played.window="open = true;')
+            ->toContain('scroll-mt-[calc(var(--chrome-offset)+3.5rem)]');
+
+        $first->game->update(['status' => 'post', 'completed' => true, 'home_score' => 3, 'away_score' => 9]);
+
+        $row = bowlCountHtml(Livewire::actingAs($user)->test('bowl')->html());
+
+        expect(preg_replace('/\s+/', ' ', strip_tags($row)))->toContain('Played 1')
+            ->not->toContain('live');
+    });
+});
+
+describe('the page a confirmation lands on', function () {
+    it('says the confirmation worked, in a slot no later morph can empty', function () {
+        bowlScreen([6]);
+        $user = bowlScreenPlayer();
+
+        // No flash: an ordinary visit has the slot and nothing in it.
+        expect(Livewire::actingAs($user)->test('bowl')->html())
+            ->toContain('data-bowl-verified-slot')
+            ->not->toContain('data-bowl-verified>');
+
+        session()->flash('verify.moment', true);
+
+        $html = Livewire::actingAs($user)->test('bowl')
+            ->assertSee(Voice::line('verify.celebration.bowl', for: $user))
+            ->html();
+
+        // The flash is one request long and the row sits above the cards, so
+        // the row is the browser's to keep: `wire:ignore` on a slot that is
+        // no box when it is empty. It is above the tab's content, on every tab.
+        expect($html)->toMatch('/<div wire:ignore class="contents" data-bowl-verified-slot>.*?data-bowl-verified>/s')
+            ->and(strpos($html, 'data-bowl-verified>'))->toBeLessThan(strpos($html, 'data-bowl-picks'));
+
+        // The screen holds no state for it: nothing was added to the payload.
+        expect(json_encode(Livewire::actingAs($user)->test('bowl')->snapshot['data']))->not->toContain('onfirm');
+    });
+
+    it('lands a bowl player on the bowl screen, told', function () {
+        bowlScreen([6]);
+        $user = bowlScreenPlayer(['email_verified_at' => null]);
+
+        $link = URL::temporarySignedRoute('verification.verify', now()->addMinutes(60), [
+            'id' => $user->id,
+            'hash' => sha1($user->getEmailForVerification()),
+        ]);
+
+        $this->actingAs($user)->get($link)->assertRedirect(route('bowl'));
+
+        $html = $this->get(route('bowl'))->assertOk()->getContent();
+
+        expect($user->fresh()->hasVerifiedEmail())->toBeTrue()
+            ->and($html)->toContain('data-bowl-verified>')
+            ->toContain(e(Voice::line('verify.celebration.bowl', for: $user)))
+            // The band that asked for it is gone in the same breath.
+            ->not->toContain('data-bowl-confirm=')
+            // And the next load is an ordinary one.
+            ->and($this->get(route('bowl'))->getContent())->not->toContain('data-bowl-verified>');
+    });
+
+    it('says nothing to a reader who is still unconfirmed', function () {
+        bowlScreen([6]);
+        $user = bowlScreenPlayer(['email_verified_at' => null]);
+
+        session()->flash('verify.moment', true);
+
+        expect(Livewire::actingAs($user)->test('bowl')->html())
+            ->not->toContain('data-bowl-verified>')
+            ->toContain('data-bowl-confirm="window"');
+    });
+});
+
+describe('where the reader stands', function () {
+    /** The you-strip's words, from its hook to the table under it. */
+    function bowlYouText(string $html): string
+    {
+        $strip = substr($html, strpos($html, 'data-bowl-you'));
+        $strip = substr($strip, strpos($strip, '>') + 1, strpos($strip, '<ol') - strpos($strip, '>') - 1);
+
+        return trim(preg_replace('/\s+/', ' ', strip_tags($strip)));
+    }
+
+    it('is said above the table, in the row\'s own numbers', function () {
+        $slate = bowlScreen([6]);
+
+        $leader = bowlScreenEntrant($slate, 4, ['first_name' => 'Peyton', 'last_name' => 'Manning']);
+        $me = bowlScreenEntrant($slate, 2, ['first_name' => 'Pat', 'last_name' => 'Summitt']);
+        $last = bowlScreenEntrant($slate, 0, ['first_name' => 'Al', 'last_name' => 'Wilson']);
+
+        $html = Livewire::withQueryParams(['view' => 'standings'])->actingAs($me)->test('bowl')->html();
+
+        expect(bowlYouText($html))->toBe('You Pat S. Place 2nd of 3 Correct 1 of 1 Pts 2')
+            ->and(strpos($html, 'data-bowl-you'))->toBeLessThan(strpos($html, 'data-bowl-row="'.$leader->id.'"'))
+            // The table is untouched: the reader's row still reads as it did, and is still the one marked.
+            ->and(bowlRowText($html, $me))->toBe('2 Pat S. 1 of 1 correct 2 points')
+            ->and(substr_count($html, 'data-bowl-me'))->toBe(1);
+
+        // The leader reads their own, off the same board.
+        expect(bowlYouText(Livewire::withQueryParams(['view' => 'standings'])->actingAs($leader)->test('bowl')->html()))
+            ->toBe('You Peyton M. Place 1st of 3 Correct 1 of 1 Pts 4')
+            ->and(bowlYouText(Livewire::withQueryParams(['view' => 'standings'])->actingAs($last)->test('bowl')->html()))
+            ->toBe('You Al W. Place 3rd of 3 Correct 0 of 1 Pts 0');
+    });
+
+    it('says a shared place is shared, by BowlBoard\'s rank and nobody else\'s', function () {
+        $slate = bowlScreen([6]);
+
+        bowlScreenEntrant($slate, 4, ['first_name' => 'Peyton', 'last_name' => 'Manning']);
+        $me = bowlScreenEntrant($slate, 2, ['first_name' => 'Pat', 'last_name' => 'Summitt']);
+        bowlScreenEntrant($slate, 2, ['first_name' => 'Al', 'last_name' => 'Wilson']);
+
+        $html = Livewire::withQueryParams(['view' => 'standings'])->actingAs($me)->test('bowl')->html();
+        $rank = BowlBoard::rows($slate)->firstWhere(fn (array $row) => $row['user']->id === $me->id)['rank'];
+
+        expect($rank)->toBe(2)
+            ->and(bowlYouText($html))->toBe('You Pat S. Place T-2nd of 3 Correct 1 of 1 Pts 2');
+    });
+
+    it('is not said in a field of one, or to a reader who is not on the board', function () {
+        $slate = bowlScreen([6]);
+
+        // Alone on the board: "1st of 1" is a trophy for turning up.
+        $only = bowlScreenEntrant($slate, 4);
+
+        expect(Livewire::withQueryParams(['view' => 'standings'])->actingAs($only)->test('bowl')->html())
+            ->not->toContain('data-bowl-you')
+            ->toContain('data-bowl-row="'.$only->id.'"');
+
+        // Past the window: off the board, so there is no place to state.
+        bowlScreenEntrant($slate, 2, ['first_name' => 'Al', 'last_name' => 'Wilson']);
+        $lapsed = bowlScreenEntrant($slate, 6, ['email_verified_at' => null]);
+
+        $this->travel(Bowl::CONFIRMATION_DAYS + 1)->days();
+
+        expect(Livewire::withQueryParams(['view' => 'standings'])->actingAs($lapsed)->test('bowl')->html())
+            ->not->toContain('data-bowl-you')
+            ->not->toContain('data-bowl-me')
+            ->toContain('data-bowl-row="'.$only->id.'"');
+    });
+
+    it('marks the reader\'s row in the viewer blue, with a bar that takes no room', function () {
+        $slate = bowlScreen([6]);
+
+        $me = bowlScreenEntrant($slate, 4);
+        $other = bowlScreenEntrant($slate, 2, ['first_name' => 'Al', 'last_name' => 'Wilson']);
+
+        $html = Livewire::withQueryParams(['view' => 'standings'])->actingAs($me)->test('bowl')->html();
+
+        $tag = function (User $user) use ($html): string {
+            $row = substr($html, strpos($html, 'data-bowl-row="'.$user->id.'"'));
+
+            return substr($row, 0, strpos($row, '>'));
+        };
+
+        expect($tag($me))->toContain('bg-blue-50')
+            ->toContain('shadow-[inset_3px_0_0_var(--color-blue-600)]')
+            ->and($tag($other))->not->toContain('bg-blue-50')
+            ->not->toContain('shadow-[inset');
+    });
+});
+
+describe('a Bowl Group on the Groups tab', function () {
+    it('is one row: its name opens its invite', function () {
+        bowlScreen([6]);
+        $mine = Group::factory()->bowlGroup('UT Work')->create();
+        $user = bowlScreenPlayer();
+        GroupMember::factory()->create(['group_id' => $mine->id, 'user_id' => $user->id]);
+
+        $html = Livewire::withQueryParams(['view' => 'groups'])->actingAs($user)->test('bowl')->html();
+
+        $row = substr($html, strpos($html, 'data-bowl-group="'.$mine->code.'"'));
+        $button = substr($row, strpos($row, '<button'), strpos($row, '</button>') - strpos($row, '<button'));
+
+        expect($button)->toContain('aria-controls="invite-panel-'.$mine->code.'"')
+            ->and(trim(preg_replace('/\s+/', ' ', strip_tags($button))))
+            ->toBe('UT Work '.Voice::line('bowl.groups.invite', for: $user))
+            // No bare name over the card any more.
+            ->and($html)->not->toContain('<p class="text-sm font-bold">UT Work</p>');
+    });
+
+    it('leaves every other invite panel titled as it was', function () {
+        $html = Blade::render('<x-invite-panel url="https://campusfootball.test/join/ABCD2345" code="ABCD2345" />');
+        $button = substr($html, strpos($html, '<button'), strpos($html, '</button>') - strpos($html, '<button'));
+
+        expect(trim(preg_replace('/\s+/', ' ', strip_tags($button))))->toBe('Invite');
+    });
+
+    it('starts a group with a full-width button on a phone', function () {
+        bowlScreen([6]);
+
+        $html = Livewire::withQueryParams(['view' => 'groups'])->actingAs(bowlScreenPlayer())->test('bowl')->html();
+        $form = substr($html, strpos($html, 'data-bowl-start'));
+        $form = substr($form, 0, strpos($form, '</form>'));
+
+        expect($form)->toContain('min-h-11 w-full sm:w-auto sm:self-start')
+            ->and(substr_count($form, 'type="submit"'))->toBe(1);
+    });
+});
+
+describe('a small control', function () {
+    it('gets a 44px target that takes no room and moves nothing', function () {
+        $read = fn (string $view): string => file_get_contents(resource_path('views/'.$view));
+
+        // Each is a ::after on the control itself: the hit area grows, the
+        // box and everything around it stay where they were.
+        expect($read('components/bowl-card.blade.php'))->toContain('after:absolute after:-inset-2.5')   // the 24px chevron: 44
+            ->and($read('components/plate.blade.php'))->toContain('after:absolute after:inset-x-0 after:-inset-y-1')   // 38px tabs: 46
+            ->and($read('components/filter-menu.blade.php'))->toContain('after:absolute after:inset-x-0 after:-inset-y-1')   // 36px trigger: 44
+            ->and($read('livewire/verify-callout.blade.php'))->toContain('after:absolute after:-inset-x-2 after:-inset-y-4')   // 15px word: 47
+            ->and($read('partials/bowl-played.blade.php'))->toContain('min-h-12');
+    });
+
+    it('is drawn dark enough to see on a light card', function () {
+        $slate = bowlScreen([6]);
+        $slateGame = $slate->games->first();
+        $user = bowlScreenPlayer();
+
+        // Kicked off with no pick: the row a reader most needs to be able to read.
+        $this->travelTo($slateGame->game->kickoff_at->addMinute());
+
+        $card = bowlCardHtml(Livewire::actingAs($user)->test('bowl')->html(), $slateGame);
+
+        // zinc-400 is 2.5:1 on a light card: under what type needs (4.5) and
+        // under what a link's only mark needs (3). Night keeps zinc-400.
+        expect($card)->toContain('<span class="font-medium text-zinc-500 dark:text-zinc-400" data-bowl-result="none">No pick · 0</span>')
+            ->toMatch('/<a\b[^>]*class="[^"]*\btext-zinc-500\b[^"]*\bdark:text-zinc-400\b[^"]*"[^>]*aria-label=/s')
+            ->not->toMatch('/<a\b[^>]*class="[^"]*(?<![:-])\btext-zinc-400\b/');
+    });
+
+    it('is on the card a seated reader taps', function () {
+        $slate = bowlScreen([6]);
+
+        $card = bowlCardHtml(Livewire::actingAs(bowlScreenPlayer())->test('bowl')->html(), $slate->games->first());
+        $link = substr($card, strpos($card, '<a'));
+        $link = substr($link, 0, strpos($link, '</a>'));
+
+        expect($link)->toContain('wire:navigate')
+            ->toContain('relative')
+            ->toContain('after:absolute after:-inset-2.5');
     });
 });

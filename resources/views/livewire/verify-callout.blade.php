@@ -144,8 +144,10 @@ new class extends Component
                 {{ App\Support\Voice::line($bodyKey, $bodyReplace) }}
 
                 {{-- Plain affordance: the label never jokes, and the notice
-                     screen it opens owns the actual resend button. --}}
-                <flux:link :href="route('verification.notice')" wire:navigate class="text-sm whitespace-nowrap">
+                     screen it opens owns the actual resend button. The
+                     ::after is its hit area alone: the word is 15px tall
+                     and stays where it is, a thumb gets 44. --}}
+                <flux:link :href="route('verification.notice')" wire:navigate class="relative text-sm whitespace-nowrap after:absolute after:-inset-x-2 after:-inset-y-4">
                     Resend
                 </flux:link>
             </p>

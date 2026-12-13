@@ -192,14 +192,19 @@
                     </span>
                 @endif
             @elseif ($interactive && $kicked && $pick === null)
-                {{-- An absent pick is an absent row worth zero, said plainly. --}}
-                <span class="font-medium text-zinc-400" data-bowl-result="none">No pick · 0</span>
+                {{-- An absent pick is an absent row worth zero, said plainly.
+                     Quiet, and still type: zinc-400 on a light card is 2.5:1. --}}
+                <span class="font-medium text-zinc-500 dark:text-zinc-400" data-bowl-result="none">No pick · 0</span>
             @endif
 
+            {{-- The game's own page. The chevron is all there is to see of
+                 this link, so it is held to the 3:1 a control's mark needs
+                 (zinc-400 on a light card is 2.5), and its `::after` makes
+                 the 24px mark a 44px target without moving the title. --}}
             <a
                 href="{{ route('game', $game) }}"
                 wire:navigate
-                class="-my-1 -me-1.5 rounded p-1 text-zinc-400 transition-colors hover:text-zinc-600 dark:hover:text-zinc-300"
+                class="relative -my-1 -me-1.5 rounded p-1 text-zinc-500 transition-colors after:absolute after:-inset-2.5 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-300"
                 aria-label="{{ $game->short_name ?? $game->name }}"
             >
                 <flux:icon name="chevron-right" variant="micro" />

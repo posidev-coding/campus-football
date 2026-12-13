@@ -1354,6 +1354,19 @@ class Voice
             'r' => ':group is picking every bowl straight up and keeping score. Name, email, get in there.',
         ],
 
+        /*
+         * Under the door's one button (slice 10): what it costs and what
+         * happens next, for somebody who followed a friend's link and has
+         * never seen the app. Every register says the same three facts — it
+         * is free, there is no password, one email follows — because a
+         * stranger deciding whether to type an address is owed all three.
+         */
+        'bowl.door.promise' => [
+            'pg' => 'Free to play, and no password to remember. We send one email to confirm it is you.',
+            'pg13' => "Free, and no password. One email to confirm it's you, and that's all the paperwork.",
+            'r' => "Free. No password. One email to confirm you're real, and then it's all trash talk.",
+        ],
+
         'bowl.door.sent' => [
             'pg' => 'That email already has an account. We sent a sign-in link to it — tap it and you are in.',
             'pg13' => 'That email is already one of ours. A sign-in link is on its way — tap it and you are seated.',
@@ -1364,6 +1377,17 @@ class Voice
             'pg' => "That group link doesn't work anymore. You can still play: every bowl is on the slate.",
             'pg13' => "That group link is a dud. Ask for a fresh one — or just play, every bowl's on the slate.",
             'r' => "That group link is dead. Get a new one from whoever sent it, or play anyway — the bowls don't care.",
+        ],
+
+        /*
+         * Over the read-only slate a guest sees under the door: the cards
+         * look like the ones a player taps, and these do nothing, so the line
+         * says where the taps start.
+         */
+        'bowl.preview' => [
+            'pg' => 'Every game you would be picking. Sign up above and these cards take your picks.',
+            'pg13' => "Here's everything you'd be picking. Get in above and these cards go live.",
+            'r' => "Here's everything you'd be picking. Get in above; these cards don't take picks from the sidelines.",
         ],
 
         'bowl.seated' => [
@@ -1378,6 +1402,18 @@ class Voice
             'r' => "You're in with :group. Every bowl, straight up. Now beat them.",
         ],
 
+        /*
+         * How a pick is made, said once, on the visit that takes the seat
+         * (slice 10): there is no submit button to imply it. The instruction
+         * comes first in every register: tap, it saves, it can change until
+         * kickoff. Shown only to a reader whose taps count.
+         */
+        'bowl.how' => [
+            'pg' => 'Tap a team to pick it. Every pick saves on its own, and you can change it until that game kicks off.',
+            'pg13' => "Tap a team and it's picked. It saves itself, and you can change your mind until that game kicks off.",
+            'r' => "Tap a team and it's picked. It saves itself. Flip-flop all you want until that game kicks off.",
+        ],
+
         'bowl.groups.start' => [
             'pg' => 'Start a group and share the link. Everybody picks one slate; your group gets its own standings.',
             'pg13' => 'Start a group, share the link. Same slate for everybody, your own standings to brag about.',
@@ -1388,6 +1424,17 @@ class Voice
             'pg' => ':group is ready. Share the link to fill it.',
             'pg13' => ':group is live. Send the link and fill it up.',
             'r' => ':group is live. Send the link and start the trash talk.',
+        ],
+
+        /*
+         * One line under a Bowl Group's name on the Groups tab, on the row
+         * that opens its invite. It leads with the plain word in every
+         * register and has to fit one line at 390px: the row truncates.
+         */
+        'bowl.groups.invite' => [
+            'pg' => 'Invite with the link or the code.',
+            'pg13' => 'Invite with the link, or read out the code.',
+            'r' => 'Invite with the link, or shout the code.',
         ],
 
         /*

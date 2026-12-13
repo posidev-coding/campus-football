@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\BrandSetting;
+use App\Models\GroupMember;
 use App\Models\User;
 use App\Notifications\VerifyEmailNotification;
 use App\Support\Brand;
@@ -90,6 +91,50 @@ function skinRules(): array
     }
 
     return $rules;
+}
+
+/** A hex color as [r, g, b], 0 to 255. */
+function skinRgb(string $hex): array
+{
+    return array_map('hexdec', str_split(ltrim($hex, '#'), 2));
+}
+
+/** `$over` at `$alpha` on top of `$under`, as a hex color. */
+function skinBlend(string $over, string $under, float $alpha): string
+{
+    return '#'.implode('', array_map(
+        fn (int $top, int $bottom): string => sprintf('%02x', (int) round($top * $alpha + $bottom * (1 - $alpha))),
+        skinRgb($over),
+        skinRgb($under),
+    ));
+}
+
+/** The WCAG contrast ratio between two hex colors. */
+function skinContrast(string $one, string $other): float
+{
+    $luminance = function (string $hex): float {
+        [$red, $green, $blue] = array_map(function (int $channel): float {
+            $value = $channel / 255;
+
+            return $value <= 0.03928 ? $value / 12.92 : (($value + 0.055) / 1.055) ** 2.4;
+        }, skinRgb($hex));
+
+        return 0.2126 * $red + 0.7152 * $green + 0.0722 * $blue;
+    };
+
+    [$light, $dark] = [max($luminance($one), $luminance($other)), min($luminance($one), $luminance($other))];
+
+    return round(($light + 0.05) / ($dark + 0.05), 2);
+}
+
+/** Every value skin.css gives a custom property, in the order it gives them. */
+function skinValues(string $property): array
+{
+    $css = preg_replace('#/\*.*?\*/#s', '', file_get_contents(resource_path('css/skin.css')));
+
+    preg_match_all('/'.preg_quote($property, '/').':\s*(#[0-9a-f]{6});/', $css, $found);
+
+    return $found[1];
 }
 
 dataset('skins', [Skin::HOLIDAY, Skin::WINTER]);
@@ -257,8 +302,8 @@ describe('wearing a skin', function () {
 
         expect(substr_count($holiday, 'data-skin-ornament="lights"'))->toBe(1)
             // Beside the Bowl Pick'em heading: right after its text, inside
-            // the heading, with nothing between but Livewire's own markers.
-            ->and($holiday)->toMatch('/data-flux-heading>Bowl Pick&#039;em(?:<!--\[if (?:END)?BLOCK\]><!\[endif\]-->|\s)*<span aria-hidden="true" data-skin-ornament="sprig"/')
+            // the band's title, with nothing between but Livewire's own markers.
+            ->and($holiday)->toMatch('/data-bowl-hero-title>Bowl Pick&#039;em(?:<!--\[if (?:END)?BLOCK\]><!\[endif\]-->|\s)*<span aria-hidden="true" data-skin-ornament="sprig"/')
             ->and(substr_count($holiday, 'data-skin-ornament="sprig"'))->toBe(1);
 
         config(['cfb.skin' => Skin::WINTER]);
@@ -267,6 +312,34 @@ describe('wearing a skin', function () {
         expect($winter)->not->toContain('data-skin-ornament="lights"')
             ->not->toContain('data-skin-ornament="sprig"')
             ->toContain('data-skin-ornament="snowfall"');
+    });
+
+    it('hangs the bowl screen\'s ornaments inside the door\'s band, and at the page\'s top once there are tabs', function () {
+        config(['cfb.skin' => Skin::HOLIDAY]);
+
+        // The door: the band is the sky, so the snow and the lights are in it.
+        $door = skinBowlDoor();
+        $band = substr($door, strpos($door, 'data-bowl-hero'));
+        $band = substr($band, 0, strpos($band, '</div>'));
+
+        expect(substr_count($band, 'data-skin-ornament="snowfall"'))->toBe(1)
+            ->and(substr_count($band, 'data-skin-ornament="lights"'))->toBe(1)
+            ->and(substr_count($door, 'data-skin-ornament="snowfall"'))->toBe(1)
+            // The band is its own stacking context: a layer at z-index -1 is
+            // over its surface and under its words.
+            ->and($door)->toMatch('/class="[^"]*\bisolate\b[^"]*"[^>]*data-bowl-hero/');
+
+        // Seated: no band, and the same two ornaments once, above the tabs.
+        [$house] = bowlHouse();
+        $user = User::factory()->create();
+        GroupMember::factory()->create(['group_id' => $house->id, 'user_id' => $user->id]);
+
+        $seated = $this->actingAs($user)->get(route('bowl'))->assertOk()->getContent();
+
+        expect($seated)->not->toContain('data-bowl-hero')
+            ->and(substr_count($seated, 'data-skin-ornament="snowfall"'))->toBe(1)
+            ->and(substr_count($seated, 'data-skin-ornament="lights"'))->toBe(1)
+            ->and(strpos($seated, 'data-skin-ornament="snowfall"'))->toBeLessThan(strpos($seated, 'wire:key="bowl-view-picks"'));
     });
 
     it('renders every ornament empty and hidden from assistive tech', function () {
@@ -357,6 +430,59 @@ describe('the stylesheet', function () {
         expect($css)->toContain("fill='%23".ltrim(Skin::COLORS['midnight'], '#')."'");
     });
 
+    it('keeps every color it re-points readable on the surface it put under it', function () {
+        // The palette, read from the stylesheet so the figures follow it.
+        $snow = Skin::COLORS['snow'];
+        $night = Skin::COLORS['night'];
+        $midnight = Skin::COLORS['midnight'];
+        $evergreen = Skin::COLORS['evergreen'];
+        $frost = Skin::COLORS['frost'];
+        $gold = Skin::COLORS['gold'];
+
+        [$slate] = skinValues('--skin-slate');
+        [$pine] = skinValues('--skin-pine');
+        [$sky, $nightSky] = skinValues('--skin-sky');
+        [$blue50] = skinValues('--color-blue-50');
+        [$blue400] = skinValues('--color-blue-400');
+        [$blue700] = skinValues('--color-blue-700');
+        [$card] = skinValues('--color-zinc-900');
+        [$nightSlate] = skinValues('--color-zinc-500');
+        [$onNightAccent] = array_slice(skinValues('--color-accent-foreground'), -1);
+
+        // TYPE: 4.5:1. Each line is a pairing a screen actually draws.
+        $type = [
+            'the quietest type on the light page' => [$slate, $snow],
+            'the quietest type over the sky behind a first row' => [$slate, $sky],
+            'the quietest type on a blue tile' => [$slate, $blue50],
+            'the quietest type on the night page' => [$nightSlate, $night],
+            'the quietest type on a night card' => [$nightSlate, $card],
+            'the primary button, light' => ['#ffffff', $frost],
+            'the primary button, night' => [$onNightAccent, $blue400],
+            'a link on the light page' => [$frost, $snow],
+            'a link on the night page' => [$blue400, $night],
+            'the header and the band, snow on midnight' => [$snow, $midnight],
+            'the band\'s last row, snow on evergreen' => [$snow, $evergreen],
+            'quieter type on midnight' => [Skin::COLORS['mist'], $midnight],
+            'quieter type on evergreen' => [$pine, $evergreen],
+            'gold on midnight' => [$gold, $midnight],
+            'gold on evergreen' => [$gold, $evergreen],
+            // The you-strip's label: blue-700 at 80% on a blue-50 tile at 60% on the page.
+            'the you-strip\'s label' => [
+                skinBlend($blue700, skinBlend($blue50, $snow, 0.6), 0.8),
+                skinBlend($blue50, $snow, 0.6),
+            ],
+        ];
+
+        foreach ($type as $what => [$ink, $surface]) {
+            expect(skinContrast($ink, $surface))->toBeGreaterThanOrEqual(4.5, "{$what}: {$ink} on {$surface}");
+        }
+
+        // The sky wash only ever darkens a light page and lightens a night
+        // one, so the page is the best case and the sky's own color the worst.
+        expect(skinContrast($slate, $sky))->toBeLessThan(skinContrast($slate, $snow))
+            ->and(skinContrast('#9f9fa9', $nightSky))->toBeGreaterThanOrEqual(4.5);
+    });
+
     it('runs one animation, and none under reduced motion', function () {
         $rules = collect(skinRules());
 
@@ -370,6 +496,65 @@ describe('the stylesheet', function () {
             ->and($stilled)->toHaveCount(1)
             ->and($stilled->first()['at'])->toBe('@media (prefers-reduced-motion: reduce)')
             ->and($stilled->first()['selector'])->toBe($animated->first()['selector']);
+    });
+
+    it('dresses the door\'s band as the night sky, and keeps the snow in the sky', function () {
+        $all = collect(skinRules());
+        $rules = $all->whereNull('at')->keyBy('selector');
+
+        // The band: midnight into evergreen, and gated like everything else.
+        expect($rules[':root[data-skin] [data-bowl-hero]']['body'])
+            ->toContain('var(--skin-midnight)')
+            ->toContain('var(--skin-evergreen)');
+
+        // In the band the snow has no wash of its own and is white on the night.
+        expect($rules[":root[data-skin] [data-bowl-hero] [data-skin-ornament='snowfall']"]['body'])
+            ->toContain('background: none;')
+            ->toContain('--skin-flake: rgb(255 255 255 / 0.7);');
+
+        // On a page it stops where the sky does: six rem, masked out from a
+        // third of the way down. At thirteen the flakes sat behind the words
+        // on a card and read as dust.
+        expect($rules[":root[data-skin] [data-skin-ornament='snowfall']"]['body'])
+            ->toContain('height: 6rem;')
+            ->not->toContain('13rem');
+
+        // At rest the band's snow is above its first line and nowhere under
+        // it: a flake hung behind a word for good reads as a stray period.
+        $still = $all->where('at', '@media (prefers-reduced-motion: reduce)')
+            ->firstWhere('selector', ":root[data-skin] [data-bowl-hero] [data-skin-ornament='snowfall']");
+
+        // Both spellings: the prefixed one alone is not the property.
+        expect($still['body'])->toMatch('/(?<![a-z-])mask-image: linear-gradient\(to bottom, #000 1\.75rem, transparent 2\.25rem\);/')
+            ->toContain('-webkit-mask-image: linear-gradient(to bottom, #000 1.75rem, transparent 2.25rem);')
+            // The band's top padding is those same 2.25rem: the title starts where the snow stops.
+            ->and(file_get_contents(resource_path('views/components/bowl-hero.blade.php')))->toContain('pt-9');
+
+        // No flake rests on a tab's label or the wordmark: in the first 96px
+        // one is in the 16px gutter, and none sits between 16px and 140px
+        // across at the height of a screen's first row.
+        preg_match_all('/circle at (\d+)px (\d+)px/', $rules[":root[data-skin] [data-skin-ornament='snowfall']::before"]['body'], $flakes, PREG_SET_ORDER);
+
+        expect($flakes)->toHaveCount(7);
+
+        foreach ($flakes as [, $x, $y]) {
+            // Every flake and its twin one tile (240px) to the right.
+            foreach ([(int) $x, (int) $x + 240] as $across) {
+                expect((int) $y < 96 && $across >= 16 && $across < 140)
+                    ->toBeFalse("A flake rests at {$across}px, {$y}px: on a screen's first words.");
+            }
+        }
+
+        // The lights and the sprig keep their holiday gate wherever they are
+        // restyled: in the band, and at night.
+        $christmas = $rules->keys()
+            ->filter(fn (string $selector) => preg_match('/lights|sprig/', $selector) === 1)
+            ->flatMap(fn (string $selector) => array_map('trim', preg_split('/,(?![^()]*\))/', $selector)));
+
+        expect($christmas->contains(":root[data-skin='holiday'] [data-bowl-hero] [data-skin-ornament='lights']"))->toBeTrue()
+            ->and($christmas->contains(":root[data-skin='holiday'] [data-bowl-hero] [data-skin-ornament='sprig']"))->toBeTrue();
+
+        $christmas->each(fn (string $selector) => expect($selector)->toStartWith(":root[data-skin='holiday']"));
     });
 
     it('takes every ornament out of flow and out of reach', function () {
