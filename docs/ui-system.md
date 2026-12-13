@@ -961,6 +961,12 @@ complaint by loosening the meta; the complaint the lock answers is worse.
 
 ### The boot splash: stylesheet-shown before Alpine exists
 
+**Under the seasonal skin it is shorter and simpler** (the founder's call,
+2026-12-13): `x-skin.splash` draws a night sky, the lockup, a string of nine
+bulbs that lights in place of the dots, and one card off the same deck that never
+changes, over a small snowy field. It is down at 1.5s instead of 2.9s. The rest of
+this section is how it works in both cases, and the numbers with no skin.
+
 Opening the installed app plays a ~2.9s branded curtain — the signup splash's
 visual grammar (forced-dark `bg-zinc-950`, crossfading phrases, pulsing dots)
 at launch length, dealing two shuffled cards off the `splash.boot.*` deck. It

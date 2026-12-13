@@ -17,7 +17,8 @@
  *
  * WHAT IT LEAVES ALONE: TeamPalette's surfaces (their colors are set inline,
  * per team), the admin panel (its own layout, its own stylesheet), the app
- * icon, the favicon and the boot splash.
+ * icon and the favicon. The boot splash inherits nothing from here either; it
+ * has a drawing of its own (x-skin.splash) and two rules at the foot.
  *
  * TWO THINGS THAT LOOK LIKE MISTAKES AND ARE NOT:
  *
@@ -32,8 +33,7 @@
  *     in, by a selector three attributes more specific than `:root`, wins
  *     over it for as long as the skin is set and hands the color straight
  *     back when it is not. And the boot splash is a body child this selector
- *     names and skips, so the one curtain the plan says to leave alone never
- *     inherits a thing from here.
+ *     names and skips, so the curtain keeps the colors it is drawn in.
  */
 
 /* ── The palette ───────────────────────────────────────────────────────────
@@ -632,4 +632,29 @@
 :root[data-skin] body > [data-skin-scene] ~ .fixed button {
     background-color: var(--skin-midnight);
     color: var(--skin-snow);
+}
+
+/* ── The launch curtain ───────────────────────────────────────────────────
+   x-skin.splash: night from top to foot, and a string that lights bulb by
+   bulb. The keyframe is `from`-only, so a bulb is lit in its own right and a
+   tab that draws no frames, or a reader who asked for less motion, sees the
+   whole string on. */
+:root[data-skin] [data-boot-splash] {
+    background: linear-gradient(var(--skin-sky-1), var(--skin-sky-2) 70%, var(--skin-sky-3));
+}
+
+:root[data-skin] [data-boot-bulb] {
+    animation: skin-bulb-on 250ms ease-out backwards;
+}
+
+@keyframes skin-bulb-on {
+    from {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root[data-skin] [data-boot-bulb] {
+        animation: none;
+    }
 }

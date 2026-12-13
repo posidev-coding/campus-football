@@ -424,7 +424,7 @@ describe('the stylesheet', function () {
             if (str_starts_with((string) $rule['at'], '@keyframes')) {
                 // A keyframe step is not a selector; the animation is only
                 // ever named by a gated rule, and its name is the skin's own.
-                expect($rule['at'])->toBe('@keyframes skin-snowfall');
+                expect($rule['at'])->toBeIn(['@keyframes skin-snowfall', '@keyframes skin-bulb-on']);
 
                 continue;
             }
@@ -562,19 +562,20 @@ describe('the stylesheet', function () {
         }
     });
 
-    it('runs one animation, and none under reduced motion', function () {
+    it('runs one animation on a page and one on the launch curtain, and none under reduced motion', function () {
         $rules = collect(skinRules());
 
         $animated = $rules->filter(fn (array $rule): bool => (bool) preg_match('/\banimation:\s*+(?!none)/', $rule['body']));
         $stilled = $rules->filter(fn (array $rule): bool => str_contains($rule['body'], 'animation: none'));
 
-        expect($animated)->toHaveCount(1)
+        expect($animated)->toHaveCount(2)
             ->and($animated->first()['body'])->toContain('skin-snowfall')
+            ->and($animated->last()['body'])->toContain('skin-bulb-on')
+            ->and($animated->last()['selector'])->toBe(':root[data-skin] [data-boot-bulb]')
             ->and($rules->filter(fn (array $rule): bool => str_starts_with((string) $rule['at'], '@keyframes'))->pluck('at')->unique()->all())
-            ->toBe(['@keyframes skin-snowfall'])
-            ->and($stilled)->toHaveCount(1)
-            ->and($stilled->first()['at'])->toBe('@media (prefers-reduced-motion: reduce)')
-            ->and($stilled->first()['selector'])->toBe($animated->first()['selector']);
+            ->toBe(['@keyframes skin-snowfall', '@keyframes skin-bulb-on'])
+            ->and($stilled->pluck('at')->unique()->all())->toBe(['@media (prefers-reduced-motion: reduce)'])
+            ->and($stilled->pluck('selector')->values()->all())->toBe($animated->pluck('selector')->values()->all());
     });
 
     it('lets snow fall only between the words and the snowbank', function () {
