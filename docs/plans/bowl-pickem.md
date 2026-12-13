@@ -629,13 +629,27 @@ at on a phone. The first lock is Fri Dec 18 at 11:00am ET, so every day the
 invite waits is a day fewer for people to arrive: Monday is the last sensible
 day to send.
 
-- **A skin, not a redesign.** One attribute on the root element, set from one
+- **Three parts, in this order, since Dec 12:** the confirmation copy, the
+  skin, then an audit of the invitee's path with fixes. The founder asked for
+  the whole UI to be audited against this plan and made beautiful and
+  obvious to use. The audit is bounded so it can ship: it changes how the
+  bowl path looks and reads, never what it does, and it is committed apart
+  from the other two parts so it can be cut if it runs long.
+- **The audit walks what an invited person sees, at 390px:** the opening
+  mail, the sign-in page, the door, the first visit, Picks in every card
+  state, Standings, Groups, the confirm band, the confirmation mail, the
+  page after confirming, Home, the header and bottom nav, the pared-down
+  clubhouse, Account and the sign-in screens. Findings are written down
+  before anything is changed. Fixes go to the bowl path first, then Home and
+  the chrome, then the clubhouse and Account. Scores, League and team pages
+  get the skin and a list of findings, not a rework.
+- **The skin is not a redesign.** One attribute on the root element, set from one
   config value (`cfb.skin`, `CFB_SKIN`). Unset is the default and means the
   app is exactly as it is today. The skin re-points color tokens and adds
   ornaments in the stylesheet, which is how it reaches every screen without
   editing every screen.
-- **No layout changes.** Nothing moves, resizes or reflows because of the
-  skin. Ornaments are decorative layers: hidden from screen readers, never
+- **The skin changes no layout.** Nothing moves, resizes or reflows because
+  of the skin; layout changes belong to the audit, on the screens it names. Ornaments are decorative layers: hidden from screen readers, never
   catching a tap, never covering a control, and never scrolling the page
   sideways.
 - **What it touches:** the action color and the brand accent, the page and
@@ -689,8 +703,8 @@ color or add an ornament.
 Phone sign-in, Twilio and text reminders. Removing passwords. Tallboys, the
 Lock and the Bear. XP or currency for bowl picks. Talk for Bowl Groups. Tours,
 the team picker and the handle claim on any bowl path. A lobby. Account
-merging. A new `UxSignal`. A redesign of any screen for the holidays: slice 10
-is color and ornament. Deleting any pick'em feature: slice 9 hides.
+merging. A new `UxSignal`. A change to what any screen does for the holidays:
+slice 10 is a skin, a copy fix and a polish pass on the invitee's path. Deleting any pick'em feature: slice 9 hides.
 
 ## Where this stands (Sat Dec 12, 9pm ET)
 
