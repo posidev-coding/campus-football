@@ -170,6 +170,8 @@ describe('the copy', function () {
         }
 
         expect(Voice::line('bowl.challenge.prize', Bowl::challenge(), $me))->toContain(Bowl::PRIZE)
+            // The founder's tie rule decides who is paid, so every reader gets it whole.
+            ->and(Voice::line('bowl.challenge.rules', for: $me))->toContain("A tie goes to the closest guess at that game's total points")
             ->and(Voice::line('bowl.groups.same', Bowl::challenge(), $me))->toContain(Bowl::CHALLENGE);
     })->with(ContentRating::cases());
 

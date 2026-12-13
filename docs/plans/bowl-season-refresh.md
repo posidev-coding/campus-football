@@ -479,8 +479,9 @@ Each session adds what the next one needs and could not guess. Newest first.
     and no sideways scroll, 44 games from Fri Dec 18, 11:00am ET.
   - New to check on the phone: Home's lights stay stuck while it scrolls, and the
     text preview of a group's link names the group.
-  - No tie rule is printed anywhere. The title-game tiebreaker is not built (due
-    Jan 15), and what happens on a tie for first is the founder's to decide.
+  - A tie for first goes to the closest guess at the title game's total points, and
+    the Standings card says so. The place to make that guess is not built (due
+    Jan 15).
   - The season thank-you was never sent. If it ever is, its standings button lands
     on `/bowl` while the bowl is open.
 

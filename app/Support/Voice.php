@@ -1431,9 +1431,9 @@ class Voice
         ],
 
         'bowl.challenge.rules' => [
-            'pg' => "Most points after the national title game wins. The gift card is digital and goes to the winner's email address, so confirm yours.",
-            'pg13' => "Most points after the national title game wins. The gift card is digital and goes to the winner's email address, so confirm yours.",
-            'r' => "Most points after the national title game wins. The gift card is digital and goes to the winner's email address, so confirm yours.",
+            'pg' => "Most points after the national title game wins. A tie goes to the closest guess at that game's total points, which we'll ask for before it kicks off. The gift card is digital and goes to the winner's email address, so confirm yours.",
+            'pg13' => "Most points after the national title game wins. A tie goes to the closest guess at that game's total points, which we'll ask for before it kicks off. The gift card is digital and goes to the winner's email address, so confirm yours.",
+            'r' => "Most points after the national title game wins. A tie goes to the closest guess at that game's total points, which we'll ask for before it kicks off. The gift card is digital and goes to the winner's email address, so confirm yours.",
         ],
 
         'bowl.challenge.meta' => [

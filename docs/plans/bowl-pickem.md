@@ -51,7 +51,7 @@ game at 8:00pm.
 | Weekly pick'em | **Dark for this postseason.** The Picks tab is the bowl pick'em and nothing else |
 | Groups | **New Bowl Groups.** The existing unified group is not split, moved or touched |
 | The opening (2026-12-13) | **One site-wide pool and private groups, not two founder groups.** Everybody who joins is in the house contest, the Campus Football site pool, open to the public. The founder starts one Bowl Group of his own for friends and family and shares its link himself. Anyone can start and share their own. The opening mail offers the site pool only: a group button would put work colleagues in the founder's family group |
-| The prize (2026-12-13) | **First place in the Global Bowl Challenge wins a $25 Amazon gift card**, sent by the founder to the winner's email address. The Challenge is the house contest under its public name. Private groups win nothing, and say so. What happens on a tie is still open |
+| The prize (2026-12-13) | **First place in the Global Bowl Challenge wins a $25 Amazon gift card**, sent by the founder to the winner's email address. The Challenge is the house contest under its public name. Private groups win nothing, and say so. **A tie goes to the closest guess at the title game's total points.** The Standings card already says so |
 | One set of picks (2026-12-13) | **A player picks once, and it counts in the Challenge and in every group they are in.** Never a set per group |
 | The regular-season groups (2026-12-13) | **Archived: hidden altogether while the bowl is open**, and their addresses land on `/bowl`. Replaces "stays reachable" below. Nothing is deleted |
 | Who can start a Bowl Group | **Any player** |
@@ -701,7 +701,7 @@ color or add an ornament.
 | By | What |
 |---|---|
 | Dec 19 | Confirm the evening sync puts quarterfinal teams on the slate the night the first round ends |
-| Jan 15 | The tiebreaker: combined points in the title game, asked when that game becomes pickable. `EnterTiebreaker` gates on a handle; this needs its own action |
+| Jan 15 | The tiebreaker: combined points in the title game, asked when that game becomes pickable. **Promised on the Standings card**, and it decides the gift card, so it cannot slip. Still to settle when it is built: two equally close guesses. `EnterTiebreaker` gates on a handle; this needs its own action |
 | Jan 26 | Settlement: one run after the title game is final, confirmed entries only, then the announcement. Unset `CFB_SKIN` |
 | After Jan 26 | Decide, with the bowl numbers in hand, whether the lobby and rooms come back next season. Slice 9 hid them; it did not settle this |
 
@@ -785,15 +785,12 @@ on Dec 18 or the existing activity numbers will overstate all of it.
 
 ## Open questions for the user
 
-1. **A tie for first in the Global Bowl Challenge.** The title-game tiebreaker
-   (Jan 15) is planned and not built. Until it is settled no screen promises a
-   rule.
-2. **Success, in numbers, written down before launch.** A suggestion to argue
+1. **Success, in numbers, written down before launch.** A suggestion to argue
    with: 40 players with a pick by Dec 20, 25 of them new accounts, and 60% of
    those still picking on Jan 1.
-3. **The advisor routine during bowl season:** pause it, or accept weekly
+2. **The advisor routine during bowl season:** pause it, or accept weekly
    preflight noise.
-4. **The thank-you's copy:** the draft in slice 7a, and whether it owns that
+3. **The thank-you's copy:** the draft in slice 7a, and whether it owns that
    championship week had no slate.
 
 ## Rules to record when the work lands
