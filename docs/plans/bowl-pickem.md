@@ -722,7 +722,7 @@ Bowl. Nobody has been told: the invite has not gone out.
 
 | What | Needed by |
 |---|---|
-| More UI work, which the founder wants before the invite | The invite |
+| More UI work, which the founder wants before the invite: [bowl-season-refresh.md](bowl-season-refresh.md) | The invite |
 | The founder's friends-and-family group, a test send, the opening mail (no `--groups`), the group link | Mon Dec 14 at the latest |
 | CFB-153, then CFB-154 (a Redis stall 500s the door and the sign-in link) | The invite, if quick |
 | Slice 8: reminders and the deadline nudge | Thu Dec 17 |
