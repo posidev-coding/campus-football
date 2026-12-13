@@ -55,3 +55,6 @@ our own database — never a feed.
 
 ## Install dismissal is device state in user-namespaced localStorage
 The install banner's dismissal is `$persist(false).as('cfb.install.dismissed.' + userId)` — localStorage, never a table or cookie: install state is a property of the DEVICE (a new phone should hear the pitch again), and the user-id namespace keeps two people on one shared phone from answering for each other. The banner renders only for members with hasToured() — the tour's install stop pitches first. The verify callout deliberately uses SESSIONSTORAGE instead, because it must return next session.
+
+## visualViewport.offsetTop goes negative on an iOS pull; never subtract it raw
+The tab bar lifts by clientHeight - height - offsetTop. An overscroll reports a NEGATIVE offsetTop, which adds: the bar climbed by the length of the pull, and a pull to refresh froze it there (Dec 13, 2026). Clamp it: Math.max(0, offsetTop). The blur iOS 27 lays over the top of an installed app is WebKit bug 301994, drawn above the page; no z-index or overlay of ours reaches it.
