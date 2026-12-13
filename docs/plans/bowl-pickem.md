@@ -676,8 +676,8 @@ is color and ornament. Deleting any pick'em feature: slice 9 hides.
 | Mon Dec 7 | **Done:** CFB-169, Slice 1, CFB-170, Slices 2 and 3 |
 | Tue Dec 8 | **Done:** Slice 4, Slice 2b landed on `main` |
 | Thu Dec 10 | **Done:** Slice 5. Slice 6 running |
-| Fri Dec 11 | **Done:** Slices 6, 7 and 9, the book's line on the card (#272), the moving line and its close (#273). Still to do: the slate's first day, **then** build the house slate in production: `--dry`, read it, `--force`. CFB-153, then CFB-154 |
-| Sat Dec 12 | Slice 10. Device pass. Rehearse the door in production: `BOWL_OPEN` on in the evening, unannounced |
+| Fri Dec 11 | **Done:** Slices 6, 7 and 9, the book's line on the card (#272), the moving line and its close (#273) |
+| Sat Dec 12 | **Done:** the slate's first day (#274), and **the house slate is built in production** (8:49pm ET): 44 games, 37 with a line, 192 points before upset bonuses, the four early games left off by name. Still to do: rehearse the door in production with `BOWL_OPEN` on, unannounced, as the device pass. CFB-153, then CFB-154 |
 | Sun Dec 13 | The founder creates the two Bowl Groups. Send the opening. Share the group links wherever those groups already talk |
 | Mon Dec 14 | Slice 8. CFB-162 |
 | Thu Dec 17 | The first reminder goes out in the evening, for Friday's 11:00am lock |
@@ -687,8 +687,8 @@ CFB-153, CFB-154 and CFB-162 have no day of their own. They go in the gaps
 while a slice waits on a merge, by the deadlines in
 [Slice 0](#slice-0--four-fixes-on-five-board-cards-fitted-around-the-slices).
 
-**What the opening needs, in order:** CFB-153 and CFB-154, the slate's first
-day, the house slate in production, the rehearsal. Slice 10 is not on
+**What the opening still needs, in order:** the rehearsal, then CFB-153 and
+CFB-154 if they are quick. The slate is built.
 that list. If it is not merged by Saturday evening it ships after the opening,
 and it does not move anything above it.
 
