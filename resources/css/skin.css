@@ -50,6 +50,10 @@
     --skin-frost: #0b5c96;
     --skin-pine: #14513a;
 
+    /* Type on the pine card, and on the gold button it holds. */
+    --skin-on-pine: #cfe5da;
+    --skin-on-gold: #221600;
+
     /* Where you are: a lit bulb on the chrome. */
     --skin-lit: #ffd166;
 
@@ -77,12 +81,16 @@
     --skin-page: var(--skin-snow);
     --skin-far: #cfe0ef;
     --skin-card: #ffffff;
+
+    /* The reader's own row, on that card. */
+    --skin-me: #fff3d6;
 }
 
 :root[data-skin].dark {
     --skin-page: var(--skin-night);
     --skin-far: #1d3352;
     --skin-card: #13233b;
+    --skin-me: #2b2a1c;
 }
 
 /* A scene bleeds to the edges of the window from inside a centered column,
@@ -266,15 +274,15 @@
     }
 }
 
-/* Over a full scene the bar IS the top of that sky: one color down the seam
-   and no bank between the two, because the scene ends in its own. */
-:root[data-skin]:has([data-bowl-hero]) [data-skin-chrome='header'] {
+/* Over a full-bleed scene the bar IS the top of that sky: one color down the
+   seam and no bank between the two, because the scene ends in its own. */
+:root[data-skin]:has([data-bowl-hero], [data-bowl-bar]) [data-skin-chrome='header'] {
     background-color: var(--skin-sky-1);
     box-shadow: 0 0 0 100vmax var(--skin-sky-1);
 }
 
-:root[data-skin]:has([data-bowl-hero]) [data-skin-chrome='header']::before,
-:root[data-skin]:has([data-bowl-hero]) [data-skin-chrome='header']::after {
+:root[data-skin]:has([data-bowl-hero], [data-bowl-bar]) [data-skin-chrome='header']::before,
+:root[data-skin]:has([data-bowl-hero], [data-bowl-bar]) [data-skin-chrome='header']::after {
     display: none;
 }
 
@@ -444,6 +452,43 @@
    its gray thins out in their glow. */
 :root[data-skin] [data-bowl-hero-pitch]:last-child {
     color: var(--skin-snow);
+}
+
+/* THE TOP OF A SEATED BOWL SCREEN (x-bowl-bar): one row of the same night
+   over the low strip, bled to the edges the same way. */
+:root[data-skin] [data-bowl-bar] {
+    margin: -1.25rem calc(50% - 50vw) 0;
+    padding: 0.875rem calc(50vw - 50%) max(82px, 5.695vw);
+    border-radius: 0;
+
+    /* Its lower half is the snow it ends in: the scene covers both, and a
+       fraction of a pixel under the bank is then page and not a line of sky. */
+    background: linear-gradient(var(--skin-sky-1) 50%, var(--skin-page) 50%);
+    box-shadow: none;
+}
+
+/* THE READER'S OWN ROW in the bowl standings: lit, like their bulbs, rather
+   than the blue every other screen marks a reader with. */
+:root[data-skin] [data-bowl-me] {
+    background-color: var(--skin-me);
+    box-shadow: inset 3px 0 0 var(--skin-gold);
+}
+
+/* PLAY YOUR OWN PEOPLE: the pine card and its gold button. Flux paints a
+   primary button with the accent, so the card re-points it for itself. */
+:root[data-skin] [data-bowl-start] {
+    --color-accent: var(--skin-gold);
+    --color-accent-foreground: var(--skin-on-gold);
+    background-color: var(--skin-pine);
+    box-shadow: none;
+}
+
+:root[data-skin] [data-bowl-start-pitch] {
+    color: var(--skin-on-pine);
+}
+
+:root[data-skin].dark [data-bowl-start] input::placeholder {
+    color: var(--skin-on-pine);
 }
 
 /* HOME'S DOOR TO THAT SCREEN (x-pickem-teaser while the bowl is open): the

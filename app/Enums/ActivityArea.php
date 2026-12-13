@@ -13,7 +13,7 @@ use App\Support\Navigation;
  * cohort's first month. Five bits in a tinyint, and `areas & 4` is the whole
  * query.
  *
- * The values match the bottom tab bar because that is the app's own model of
+ * The values match the regular season's bottom tab bar because that is the app's own model of
  * where you are, and the route to area mapping is READ FROM
  * `Navigation::areas()` rather than copied here. A second map is a map that
  * drifts: a route added to the nav next month would keep lighting its tab and
@@ -53,7 +53,7 @@ enum ActivityArea: int
      * stop matching last week's. The outer list is unconditional, and it is
      * the same list `currentArea()` lights the tab bar from.
      *
-     * One exception, and it is not a per-viewer one: `bowl` and `bowl.group`
+     * One exception, and it is not a per-viewer one: the `bowl` routes
      * belong to Picks only while App\Support\Bowl says the bowl pick'em is
      * open (bowl-pickem.md, slice 9). That answer is a config value and the
      * calendar — the same for a guest, a member and the console — so a
@@ -102,6 +102,9 @@ enum ActivityArea: int
             'home' => self::Home,
             'scores' => self::Scores,
             'picks' => self::Picks,
+            // Standings is its own tab while the bowl pick'em is open, and
+            // the same feature: a sixth bit would split one product in two.
+            'board' => self::Picks,
             'league' => self::League,
             'account' => self::Account,
             default => null,

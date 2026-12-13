@@ -27,6 +27,13 @@ namespace App\Support;
  * exist before the product does. The tab bar sizes itself from the count
  * rather than hardcoding it, which is what made the addition a one-entry
  * change.
+ *
+ * AREAS are not quite TABS. While the bowl pick'em is open the bar reads
+ * Home · Picks · Standings · Scores · Account (bowl-season-refresh.md,
+ * checkpoint 2): League is still an area, so its pages keep their strip, its
+ * filter keeps its memory and its views keep their bit, but it is `hidden`
+ * from the bars. {@see tabs()} is what a bar renders; everything else asks
+ * {@see areas()}.
  */
 class Navigation
 {
@@ -48,12 +55,26 @@ class Navigation
      *     route: string,
      *     routes: list<string>,
      *     sections: list<array{route:string, label:string, routes?:list<string>, more?:bool}>,
-     *     guest: bool
+     *     guest: bool,
+     *     hidden?: bool
      * }>
      */
     public static function areas(): array
     {
         return self::$memo[(string) (auth()->id() ?? 'guest')] ??= self::build();
+    }
+
+    /**
+     * The areas a tab bar shows: all of them, except one marked `hidden`.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function tabs(): array
+    {
+        return array_values(array_filter(
+            self::areas(),
+            fn (array $area): bool => ! ($area['hidden'] ?? false),
+        ));
     }
 
     public static function flush(): void
@@ -68,14 +89,15 @@ class Navigation
          * WHILE THE BOWL PICK'EM IS OPEN the Picks tab IS the bowl screen and
          * nothing else (bowl-pickem.md, slice 9): it points at /bowl, /bowl
          * and /bowl/{code} light it, and the strip is gone — its four chips
-         * are doors to a weekly game that is dark. Asked once per build, and
+         * are doors to a weekly game that is dark. The Standings tab joins
+         * it and League steps out of the bars. Asked once per build, and
          * the config half is asked first (App\Support\Bowl), so the regular
          * season spends no query here. Closed, every key below is exactly
          * what it was before the slice.
          */
         $bowl = Bowl::isOpen();
 
-        return [
+        $areas = [
             [
                 'key' => 'home',
                 'label' => 'Home',
@@ -216,6 +238,9 @@ class Navigation
                     ['route' => 'recruiting', 'label' => 'Recruiting', 'more' => true],
                 ],
                 'guest' => true,
+                // Out of the bars, not out of the app: every League page
+                // answers at its own address, under its own strip.
+                'hidden' => $bowl,
             ],
             [
                 'key' => 'account',
@@ -242,6 +267,34 @@ class Navigation
                 'guest' => true,
             ],
         ];
+
+        return $bowl ? self::forBowlSeason($areas) : $areas;
+    }
+
+    /**
+     * The same areas in the order the bowl season's bar reads, with Standings
+     * beside Picks. Its key is `board` because `standings` is already League's
+     * route and its first section.
+     *
+     * @param  list<array<string, mixed>>  $areas
+     * @return list<array<string, mixed>>
+     */
+    private static function forBowlSeason(array $areas): array
+    {
+        $areas = collect($areas)->keyBy('key')->put('board', [
+            'key' => 'board',
+            'label' => 'Standings',
+            'icon' => 'chart-bar',
+            'route' => 'bowl.standings',
+            'routes' => ['bowl.standings'],
+            'sections' => [],
+            'guest' => true,
+        ]);
+
+        return array_map(
+            fn (string $key): array => $areas[$key],
+            ['home', 'picks', 'board', 'scores', 'league', 'account'],
+        );
     }
 
     /**

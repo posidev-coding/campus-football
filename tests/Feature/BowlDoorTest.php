@@ -278,8 +278,8 @@ describe('not open yet', function () {
             ->assertDontSeeHtml('data-bowl-closed')
             ->assertSeeHtml('data-bowl-seated');
 
-        // Slice 6 moved "Start a group" onto the Groups tab.
-        $this->actingAs($admin)->get(route('bowl', ['view' => 'groups']))
+        // "Start a group" is on the Standings screen.
+        $this->actingAs($admin)->get(route('bowl.standings'))
             ->assertOk()
             ->assertSeeHtml('data-bowl-start');
     });

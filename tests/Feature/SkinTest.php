@@ -299,12 +299,13 @@ describe('wearing a skin', function () {
             // z-index -1 is over its surface and under its words.
             ->and($door)->toMatch('/class="[^"]*\bisolate\b[^"]*"[^>]*data-bowl-hero>\s*(?:<!--.*?-->\s*)*<div aria-hidden="true" data-skin-scene="hero"/s');
 
-        // Seated: tabs first and no band, so no field either.
+        // Seated: the low strip, under each screen's name.
         [$house] = bowlHouse();
         $user = User::factory()->create();
         GroupMember::factory()->create(['group_id' => $house->id, 'user_id' => $user->id]);
 
-        expect($scenes($this->actingAs($user)->get(route('bowl'))->assertOk()->getContent()))->toBe([]);
+        expect($scenes($this->actingAs($user)->get(route('bowl'))->assertOk()->getContent()))->toBe(['strip'])
+            ->and($scenes($this->get(route('bowl.standings'))->assertOk()->getContent()))->toBe(['strip']);
     });
 
     it('leaves nothing of the old ornaments on a page', function () {
@@ -488,6 +489,10 @@ describe('the stylesheet', function () {
         [$cold300] = skinValues('--skin-cold-300');
         [$cold400] = skinValues('--skin-cold-400');
         [$cold500] = skinValues('--skin-cold-500');
+        [$cold600] = skinValues('--skin-cold-600');
+        [$meLight, $meNight] = skinValues('--skin-me');
+        [$onPine] = skinValues('--skin-on-pine');
+        [$onGold] = skinValues('--skin-on-gold');
         [$blue50] = skinValues('--color-blue-50');
         [$blue400] = skinValues('--color-blue-400');
         [$blue700] = skinValues('--color-blue-700');
@@ -525,6 +530,14 @@ describe('the stylesheet', function () {
             'where you are, lit on midnight' => [$lit, $midnight],
             'where you are, lit over a scene' => [$lit, $skyTop],
             'white on the pine card' => ['#ffffff', $pine],
+            'quiet type on the pine card' => [$onPine, $pine],
+            'the group name\'s placeholder on the pine card, night' => [$onPine, skinBlend('#ffffff', $pine, 0.1)],
+            'the gold button on the pine card' => [$onGold, $gold],
+            'the reader\'s row, light' => [$night, $meLight],
+            'the reader\'s quiet type, light' => [$cold600, $meLight],
+            'the reader\'s row, night' => [$snow, $meNight],
+            'the reader\'s quiet type, night' => [$cold300, $meNight],
+            'the bar\'s title and tally, as low in the sky as they come' => ['#ffffff', $skyLow],
             'the band\'s title at the top of the sky' => ['#ffffff', $skyTop],
             'the band\'s pitch at the bottom of its words' => [$cold300, $skyLow],
             'the band\'s eyebrow at the bottom of its words' => [$gold, $skyLow],

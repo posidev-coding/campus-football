@@ -96,6 +96,7 @@ class Rail
         // The invite landing: one card, one decision — focus.
         'pickem.join' => [],
         // One table each; the width belongs to the names.
+        'bowl.standings' => [],
         'pickem.leaderboard' => [],
         'pickem.history' => [],
     ];

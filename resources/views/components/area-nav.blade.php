@@ -11,7 +11,7 @@
     in one bar is noise.
 --}}
 <nav {{ $attributes->class(['items-center gap-0.5']) }} aria-label="Areas">
-    @foreach (Navigation::areas() as $area)
+    @foreach (Navigation::tabs() as $area)
         @continue($area['key'] === 'account')
 
         @php $current = Navigation::isCurrent($area); @endphp

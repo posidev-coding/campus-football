@@ -88,5 +88,5 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Models/Slate.php,resources/views/livewire/group.blade.php,resources/views/livewire/pickem-home.blade.php,app/Support/** | .ai/rules/views-livewire-support.md |
 | app/Actions/PublishSlate.php,app/Support/Cadence.php,app/Models/Slate.php,resources/views/livewire/group.blade.php,resources/views/livewire/pickem-home.blade.php,app/Actions/MergeGroups.php | .ai/rules/views-livewire-views-livewire.md |
 | app/Enums/ContestMode.php,app/Enums/LobbyFlavor.php,resources/views/livewire/group.blade.php,resources/views/livewire/join.blade.php | .ai/rules/views-livewire.md |
-| resources/views/livewire/bowl.blade.php,resources/views/components/bowl-card.blade.php,resources/views/partials/bowl-days.blade.php | .ai/rules/views-partials.md |
+| resources/views/livewire/bowl.blade.php,resources/views/livewire/bowl-standings.blade.php,app/Livewire/Concerns/PlaysBowl.php,resources/views/components/bowl-card.blade.php,resources/views/partials/bowl-days.blade.php | .ai/rules/views-partials.md |
 | resources/views/**, resources/css/** | .ai/rules/views.md |
