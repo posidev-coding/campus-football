@@ -49,6 +49,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Support/SlateFeasibility.php,app/Support/PickemPulse.php,resources/views/livewire/slate-builder.blade.php,resources/views/components/group-card.blade.php,resources/views/livewire/group.blade.php,resources/views/livewire/pickem-home.blade.php,app/Actions/AutoPublishStandardSlate.php | .ai/rules/livewire-actions.md |
 | app/Livewire/**, resources/views/livewire/**, resources/views/components/** | .ai/rules/livewire-alpine.md |
 | app/Support/Voice.php,app/Notifications/VerifyEmailNotification.php,resources/views/livewire/verify-callout.blade.php,resources/views/livewire/auth/** | .ai/rules/livewire-auth.md |
+| app/Support/Remember.php,app/Http/Middleware/ThrottleUnlessStoreDown.php,app/Livewire/Concerns/**,resources/views/livewire/** | .ai/rules/livewire-concerns-views-livewire.md |
 | resources/views/livewire/**,app/Livewire/** | .ai/rules/livewire-livewire.md |
 | app/Support/WeekTrends.php,resources/views/livewire/group.blade.php,app/Models/Slate.php | .ai/rules/livewire-models.md |
 | resources/views/livewire/pickem-home.blade.php,resources/views/livewire/lobby.blade.php,app/Support/Lobby.php,routes/web.php | .ai/rules/livewire-support.md |

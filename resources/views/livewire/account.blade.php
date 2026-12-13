@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\CfbCalendar;
 use App\Support\ImageUpload;
 use App\Support\PhoneNumber;
+use App\Support\Remember;
 use App\Support\Voice;
 use Flux\Flux;
 use App\Notifications\VerifyPhoneNotification;
@@ -132,11 +133,14 @@ new class extends Component
     /**
      * Is there a code outstanding? Drives whether the form asks for a number or
      * for the digits we just sent to it.
+     *
+     * Null when the cache cannot be reached: the code is held nowhere else, so
+     * neither answer is known, and the form shows neither step.
      */
     #[Computed]
-    public function awaitingCode(): bool
+    public function awaitingCode(): ?bool
     {
-        return Cache::has($this->codeKey());
+        return Remember::orUnknown($this->codeKey(), fn (): bool => Cache::has($this->codeKey()));
     }
 
     /**
@@ -859,7 +863,7 @@ new class extends Component
                 </div>
 
                 <flux:error name="sms_opt_in" />
-            @elseif ($this->awaitingCode)
+            @elseif (($awaitingCode = $this->awaitingCode) === true)
                 <form wire:submit="confirmPhoneCode" class="flex flex-col gap-2">
                     <flux:input
                         wire:model="phone_code"
@@ -875,7 +879,7 @@ new class extends Component
                         <flux:button wire:click="removePhone" size="sm" variant="ghost">Cancel</flux:button>
                     </div>
                 </form>
-            @else
+            @elseif ($awaitingCode === false)
                 <form wire:submit="sendPhoneCode" class="flex flex-col gap-2">
                     {{-- `inputmode="tel"` raises the phone keypad rather than the
                          full keyboard, which is the difference between typing a

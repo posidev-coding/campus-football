@@ -3,6 +3,7 @@
 use App\Actions\RecordActivity;
 use App\Http\Middleware\EndStaleSessions;
 use App\Http\Middleware\RecordPageView;
+use App\Http\Middleware\ThrottleUnlessStoreDown;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -29,6 +30,14 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        /*
+         * The framework's own throttle, except that a GET whose limiter cannot
+         * reach Redis is let through instead of answered with a 500. Over the
+         * built-in alias rather than a new name, so every `throttle:*` gets
+         * it, including the one Livewire puts on its upload route.
+         */
+        $middleware->alias(['throttle' => ThrottleUnlessStoreDown::class]);
+
         /*
          * Ends a session its account has ended — the half of an emailed
          * sign-in link's "sign out everywhere else" that runs on every

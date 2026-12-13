@@ -3,20 +3,34 @@
 use App\Actions\PublishSlate;
 use App\Enums\ContestMode;
 use App\Enums\Poll;
+use App\Http\Middleware\EnsureOpsToken;
+use App\Http\Middleware\ThrottleUnlessStoreDown;
 use App\Jobs\FetchArticleStory;
+use App\Jobs\FetchAthleteGameLog;
+use App\Jobs\FetchGameSummary;
 use App\Jobs\SyncTeamNews;
 use App\Models\Article;
+use App\Models\Athlete;
 use App\Models\BrandSetting;
+use App\Models\Game;
+use App\Models\GameSummary;
 use App\Models\Ranking;
 use App\Models\Recruit;
+use App\Models\SignInLinkUse;
 use App\Models\Team;
+use App\Models\User;
 use App\Support\Remember;
+use App\Support\SignInLink;
+use App\Support\StatAnswer;
+use Illuminate\Cache\RateLimiter;
+use Illuminate\Http\Request;
 use Illuminate\Redis\RedisManager;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Redis;
+use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
 
 /*
@@ -33,6 +47,12 @@ use Livewire\Livewire;
  * without the first line. And the manager snapshots its config at
  * construction, so `config()->set()` on a connection changes nothing — a test
  * written that way passes against a perfectly healthy Redis.
+ *
+ * The rate limiter is the same trap once more: a singleton, resolved at boot by
+ * RateLimiter::for('ops'), still holding the `array` store it was built with.
+ * Until it is handed the broken store too, every throttle here is healthy and
+ * an unguarded one passes (CFB-153). Swapped in place, because rebuilding it
+ * would drop the named limiters registered at boot.
  */
 function breakCacheStore(): void
 {
@@ -47,6 +67,10 @@ function breakCacheStore(): void
     Redis::clearResolvedInstances();
     Cache::forgetDriver('redis');
     config(['cache.default' => 'redis']);
+
+    (function (): void {
+        $this->cache = Cache::store('redis');
+    })->call(app(RateLimiter::class));
 }
 
 describe('the layout, while the cache store is down', function () {
@@ -259,6 +283,180 @@ describe('the data screens, while the cache store is down', function () {
         Log::shouldHaveReceived('warning')
             ->withArgs(fn (string $message, array $context) => $context['key'] === "article:story:dispatched:{$article->id}")
             ->once();
+    });
+});
+
+describe('a throttled route, while the limiter cannot reach its store (CFB-153)', function () {
+    it('opens a sign-in link instead of a 500, and says so', function () {
+        $url = SignInLink::requested(User::factory()->create(['first_name' => 'Pat']));
+
+        Log::spy();
+        breakCacheStore();
+
+        // The real page, with a name only the account row can supply.
+        $this->get($url)->assertOk()->assertSee('Sign me in')->assertSee('Pat');
+
+        Log::shouldHaveReceived('warning')
+            ->withArgs(fn (string $message, array $context) => str_contains($message, 'Cache store unavailable on limit')
+                && $context['key'] === 'throttle:sign-in/{user}/{nonce}')
+            ->once();
+    });
+
+    it('still refuses a write it cannot count', function () {
+        // Failing open is for reads. The POST spends the link and signs
+        // somebody in, so a limiter that cannot count attempts refuses it.
+        $url = SignInLink::requested(User::factory()->create());
+        breakCacheStore();
+
+        $this->post($url)->assertServerError();
+
+        $this->assertGuest();
+        expect(SignInLinkUse::count())->toBe(0);
+    });
+
+    it('leaves the ops token as the lock it always was', function () {
+        config(['cfb.ops_token' => str_repeat('a-long-ops-token-', 3)]);
+        breakCacheStore();
+
+        $this->getJson(route('ops.issues.ready'), [EnsureOpsToken::HEADER => 'a-wrong-token-that-is-long-enough-to-look-real'])
+            ->assertUnauthorized();
+    });
+
+    it('rethrows what the route itself threw, and never runs it twice', function () {
+        // Straight at the middleware: through the router, the route's own
+        // exception is already a response by the time it gets back here.
+        $ran = 0;
+        $request = Request::create('/__throttled');
+        $request->setRouteResolver(fn () => Route::get('/__throttled', fn () => 'ok'));
+
+        expect(function () use ($request, &$ran) {
+            app(ThrottleUnlessStoreDown::class)->handle($request, function () use (&$ran) {
+                $ran++;
+
+                throw new RedisException('the route, not the limiter');
+            }, 5, 1);
+        })->toThrow(RedisException::class, 'the route, not the limiter');
+
+        expect($ran)->toBe(1);
+    });
+
+    it('hands back a finished write when only the headers could not be counted', function () {
+        // The store goes away DURING the request: the attempt was counted and
+        // the work is done, so a 500 here would invite a retry of it.
+        $ran = 0;
+        Route::post('/__throttled', function () use (&$ran) {
+            $ran++;
+            breakCacheStore();
+
+            return response('done');
+        })->middleware('throttle:5,1');
+
+        $this->post('/__throttled')->assertOk()->assertSee('done');
+
+        expect($ran)->toBe(1);
+    });
+
+    it('still limits on a healthy store', function () {
+        Route::get('/__throttled', fn () => 'ok')->middleware('throttle:1,1');
+
+        $this->get('/__throttled')->assertOk()->assertHeader('X-RateLimit-Remaining', 0);
+        $this->get('/__throttled')->assertTooManyRequests();
+    });
+});
+
+describe('a signed-in screen that asks the store directly while it is down (CFB-153)', function () {
+    beforeEach(function () {
+        config(['cfb.ai_enabled' => true, 'cfb.ai_answers' => true]);
+        $this->reader = User::factory()->create(['first_name' => 'Pat']);
+    });
+
+    it('renders :dataset without offering a question it cannot count', function (string $route) {
+        // Pinned on a healthy store first, so the absence below is the outage
+        // and not an example pad this reader was never going to be shown.
+        $this->actingAs($this->reader)->get(route($route))->assertOk()->assertSee('askExample(0)', escape: false);
+
+        Log::spy();
+        breakCacheStore();
+
+        $this->get(route($route))->assertOk()->assertDontSee('askExample(0)', escape: false);
+
+        Log::shouldHaveReceived('warning')
+            ->withArgs(fn (string $message, array $context) => str_contains($message, 'Cache store unavailable')
+                && $context['key'] === 'ai-answer:'.$this->reader->id)
+            ->atLeast()->once();
+    })->with(['Home' => 'home', 'search' => 'search']);
+
+    it('never lets an uncounted question through to the model', function () {
+        breakCacheStore();
+
+        // The tap is where the bill is, so this gate does NOT fail open.
+        expect(fn () => app(StatAnswer::class)->for('how many passing yards does Mensah have?', $this->reader))
+            ->toThrow(RedisException::class);
+    });
+
+    it('renders Account, and claims neither that a code is out nor that none is', function () {
+        $this->actingAs($this->reader)->get(route('account'))->assertOk()->assertSee('sendPhoneCode', escape: false);
+
+        Log::spy();
+        breakCacheStore();
+
+        $this->get(route('account'))
+            ->assertOk()
+            ->assertSee('Pat')
+            ->assertDontSee('wire:submit="sendPhoneCode"', escape: false)
+            ->assertDontSee('wire:submit="confirmPhoneCode"', escape: false);
+
+        Log::shouldHaveReceived('warning')
+            ->withArgs(fn (string $message, array $context) => $context['key'] === 'phone-verify:'.$this->reader->id)
+            ->once();
+    });
+});
+
+describe('a page that queues its own refresh, while the store is down (CFB-153)', function () {
+    beforeEach(function () {
+        Queue::fake();
+        Log::spy();
+    });
+
+    it('renders a game from the box score it holds, and skips fetching a newer one', function () {
+        // Finished, with a summary that predates the final: due a fetch, and
+        // holding an attendance nothing else on the page can print.
+        $game = Game::factory()->create(['status' => 'post', 'completed' => true]);
+        GameSummary::create(['game_id' => $game->id, 'attendance' => 92746, 'is_final' => false, 'synced_at' => now()]);
+        breakCacheStore();
+
+        $this->get(route('game', $game))->assertOk()->assertSee('92,746');
+
+        Queue::assertNotPushed(FetchGameSummary::class);
+        Log::shouldHaveReceived('warning')
+            ->withArgs(fn (string $message, array $context) => $context['key'] === "game:summary:{$game->id}")
+            ->once();
+    });
+
+    it('renders a player, and does not wait on a refresh that never left', function () {
+        $athlete = Athlete::factory()->create(['game_log_fetched_at' => null]);
+        breakCacheStore();
+
+        // A browser's agent, because a crawler's view never queues at all and
+        // would pass this with nothing guarded.
+        $this->withHeader('User-Agent', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1')
+            ->get(route('player', $athlete))
+            ->assertOk()
+            ->assertSee($athlete->display_name)
+            ->assertSee('wire:click="refreshGameLog"', escape: false);
+
+        Queue::assertNotPushed(FetchAthleteGameLog::class);
+        Log::shouldHaveReceived('warning')
+            ->withArgs(fn (string $message, array $context) => $context['key'] === "player:log:{$athlete->id}")
+            ->once();
+    });
+
+    it('survives a gate that opens and a lock that does not', function () {
+        // The gate is on `cache` and a unique lock is on `default`: one of the
+        // two connects can fail alone, after oncePer() has already claimed.
+        expect(Remember::oncePer('probe:gate', 60, fn () => throw new RedisException('the lock connection')))->toBeFalse()
+            ->and(fn () => Remember::oncePer('probe:other', 60, fn () => throw new RuntimeException('a real fault')))
+            ->toThrow(RuntimeException::class, 'a real fault');
     });
 });
 
