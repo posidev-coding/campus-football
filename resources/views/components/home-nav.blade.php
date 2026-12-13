@@ -18,7 +18,7 @@
     comes back as `pt-3` INSIDE, so it belongs to the bar rather than being
     space the bar sits below.
 --}}
-<div {{ $attributes->class(['-mt-5 flex items-center justify-between gap-3 pt-3 sm:hidden']) }}>
+<div @if (App\Support\Skin::current() !== null) data-skin-chrome="brand" @endif {{ $attributes->class(['-mt-5 flex items-center justify-between gap-3 pt-3 sm:hidden']) }}>
     <a href="{{ route('home') }}" wire:navigate class="min-w-0">
         <x-brand.lockup size="md" />
     </a>

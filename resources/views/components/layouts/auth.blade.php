@@ -15,6 +15,11 @@
         hidden
     ></div>
 
+    {{-- The seasonal skin's field across the top; nothing with no skin. It
+         comes before Back and the form because skin.css makes room for it in
+         the siblings that follow it. --}}
+    <x-skin.scene size="strip" />
+
     {{-- The way OUT. Installed to a home screen there is no browser chrome,
          so a guest who tapped "Log in" and changed their mind was stuck: the
          lockup below does link home, but nothing about a logo says so. Same

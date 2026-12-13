@@ -472,6 +472,10 @@ Route::match(['get', 'post'], 'webhooks/sms/status', SmsStatusWebhookController:
 if (app()->isLocal()) {
     Route::view('__device', 'dev.device')->name('dev.device');
 
+    // The seasonal skin's two pictures, laid out for export. Local-only like
+    // the harness above; the view says how to run it.
+    Route::view('__skin-art', 'dev.skin-art')->name('dev.skin-art');
+
     /*
      * Signs the browser in as a fixture user and lands on the harness, so
      * member-only chrome (tour, verify nudge, wallet) is reachable at phone

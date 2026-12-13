@@ -47,6 +47,8 @@
         data-bowl-teaser
         {{ $attributes->class(['group/door flex items-center gap-3 rounded-2xl bg-zinc-900 px-4 py-3.5 text-white transition hover:brightness-110 dark:ring-1 dark:ring-white/10 dark:ring-inset']) }}
     >
+        <x-skin.scene size="strip" />
+
         <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2">
                 <flux:icon name="check-badge" variant="mini" class="shrink-0 text-brand-lager" />

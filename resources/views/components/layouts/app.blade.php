@@ -101,7 +101,7 @@
             {{-- The skin's handle on this bar, rendered only while a skin
                  is worn. `strip` says whether the bar holds a section strip
                  below `sm` — exactly the condition the bottom border below
-                 rides — so the snow cap shows where the rule does. --}}
+                 rides — so the snowbank lies where the rule does. --}}
             @if ($skin !== null) data-skin-chrome="header" data-skin-strip="{{ $hasSections ? 'yes' : 'no' }}" @endif
             @class([
                 'sticky top-0 z-40 border-zinc-200 bg-white/85 pt-[env(safe-area-inset-top)] backdrop-blur sm:border-b dark:border-zinc-800 dark:bg-zinc-950/85',
@@ -234,10 +234,6 @@
             {{-- Sections for the CURRENT area only. Renders nothing when the
                  area has a single screen, or outside every area. --}}
             <x-section-nav />
-
-            {{-- Snow along the bar's lower edge. Hangs BELOW the bar, over
-                 the page's own top padding, so it never sits on a control. --}}
-            <x-skin.ornament name="snowcap" />
         </header>
 
         {{-- The bottom pad counts the tab bar's own safe-area padding too — the

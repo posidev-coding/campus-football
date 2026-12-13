@@ -661,6 +661,8 @@ day to send.
   panel, the app icon, the favicon and the boot splash. Installed copies
   cache those, and most members are on an installed copy.
 - **Two settings, because Christmas ends and bowl season does not.**
+  *Superseded Dec 13 by [bowl-season-refresh.md](bowl-season-refresh.md):
+  `holiday` is the only skin, and it stays on until Jan 26.*
   `holiday` is winter plus Christmas touches; `winter` is the same skin
   without them. Winter carries it: snow, evergreen, a cold night with warm
   light. Christmas-only symbols live in the `holiday` layer alone, so they
@@ -695,7 +697,6 @@ color or add an ornament.
 | By | What |
 |---|---|
 | Dec 19 | Confirm the evening sync puts quarterfinal teams on the slate the night the first round ends |
-| Dec 27 | Set `CFB_SKIN` from `holiday` to `winter` |
 | Jan 15 | The tiebreaker: combined points in the title game, asked when that game becomes pickable. `EnterTiebreaker` gates on a handle; this needs its own action |
 | Jan 26 | Settlement: one run after the title game is final, confirmed entries only, then the announcement. Unset `CFB_SKIN` |
 | After Jan 26 | Decide, with the bowl numbers in hand, whether the lobby and rooms come back next season. Slice 9 hid them; it did not settle this |
@@ -722,14 +723,13 @@ Bowl. Nobody has been told: the invite has not gone out.
 
 | What | Needed by |
 |---|---|
-| More UI work, which the founder wants before the invite | The invite |
+| More UI work, which the founder wants before the invite: [bowl-season-refresh.md](bowl-season-refresh.md) | The invite |
 | The founder's friends-and-family group, a test send, the opening mail (no `--groups`), the group link | Mon Dec 14 at the latest |
 | CFB-153, then CFB-154 (a Redis stall 500s the door and the sign-in link) | The invite, if quick |
 | Slice 8: reminders and the deadline nudge | Thu Dec 17 |
 | CFB-162 (activity numbers overstate every graded game) | Fri Dec 18, 11:00am ET |
 | Live scores on the bowl screen | Fri Dec 18 |
 | `pickem:bowl-status`, the only measure of whether this worked | Sun Dec 20 |
-| `CFB_SKIN` from `holiday` to `winter` | Dec 27 |
 | The tiebreaker | Jan 15 |
 | Settlement and the announcement | Jan 26 |
 

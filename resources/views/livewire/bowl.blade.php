@@ -17,8 +17,10 @@ use App\Models\SlateGame;
 use App\Models\User;
 use App\Support\Bowl;
 use App\Support\BowlBoard;
+use App\Support\PageMeta;
 use App\Support\Placing;
 use App\Support\Seats;
+use App\Support\Skin;
 use App\Support\Voice;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\AuthenticationException;
@@ -132,6 +134,11 @@ new class extends Component
         $this->arrivedCode = $code === null ? null : Str::upper(trim($code));
         $this->view = $this->normalizedView($this->view);
         $this->openedAt = now()->toDateTimeString();
+
+        // What the link unfurls as. A Bowl Group's link travels by text, so
+        // this card is many people's first look. Null with no skin, and the
+        // slot then keeps the brand's own card.
+        app(PageMeta::class)->set(image: Skin::image('og-bowl'));
 
         if ($this->available && auth()->check()) {
             $this->seat();
