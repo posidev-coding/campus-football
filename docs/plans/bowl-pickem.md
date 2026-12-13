@@ -622,8 +622,8 @@ the lobby.
 
 ### Slice 10 — a winter coat
 
-Asked for on Dec 10. **Not built as of Dec 12, and since Dec 12 the invite
-waits for it** (the founder's call). The door can open and be rehearsed
+Asked for on Dec 10. **Merged Dec 13 (#275) and on in production as
+`holiday`.** Since Dec 12 the invite waits for it (the founder's call). The door can open and be rehearsed
 without it; the mail does not go out until the skin is on and has been looked
 at on a phone. The first lock is Fri Dec 18 at 11:00am ET, so every day the
 invite waits is a day fewer for people to arrive: Monday is the last sensible
@@ -706,24 +706,28 @@ the team picker and the handle claim on any bowl path. A lobby. Account
 merging. A new `UxSignal`. A change to what any screen does for the holidays:
 slice 10 is a skin, a copy fix and a polish pass on the invitee's path. Deleting any pick'em feature: slice 9 hides.
 
-## Where this stands (Sat Dec 12, 9pm ET)
+## Where this stands (Sun Dec 13, noon ET)
 
-**Built, merged and in production:** slices 1 to 7 and 9, the slate's first
-day, the book's line and its close, CFB-169 and CFB-170. The house slate is
-built: 44 games from Fri Dec 18.
+**Built, merged and in production:** slices 1 to 7, 9 and 10, the slate's
+first day, the book's line and its close, CFB-169 and CFB-170. The house
+slate is built: 44 games from Fri Dec 18.
+
+**The door is open and the holiday skin is on.** `/picks` lands on `/bowl`,
+a guest sees the form, and the slate under it starts with the Boca Raton
+Bowl. Nobody has been told: the invite has not gone out.
 
 **Not done:**
 
 | What | Needed by |
 |---|---|
-| The rehearsal with `BOWL_OPEN` on, and the two Bowl Groups | Sat Dec 12 or Sun Dec 13 |
-| Slice 10, the winter coat, then `CFB_SKIN=holiday` | The invite |
-| The invite: a test send, then the opening mail and the group links | Sun Dec 13, Mon Dec 14 at the latest |
+| More UI work, which the founder wants before the invite | The invite |
+| The two Bowl Groups, a test send, the opening mail, the group links | Mon Dec 14 at the latest |
 | CFB-153, then CFB-154 (a Redis stall 500s the door and the sign-in link) | The invite, if quick |
 | Slice 8: reminders and the deadline nudge | Thu Dec 17 |
 | CFB-162 (activity numbers overstate every graded game) | Fri Dec 18, 11:00am ET |
 | Live scores on the bowl screen | Fri Dec 18 |
 | `pickem:bowl-status`, the only measure of whether this worked | Sun Dec 20 |
+| `CFB_SKIN` from `holiday` to `winter` | Dec 27 |
 | The tiebreaker | Jan 15 |
 | Settlement and the announcement | Jan 26 |
 
