@@ -44,6 +44,7 @@ it. Use Boost's `get-absolute-url` before sharing a URL.
 
 ```bash
 php artisan test --compact --filter=SomeTest   # always run the affected tests
+php artisan test --parallel                    # the whole suite, once, before the PR
 vendor/bin/pint --dirty --format agent         # required after touching PHP
 npm run build                                  # required after touching Blade
 ```
@@ -270,9 +271,11 @@ Before relying on a package's API, confirm its installed version:
 
 Work is not done until these pass. In order:
 
-1. **`php artisan test --compact --filter=…`** on the affected tests, then the
-   suite if the change is broad. A new behavior needs a new or updated test —
-   this is not optional.
+1. **`php artisan test --compact --filter=…`** on the affected tests while you
+   build. Then the whole suite ONCE, right before the pull request, always with
+   `php artisan test --parallel` (about a minute; one at a time it is six). Docs,
+   copy and rule changes skip the suite. Never rerun a green suite on unchanged
+   code. A new behavior needs a new or updated test — this is not optional.
 2. **`vendor/bin/pint --dirty --format agent`** if any PHP changed. Never
    `--test`.
 3. **`npm run build`** if any Blade changed, or new Tailwind utilities will be

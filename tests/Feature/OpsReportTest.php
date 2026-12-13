@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\Schedule as ScheduleFacade;
  */
 
 beforeEach(function () {
-    Redis::connection('pulse')->flushdb();
+    flushTestRedis();
     scheduleAt('2026-09-05 18:00:00');
 
     // A pipeline that is running: both clickstream passes completed this

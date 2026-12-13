@@ -14,23 +14,6 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Point the app at a bucket-shaped disk without needing a bucket. Credentials
- * are never used: every assertion below that touches this is about the URL, and
- * url() is string building.
- */
-function useR2(): void
-{
-    config([
-        'cfb.upload_disk' => 'r2',
-        'filesystems.disks.r2.key' => 'test-key',
-        'filesystems.disks.r2.secret' => 'test-secret',
-        'filesystems.disks.r2.bucket' => 'test-bucket',
-        'filesystems.disks.r2.endpoint' => 'https://account.r2.cloudflarestorage.com',
-        'filesystems.disks.r2.url' => 'https://cdn.campusfootball.net',
-    ]);
-}
-
-/**
  * Uploads move to Cloudflare R2 on Laravel Cloud, whose own filesystem does not
  * survive a deploy. One config key chooses the disk, and these hold the two
  * things that key must never break: the shipped fallback, and the URL.

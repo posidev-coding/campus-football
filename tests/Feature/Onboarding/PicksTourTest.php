@@ -24,7 +24,7 @@ beforeEach(function () {
     // The funnel counts into a REAL Redis (database 15, pinned in
     // phpunit.xml) exactly as the app does — an abstraction that only
     // differs under test is where this class of bug hides.
-    Redis::connection('pulse')->flushdb();
+    flushTestRedis();
     $this->travelTo('2026-09-02 12:00:00');
 });
 

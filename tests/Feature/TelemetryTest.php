@@ -21,7 +21,6 @@ use App\Support\SyncSchedule;
 use App\Support\TelemetrySnapshot;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Redis;
 
 /*
  * The snapshot the maintenance advisor reads.
@@ -33,7 +32,7 @@ use Illuminate\Support\Facades\Redis;
  */
 
 beforeEach(function () {
-    Redis::connection('pulse')->flushdb();
+    flushTestRedis();
     $this->travelTo('2026-09-05 18:00:00');
 });
 

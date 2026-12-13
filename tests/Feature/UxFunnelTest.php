@@ -29,7 +29,7 @@ use Livewire\Livewire;
  */
 
 beforeEach(function () {
-    Redis::connection('pulse')->flushdb();
+    flushTestRedis();
     $this->travelTo('2026-09-05 18:00:00');
 });
 

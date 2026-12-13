@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Route;
  */
 
 beforeEach(function () {
-    Redis::connection('pulse')->flushdb();
+    flushTestRedis();
 });
 
 /** Every entry buffered on the stream, in order, as flat field maps. */
@@ -182,7 +182,7 @@ describe('who and what it records', function () {
             'audience' => (string) ActivityEvent::MEMBER,
         ]);
 
-        Redis::connection('pulse')->flushdb();
+        flushTestRedis();
 
         // Excluding the founder's own browsing is the whole point at pilot
         // scale, and the drain runs minutes later and cannot ask.
@@ -198,7 +198,7 @@ describe('who and what it records', function () {
         // written. Empty, not a guessed phone width.
         expect(firstEntry())->toMatchArray(['viewport' => '', 'standalone' => '']);
 
-        Redis::connection('pulse')->flushdb();
+        flushTestRedis();
 
         $this->withUnencryptedCookie(RecordActivity::COOKIE, 'w390.s1')
             ->get(route('scoreboard'))
@@ -209,7 +209,7 @@ describe('who and what it records', function () {
 
     it('reads nothing at all out of a malformed cookie', function () {
         foreach (['garbage', 'w390', '<script>', 'w390.s2', "w390.s1\nx"] as $value) {
-            Redis::connection('pulse')->flushdb();
+            flushTestRedis();
 
             $this->withUnencryptedCookie(RecordActivity::COOKIE, $value)->get(route('scoreboard'));
 
@@ -219,7 +219,7 @@ describe('who and what it records', function () {
 
     it('drops an impossible width rather than clamping it to a bucket edge', function () {
         foreach (['w0.s0', 'w1.s0', 'w99999.s0'] as $value) {
-            Redis::connection('pulse')->flushdb();
+            flushTestRedis();
 
             $this->withUnencryptedCookie(RecordActivity::COOKIE, $value)->get(route('scoreboard'));
 
@@ -287,7 +287,7 @@ describe('who a visitor is', function () {
 
         expect(firstEntry()['audience'])->toBe((string) ActivityEvent::GUEST);
 
-        Redis::connection('pulse')->flushdb();
+        flushTestRedis();
 
         $this->actingAs(User::factory()->create())
             ->withHeader('User-Agent', 'curl/8.4.0')
@@ -305,7 +305,7 @@ describe('the facet allowlist', function () {
 
         expect(firstEntry()['facet'])->toBe('talk');
 
-        Redis::connection('pulse')->flushdb();
+        flushTestRedis();
 
         // Not a stop: the screen folds it to the slate, and the sensor records
         // where the reader landed — never the raw value.
@@ -313,7 +313,7 @@ describe('the facet allowlist', function () {
 
         expect(firstEntry()['facet'])->toBe('slate');
 
-        Redis::connection('pulse')->flushdb();
+        flushTestRedis();
 
         // The same parameter on a screen that is not allowed one is ignored.
         $this->get(route('scoreboard').'?view=talk')->assertOk();
@@ -336,7 +336,7 @@ describe('the facet allowlist', function () {
 
         expect(firstEntry())->toMatchArray(['route' => 'pickem.group', 'facet' => 'slate']);
 
-        Redis::connection('pulse')->flushdb();
+        flushTestRedis();
 
         // A room is the same screen at its own address.
         [, $week] = pickemSeasonWeek();
