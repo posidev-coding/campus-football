@@ -15,7 +15,7 @@ dark, and Home on a desktop. Its scene and lights are written to be lifted.
 | 1 | The look | `bowl-refresh-1-look` | Merged: [PR 278](https://github.com/posidev-coding/campus-football/pull/278) |
 | 2 | Tabs and Standings | `bowl-refresh-2-tabs` | Merged: [PR 279](https://github.com/posidev-coding/campus-football/pull/279) |
 | 3 | Home | `bowl-refresh-3-home` | Merged: [PR 280](https://github.com/posidev-coding/campus-football/pull/280) |
-| 4 | Compact cards and live scores | `bowl-refresh-4-picks` | In review: PRLINK |
+| 4 | Compact cards and live scores | `bowl-refresh-4-picks` | In review: [PR 282](https://github.com/posidev-coding/campus-football/pull/282) |
 | 5 | Production check, then the invite | none | Not started |
 
 **How a checkpoint works.** One session, one pull request. Start from an
