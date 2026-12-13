@@ -6,6 +6,7 @@ use App\Enums\SignInDestination;
 use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\User;
+use App\Support\Bowl;
 use App\Support\MemberMessages;
 use Illuminate\Support\Str;
 
@@ -62,9 +63,9 @@ class BowlGroupInvite extends MemberMessageNotification
         return [
             ...$this->line('notify.bowl_group_invite.body', $notifiable, $this->replacements()),
             ...$this->button($notifiable, 'Join '.Str::squish($this->group->name), SignInDestination::Bowl, $this->group->code, $this->address()),
-            ...$this->heading('notify.bowl_group_invite.challenge_title', $notifiable),
+            ...$this->heading(Bowl::CHALLENGE),
             ...$this->line('notify.bowl_group_invite.challenge', $notifiable, $this->replacements()),
-            ...$this->prize('notify.bowl_group_invite.prize', $notifiable),
+            ...$this->prize('notify.bowl_group_invite.prize', $notifiable, named: false),
         ];
     }
 

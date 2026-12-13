@@ -2467,9 +2467,9 @@ class Voice
         ],
 
         'notify.member.yours_alone' => [
-            'pg' => 'That button signs you in as :name, with no password. It is yours alone, so please do not forward this email.',
-            'pg13' => 'That button signs you in as :name, no password needed. It is yours alone, so do not forward this email.',
-            'r' => 'That button signs you in as :name, no password needed. It is yours alone. Forward this email and you have handed somebody your picks.',
+            'pg' => 'That button signs you in as :name, so please do not forward this email.',
+            'pg13' => "That button signs you in as :name, so don't forward this email.",
+            'r' => "That button signs you in as :name. Forward this email and you've handed somebody your picks.",
         ],
 
         /*
@@ -2490,16 +2490,10 @@ class Voice
             'r' => ':inviter wants you in :group, a private group picking every bowl game. Pick the winners, no spreads, and lose to people who will bring it up at dinner. Each game locks at its own kickoff, busy or not.',
         ],
 
-        'notify.bowl_group_invite.challenge_title' => [
-            'pg' => 'There is a site-wide challenge, too',
-            'pg13' => "There's a site-wide challenge, too",
-            'r' => "There's a site-wide challenge, too",
-        ],
-
         'notify.bowl_group_invite.challenge' => [
-            'pg' => 'It is separate from :group, and everybody on the app is in it. Your same picks enter you, free. The prize is there: there is no prize in the private group.',
-            'pg13' => "It's separate from :group, and everybody on the app is in it. Your same picks enter you, free. That's where the prize is: no prize in the private group, only bragging rights.",
-            'r' => "It's separate from :group, and everybody on the app is in it. Your same picks enter you, free. That's where the prize is: no prize in the private group, only the right to be unbearable.",
+            'pg' => 'Site-wide, and separate from :group. Your same picks enter you. There is no prize in the private group, only here:',
+            'pg13' => 'Site-wide, and separate from :group. Your same picks enter you. No prize in the private group, only here:',
+            'r' => 'Site-wide, and separate from :group. Your same picks enter you. No prize in the private group, only here:',
         ],
 
         'notify.bowl_group_invite.prize' => [
@@ -2537,16 +2531,10 @@ class Voice
             'r' => "Everybody's in. First place or nothing.",
         ],
 
-        'notify.bowl_invite.start_title' => [
-            'pg' => 'Bring your own rivals',
-            'pg13' => 'Bring your own rivals',
-            'r' => 'Bring people you can beat',
-        ],
-
         'notify.bowl_invite.start' => [
-            'pg' => 'Start a private group for your friends and family on the Standings tab. The same picks count there, and your group gets its own standings. There is no prize for a private group.',
-            'pg13' => 'Start a private group for your friends, your family or the office on the Standings tab. Same picks, your own standings. No prize in a private group, only bragging rights.',
-            'r' => 'Start a private group for your friends, your family or the office on the Standings tab. Same picks, smaller room to be wrong in. No prize in a private group, only the right to be unbearable.',
+            'pg' => 'Your people, the same picks, your own standings. There is no prize, only bragging rights. Start one on the Standings tab.',
+            'pg13' => 'Your people, same picks, your own standings. No prize, only bragging rights. Start one on the Standings tab.',
+            'r' => 'Your people, same picks, smaller room to be wrong in. No prize, only bragging rights. Start one on the Standings tab.',
         ],
 
         'notify.bowl_invite.groups' => [
@@ -2556,9 +2544,9 @@ class Voice
         ],
 
         'notify.bowl_invite.share' => [
-            'pg' => 'Want to bring somebody along? This is the link to share. It is safe to forward:',
-            'pg13' => 'Bringing somebody along? Share this link, not this email. It is safe to forward:',
-            'r' => 'Recruiting? Share this link, not this email. It is safe to forward, and it signs nobody in as you:',
+            'pg' => 'Bringing somebody along? This link is safe to forward:',
+            'pg13' => 'Bringing somebody along? This link is safe to forward:',
+            'r' => 'Recruiting? This link is safe to forward:',
         ],
 
         'notify.bowl_invite.inbox' => [

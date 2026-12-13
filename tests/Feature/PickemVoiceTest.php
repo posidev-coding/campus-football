@@ -233,7 +233,6 @@ it('speaks every register on the rebuild\'s new families', function (string $key
     'notify.member.yours_alone',
     'notify.bowl_invite.body',
     'notify.bowl_invite.prize',
-    'notify.bowl_invite.start_title',
     'notify.bowl_invite.start',
     'notify.bowl_invite.groups',
     'notify.bowl_invite.share',

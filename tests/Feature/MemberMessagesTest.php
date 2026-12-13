@@ -470,7 +470,7 @@ describe('the thank-you itself', function () {
             ->and($buttons[0]['url'])->toContain('to=group-standings')
             // The line under the button, naming whose it is.
             ->and($blocks->last())->toBe(['type' => 'line', 'text' => Voice::line('notify.member.yours_alone', ['name' => 'Pat'], for: $pat)])
-            ->and($blocks->last()['text'])->toContain('yours alone');
+            ->and($blocks->last()['text'])->toContain('forward this email');
 
         $standings = route('pickem.group', ['group' => $group, 'view' => 'standings'], absolute: false);
 
@@ -494,7 +494,7 @@ describe('the thank-you itself', function () {
         expect($mail)->not->toBeNull()
             ->and($mail->getHtmlBody())->not->toContain('/sign-in/')
             ->and($mail->getTextBody())->not->toContain(SeasonWrap::BUTTON)
-            ->and($mail->getTextBody())->not->toContain('yours alone')
+            ->and($mail->getTextBody())->not->toContain('forward this email')
             // And an inbox row that points nowhere rather than at somebody else's group.
             ->and($pat->notifications()->sole()->data['url'])->toBeNull();
     });
@@ -506,7 +506,7 @@ describe('the thank-you itself', function () {
         $blocks = memberBlocks(new SeasonWrap(mail: true), $admin);
 
         expect($blocks->where('type', 'button')->sole()['url'])->toBe(route('pickem.group', ['group' => $group, 'view' => 'standings']))
-            ->and($blocks->pluck('text')->filter()->implode(' '))->not->toContain('yours alone');
+            ->and($blocks->pluck('text')->filter()->implode(' '))->not->toContain('forward this email');
     });
 
     it('carries the pick\'em list\'s one-click unsubscribe, in the headers and in the footer', function () {
@@ -844,7 +844,7 @@ describe('pickem:bowl-invite', function () {
         $title = array_search('heading', $types, true);
 
         expect($title)->toBeGreaterThan(array_search('button', $types, true))
-            ->and($blocks[$title]['text'])->toBe(Voice::line('notify.bowl_invite.start_title', for: $pat))
+            ->and($blocks[$title]['text'])->toBe(BowlInvite::START)
             ->and($blocks[$title + 1])->toBe(['type' => 'line', 'text' => Voice::line('notify.bowl_invite.start', for: $pat)])
             // It says where to do it, and that place has the form.
             ->and($blocks[$title + 1]['text'])->toContain('Standings tab')
@@ -939,7 +939,7 @@ describe('pickem:bowl-invite', function () {
         $blocks = memberBlocks(new BowlInvite(mail: true, groupIds: [$family->id]), $admin);
 
         expect($blocks->where('type', 'button')->pluck('url')->all())->toBe([route('bowl'), route('bowl.group', ['code' => 'FAMILY22'])])
-            ->and($blocks->pluck('text')->filter()->implode(' '))->not->toContain('yours alone')
+            ->and($blocks->pluck('text')->filter()->implode(' '))->not->toContain('forward this email')
             // The share link is not a sign-in matter; the admin still gets it.
             ->and($blocks->where('type', 'link'))->toHaveCount(1);
     });

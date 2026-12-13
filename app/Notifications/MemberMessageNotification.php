@@ -187,24 +187,23 @@ abstract class MemberMessageNotification extends Notification
      *
      * @return list<array{type: 'heading', text: string}>
      */
-    protected function heading(string $key, User $notifiable): array
+    protected function heading(string $text): array
     {
-        $text = Voice::line($key, for: $notifiable);
-
         return $text === '' ? [] : [['type' => 'heading', 'text' => $text]];
     }
 
     /**
      * The bowl prize in its gold panel: the contest that pays it, what it
      * pays, and one SHORT line under it. Anything longer goes in the mail.
+     * `named: false` where a heading right above has already said the name.
      *
-     * @return list<array{type: 'prize', label: string, prize: string, text: string}>
+     * @return list<array{type: 'prize', label: ?string, prize: string, text: string}>
      */
-    protected function prize(string $key, User $notifiable): array
+    protected function prize(string $key, User $notifiable, bool $named = true): array
     {
         return [[
             'type' => 'prize',
-            'label' => Bowl::CHALLENGE,
+            'label' => $named ? Bowl::CHALLENGE : null,
             'prize' => Bowl::PRIZE,
             'text' => Voice::line($key, for: $notifiable),
         ]];

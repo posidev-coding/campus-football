@@ -1,7 +1,7 @@
 @props([
-    'label',
+    'label' => null,
     'prize',
     'text',
 ])
-{{ $label }}: {{ $prize }}
+{{ $label === null ? $prize : $label.': '.$prize }}
 {{ $text }}

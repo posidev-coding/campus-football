@@ -36,6 +36,9 @@ class BowlInvite extends MemberMessageNotification
 {
     public const BUTTON = "Let's go bowling";
 
+    /** Over the pitch for a private group. Says what it is, in every register. */
+    public const START = 'Start your own group';
+
     /**
      * @param  list<int>  $groupIds  the Bowl Groups to offer, in the order given
      */
@@ -60,7 +63,7 @@ class BowlInvite extends MemberMessageNotification
             ...$this->line('notify.bowl_invite.body', $notifiable),
             ...$this->prize('notify.bowl_invite.prize', $notifiable),
             ...$this->button($notifiable, self::BUTTON, SignInDestination::Bowl, null, route('bowl')),
-            ...$this->heading('notify.bowl_invite.start_title', $notifiable),
+            ...$this->heading(self::START),
             ...$this->line('notify.bowl_invite.start', $notifiable),
         ];
 
