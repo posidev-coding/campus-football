@@ -12,7 +12,7 @@ dark, and Home on a desktop. Its scene and lights are written to be lifted.
 
 | Checkpoint | What | Branch | State |
 | --- | --- | --- | --- |
-| 1 | The look | `bowl-refresh-1-look` | Not started |
+| 1 | The look | `bowl-refresh-1-look` | In review: [PR 278](https://github.com/posidev-coding/campus-football/pull/278) |
 | 2 | Tabs and Standings | `bowl-refresh-2-tabs` | Not started |
 | 3 | Home | `bowl-refresh-3-home` | Not started |
 | 4 | Compact cards and live scores | `bowl-refresh-4-picks` | Not started |
@@ -452,6 +452,31 @@ the regular-season Home, and any change to League beyond its tab.
 
 Each session adds what the next one needs and could not guess. Newest first.
 
+- **Checkpoint 1, Dec 13.** The look is built. What the next ones need:
+  - The scene is `<x-skin.scene size="hero|strip">`. It goes in a positioned,
+    `isolate` host whose bottom padding is the scene's room: 204px for `hero`,
+    74px for `strip`. skin.css sets that per host; a new host needs its own rule.
+    Home's card has an override (96px, art at three quarters, no towers), because
+    the towers ran into its words. One scene of each size per page: the SVG ids
+    carry the size.
+  - `:has([data-bowl-hero])` turns the header into the top of that sky and drops
+    its snowbank. A new full-bleed scene under the header needs the same (3).
+  - A seated reader's `/bowl` on a phone still opens on its tabs with no night
+    above them. Only the door states have the scene (2).
+  - Home's phone bar is `data-skin-chrome="brand"` on `x-home-nav`, rendered only
+    with a skin. Keep it if Home's bowl branch keeps the bar (3).
+  - skin.css fills a bordered, rounded panel that says no fill
+    (`border border-zinc-200`, inside `main` or `aside`). It skips a pick side by
+    its `data-[picked=true]:bg-…` class; check that after rewriting the card (4).
+  - `x-skin.ornament` renders nothing, and `x-bowl-hero`'s `sprig` prop does
+    nothing. Their last callers are in `bowl.blade.php` (4).
+  - `components-views-components-views-livewire.md` still says ornaments hang in
+    the bowl band. That half is wrong already; checkpoint 3 re-records it.
+  - `record-rule` appends. Delete the old section by hand.
+  - The mail picture and the link preview are exports of the scene. Redraw it and
+    they need exporting again: `/__skin-art`, steps in its view. Only the
+    preview's image is set, so its title is still "Campus Football".
+  - The local `.env` now has `BOWL_OPEN=true` and `CFB_SKIN=holiday`.
 - **Planning, Dec 13.** Nothing is built. The mockup embeds its team logos, so it
   opens offline; don't copy them into the app. Production already has
   `BOWL_OPEN` on and `CFB_SKIN=holiday`, so each merge is visible to anyone who
