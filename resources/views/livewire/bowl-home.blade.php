@@ -128,7 +128,9 @@ new class extends Component
      * picked right now and `lit` the reader's picks among them: the same two
      * numbers the pick list counts.
      *
-     * @return array{games: int, open: int, lit: int, live: int, next: ?CarbonInterface, kicked: bool}
+     * `waiting` is the games that join them once both teams are known.
+     *
+     * @return array{waiting: int, open: int, lit: int, live: int, next: ?CarbonInterface, kicked: bool}
      */
     #[Computed]
     public function tally(): array
@@ -138,7 +140,7 @@ new class extends Component
         $open = $upcoming->filter($this->teamsKnown(...));
 
         return [
-            'games' => $games->count(),
+            'waiting' => $upcoming->count() - $open->count(),
             'open' => $open->count(),
             'lit' => $open->filter(fn (SlateGame $slateGame) => $this->myPicks->has($slateGame->id))->count(),
             'live' => $games->filter(fn (SlateGame $slateGame) => $slateGame->game->isInProgress())->count(),
@@ -223,15 +225,19 @@ new class extends Component
     /**
      * The one line under it, all fact: the pick count where the headline does
      * not say it (the string of lights always has its words beside it), and
-     * the next kickoff. Null when there is neither.
+     * the next kickoff. Where the headline counts the games, it also says how
+     * many more are waiting on their teams: the slate holds 44 and only 37 can
+     * be picked, and one page never prints both totals unexplained. A tap
+     * never changes that number. Null when there is nothing to say.
      */
     private function under(string $state): ?string
     {
-        ['open' => $open, 'lit' => $lit, 'next' => $next, 'kicked' => $kicked] = $this->tally;
+        ['open' => $open, 'lit' => $lit, 'next' => $next, 'kicked' => $kicked, 'waiting' => $waiting] = $this->tally;
 
         $facts = array_filter([
             in_array($state, ['live', 'results', 'idle'], true) && $open > 0 ? "{$lit} of {$open} picked" : null,
             $next === null ? null : ($kicked ? 'Next' : 'First').' kickoff '.$this->when($next),
+            in_array($state, ['none', 'some', 'all'], true) && $waiting > 0 ? "{$waiting} more once teams are set" : null,
         ]);
 
         return $facts === [] ? null : implode(' · ', $facts);
@@ -268,7 +274,6 @@ new class extends Component
 
 @php
     $engine = $this->slate?->contest->mode->engine($this->slate->contest->settings);
-    $games = $this->tally['games'];
 @endphp
 
 {{-- `relative`: the phone's search button is laid over the top corner of the
@@ -332,7 +337,7 @@ new class extends Component
                     <section class="flex flex-col gap-2" data-bowl-up-next>
                         <div class="flex items-baseline justify-between gap-3">
                             <h2 class="text-base font-bold">Up next</h2>
-                            <flux:link :href="route('bowl')" wire:navigate variant="subtle" class="relative text-sm font-medium after:absolute after:-inset-3" data-bowl-all>All {{ $games }} {{ Str::plural('game', $games) }}</flux:link>
+                            <flux:link :href="route('bowl')" wire:navigate variant="subtle" class="relative text-sm font-medium after:absolute after:-inset-3" data-bowl-all>See every game</flux:link>
                         </div>
 
                         @foreach ($this->upNext as $slateGame)
@@ -349,7 +354,7 @@ new class extends Component
                         @endforeach
                     </section>
                 @else
-                    <flux:link :href="route('bowl')" wire:navigate class="text-sm font-medium" data-bowl-all>All {{ $games }} {{ Str::plural('game', $games) }}</flux:link>
+                    <flux:link :href="route('bowl')" wire:navigate class="text-sm font-medium" data-bowl-all>See every game</flux:link>
                 @endif
             </div>
 
