@@ -276,13 +276,13 @@
 
 /* Over a full-bleed scene the bar IS the top of that sky: one color down the
    seam and no bank between the two, because the scene ends in its own. */
-:root[data-skin]:has([data-bowl-hero], [data-bowl-bar]) [data-skin-chrome='header'] {
+:root[data-skin]:has([data-bowl-hero], [data-bowl-bar], [data-bowl-scene]) [data-skin-chrome='header'] {
     background-color: var(--skin-sky-1);
     box-shadow: 0 0 0 100vmax var(--skin-sky-1);
 }
 
-:root[data-skin]:has([data-bowl-hero], [data-bowl-bar]) [data-skin-chrome='header']::before,
-:root[data-skin]:has([data-bowl-hero], [data-bowl-bar]) [data-skin-chrome='header']::after {
+:root[data-skin]:has([data-bowl-hero], [data-bowl-bar], [data-bowl-scene]) [data-skin-chrome='header']::before,
+:root[data-skin]:has([data-bowl-hero], [data-bowl-bar], [data-bowl-scene]) [data-skin-chrome='header']::after {
     display: none;
 }
 
@@ -491,30 +491,38 @@
     color: var(--skin-on-pine);
 }
 
-/* HOME'S DOOR TO THAT SCREEN (x-pickem-teaser while the bowl is open): the
-   same field in a card. Its snowbank is the page's color, so the card has no
-   bottom edge — it ends in the snow the page is made of, and the half of its
-   background that only its bottom corners could show is snow too. The towers
-   stay home: in a card this short their masts would stand in the words. */
-:root[data-skin] [data-bowl-teaser] {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    padding-bottom: 96px;
-    background: linear-gradient(var(--skin-sky-1) 50%, var(--skin-page) 50%);
+/* HOME'S TOP (x-bowl-scene): the whole field for a reader with a slate to
+   light, the low strip for a guest, bled to the edges the same way. Its last
+   few pixels are snow under the bank, so no line of sky shows there. */
+:root[data-skin] [data-bowl-scene] {
+    margin: -1.25rem calc(50% - 50vw) 0;
+    padding: 0.75rem calc(50vw - 50%) max(204px, 14.167vw);
+    border-radius: 0;
+    background: linear-gradient(var(--skin-sky-1) calc(100% - 12px), var(--skin-page) 0);
     box-shadow: none;
 }
 
-:root[data-skin] [data-bowl-teaser] [data-skin-tower] {
+:root[data-skin] [data-bowl-scene='strip'] {
+    padding-bottom: max(82px, 5.695vw);
+}
+
+/* Its pitch comes down over the top of the strip, where the lamps hang, so
+   the towers stay home: a mast through a sentence is the sentence gone. */
+:root[data-skin] [data-bowl-scene='strip'] [data-skin-tower] {
     display: none;
 }
 
-/* Drawn at three quarters, so the tallest pine (124 of its units) stays
-   inside those 96px at every width the card is ever given. */
-:root[data-skin] [data-bowl-teaser] [data-skin-scene] {
-    --skin-art: max(110px, 10.417cqw);
-    --skin-bank: max(18px, 1.667cqw);
-    --skin-fall: max(36px, 3.473cqw);
+/* The scene is bled up and out, so its search button moves with its corner. */
+:root[data-skin] [data-search-compact] {
+    top: -0.5rem;
+    right: 0;
+}
+
+/* The line nearest the floodlights, and the wordmark's first one, which the
+   light theme's grays would lose on the night. */
+:root[data-skin] [data-bowl-scene] [data-bowl-under],
+:root[data-skin] [data-bowl-brand] span {
+    color: var(--skin-snow);
 }
 
 /* THE AUTH LAYOUT'S TOP: the night, with Back on it, over the strip. A child

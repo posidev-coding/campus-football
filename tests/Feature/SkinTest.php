@@ -597,11 +597,15 @@ describe('the stylesheet', function () {
                 ->toBeLessThanOrEqual($room(':root[data-skin] [data-bowl-hero]', 'padding')[$unit] + 0.001);
         }
 
-        // Home's card is never as wide as the point where its art grows.
-        $card = ':root[data-skin] [data-bowl-teaser] [data-skin-scene]';
+        // Home's own top, the whole field and a guest's low strip.
+        $strip = ':root[data-skin] [data-skin-scene=\'strip\']';
 
-        expect(preg_match('/padding-bottom: (\d+)px;/', $rules[':root[data-skin] [data-bowl-teaser]']['body'], $padding))->toBe(1)
-            ->and($room($card, '--skin-bank')[0] + $room($card, '--skin-fall')[0])->toBeLessThanOrEqual((float) $padding[1]);
+        foreach ([0, 1] as $unit) {
+            expect($room($hero, '--skin-bank')[$unit] + $room($hero, '--skin-fall')[$unit])
+                ->toBeLessThanOrEqual($room(':root[data-skin] [data-bowl-scene]', 'padding')[$unit] + 0.001)
+                ->and($room($hero, '--skin-bank')[$unit] + $room($strip, '--skin-fall')[$unit])
+                ->toBeLessThanOrEqual($room(':root[data-skin] [data-bowl-scene=\'strip\']', 'padding-bottom')[$unit] + 0.001);
+        }
     });
 
     it('takes the scene and the snowbank out of flow and out of reach', function () {

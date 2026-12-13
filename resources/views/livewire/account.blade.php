@@ -1135,17 +1135,21 @@ new class extends Component
         </flux:button>
 
         {{-- A plain link: ?tour=1 makes Home mount the tour regardless of the
-             completed stamp, so a replay is also shareable in a bug report. --}}
-        <flux:button
-            :href="route('home', ['tour' => 1])"
-            wire:navigate
-            size="sm"
-            variant="ghost"
-            class="justify-start"
-        >
-            <flux:icon.arrow-repeat variant="micro" />
-            Replay the tour
-        </flux:button>
+             completed stamp, so a replay is also shareable in a bug report.
+             Put away while the bowl pick'em is open: Home is bowl-home then,
+             which mounts no tour, so the link would do nothing. --}}
+        @unless (App\Support\Bowl::isOpen())
+            <flux:button
+                :href="route('home', ['tour' => 1])"
+                wire:navigate
+                size="sm"
+                variant="ghost"
+                class="justify-start"
+            >
+                <flux:icon.arrow-repeat variant="micro" />
+                Replay the tour
+            </flux:button>
+        @endunless
 
         {{-- The SECOND walk, beside the first and never folded into it: the
              app's first-run story and the economy's are different halves,

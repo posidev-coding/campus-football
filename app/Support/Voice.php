@@ -582,15 +582,6 @@ class Voice
             'r' => 'Groups, weekly slates, and receipts on every terrible pick your friends swear they never made. Live now — no excuses.',
         ],
 
-        // And the same card while the bowl pick'em is open: it is the bowl
-        // screen's door then, for a guest too, so it sells that game and
-        // promises nothing weekly.
-        'home.pickem.bowl' => [
-            'pg' => 'Every bowl on one slate. Pick the winners, no spread, and see where you land.',
-            'pg13' => 'Every bowl, one slate, pick the winner. No spread to sweat, and standings to settle it.',
-            'r' => 'Every bowl, one slate, straight up. No spread to hide behind, and standings that name names.',
-        ],
-
         /*
          * COLLEGE GAMEDAY, and the split the plan calls for: the LOCATION is
          * a fact and stays factual in the markup above these lines, while the
@@ -1537,6 +1528,58 @@ class Voice
             'pg' => 'The standings start with the first final score.',
             'pg13' => "The standings start with the first final. Until then, everybody's undefeated.",
             'r' => "The standings start with the first final. Until then you're all undefeated. Enjoy the damn lie.",
+        ],
+
+        /*
+         * HOME WHILE THE BOWL PICK'EM IS OPEN (bowl-season-refresh.md,
+         * checkpoint 3): the one headline over the snow, under the string of
+         * lights. Every register opens with the same plain fact, because the
+         * string is hidden from a screen reader and these are its words.
+         * Two lines of a phone at most, so the cards under it never move.
+         *
+         * `:standing` is whole sentences from the screen: "11-3. 3rd of 24."
+         */
+        'bowl.home.none' => [
+            'pg' => ':games. None picked.',
+            'pg13' => ':games. None picked. Bold strategy.',
+            'r' => ':games. None picked. The hell are you waiting for?',
+        ],
+
+        'bowl.home.some' => [
+            'pg' => ':lit lit. :left to go.',
+            'pg13' => ":lit lit. :left to go. It's dark as hell out here.",
+            'r' => ':lit lit. :left to go. Light the damn thing.',
+        ],
+
+        'bowl.home.all' => [
+            'pg' => ':all lit.',
+            'pg13' => ":all lit. Now that's a sight.",
+            'r' => ':all lit. Pretty as hell.',
+        ],
+
+        'bowl.home.live' => [
+            'pg' => ':games on right now.',
+            'pg13' => ':games on right now. Get in here.',
+            'r' => ':games on right now. Get your ass in here.',
+        ],
+
+        'bowl.home.results' => [
+            'pg' => ':standing',
+            'pg13' => ':standing Plenty left to screw up.',
+            'r' => ':standing Plenty left to piss away.',
+        ],
+
+        'bowl.home.idle' => [
+            'pg' => ':standing',
+            'pg13' => ':standing Nothing to do but wait.',
+            'r' => ':standing Not a damn thing to do but wait.',
+        ],
+
+        // On the pine card, above a group's name field.
+        'bowl.home.groups' => [
+            'pg' => 'Start a group, send the link, get your own standings.',
+            'pg13' => 'Start a group, send the link, and find out who actually knows ball.',
+            'r' => 'Start a group, send the link, and talk your shit with standings to back it up.',
         ],
 
         'group.bowl.door' => [

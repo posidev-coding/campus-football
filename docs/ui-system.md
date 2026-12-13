@@ -770,7 +770,8 @@ positioned box and gives it room with bottom padding:
 | Where | Size | Room |
 | --- | --- | --- |
 | The bowl screen's band (`x-bowl-hero`), full-bleed | `hero` | 204px, or 14.167vw past 1440px |
-| Home's bowl door (`[data-bowl-teaser]`), in its card | `strip`, at three quarters and with no towers | 96px |
+| Home's top while the bowl is open (`x-bowl-scene`), full-bleed | `hero` | 204px, or 14.167vw past 1440px |
+| The same for a guest, whose door has to fit under it | `strip`, pines at 0.6 and no towers | 82px, or 5.695vw |
 | The bar on a seated bowl screen (`x-bowl-bar`), full-bleed | `strip`, with its pines at 0.6 so none stands behind the title | 82px, or 5.695vw |
 | The auth layout, behind Back | `strip` | its own 8rem, or 10.417vw |
 

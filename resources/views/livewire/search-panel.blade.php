@@ -26,6 +26,12 @@ new class extends Component
 
     public string $q = '';
 
+    /**
+     * Closed, a 44px button in the corner of Home's scene instead of a bar
+     * (livewire/bowl-home). Open, it is the same panel.
+     */
+    public bool $compact = false;
+
     public function clear(): void
     {
         $this->q = '';
@@ -142,8 +148,15 @@ new class extends Component
     x-data="{ open: false }"
     @keydown.escape.window="if (open) { open = false; $wire.clear(); document.activeElement?.blur() }"
     data-tour="search"
-    class="sticky top-[env(safe-area-inset-top)] z-30 -mx-4 -mt-6 -mb-3 border-b border-zinc-200 bg-white/85 px-4 pt-5 pb-3 backdrop-blur sm:hidden dark:border-zinc-800 dark:bg-zinc-950/85"
-    :class="{ 'sticky z-30 backdrop-blur': ! open }"
+    {{-- Compact carries no z-index and no filter: either would trap the
+         `fixed` panel inside this box. --}}
+    @if ($compact)
+        class="absolute top-3 right-3 sm:hidden"
+        data-search-compact
+    @else
+        class="sticky top-[env(safe-area-inset-top)] z-30 -mx-4 -mt-6 -mb-3 border-b border-zinc-200 bg-white/85 px-4 pt-5 pb-3 backdrop-blur sm:hidden dark:border-zinc-800 dark:bg-zinc-950/85"
+        :class="{ 'sticky z-30 backdrop-blur': ! open }"
+    @endif
 >
     {{-- One wrapper that is either a row in Home's flow or the whole viewport.
          Toggling classes on the SAME element keeps the input mounted and
@@ -155,14 +168,33 @@ new class extends Component
             : ''"
     >
         <div class="flex items-center gap-2" :class="open && 'border-b border-zinc-200 px-4 py-2 dark:border-zinc-800'">
-            <flux:input
-                wire:model.live.debounce.300ms="q"
-                @focus="open = true"
-                icon="magnifying-glass"
-                :placeholder="$this->searchPlaceholder()"
-                clearable
-                class="flex-1"
-            />
+            {{-- Compact and closed, the real input lies invisible over the
+                 glass: the tap lands on IT, because a phone raises its
+                 keyboard for a field that was tapped and not always for one
+                 a button focused. --}}
+            @if ($compact)
+                <span x-show="! open" class="grid size-11 place-items-center rounded-full bg-white/10 text-white" aria-hidden="true">
+                    <flux:icon name="magnifying-glass" variant="mini" />
+                </span>
+            @endif
+
+            <div
+                @if ($compact)
+                    class="absolute inset-0 overflow-hidden opacity-0"
+                    :class="{ 'absolute inset-0 overflow-hidden opacity-0': ! open, 'min-w-0 flex-1': open }"
+                @else
+                    class="min-w-0 flex-1"
+                @endif
+            >
+                <flux:input
+                    wire:model.live.debounce.300ms="q"
+                    @focus="open = true"
+                    icon="magnifying-glass"
+                    :placeholder="$this->searchPlaceholder()"
+                    aria-label="Search"
+                    clearable
+                />
+            </div>
 
             {{-- The in-flight tell, in the input row where the eye already
                  is — a keystroke's round trip used to be a dead interval. --}}

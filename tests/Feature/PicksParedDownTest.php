@@ -679,69 +679,10 @@ describe('the bowl standings\' door back to the season', function () {
 });
 
 describe('Home', function () {
-    it('turns the pick\'em card into the bowl pick\'em\'s door, and the foot door to the League', function () {
-        paredBowlOpen();
-        $member = paredMember();
-
-        $html = $this->actingAs($member)->get(route('home'))->assertOk()->getContent();
-
-        expect(substr_count($html, 'data-bowl-teaser'))->toBe(1)
-            ->and($html)->toContain("Bowl Pick'em")
-            ->and($html)->toContain(e(Voice::line('home.pickem.bowl', for: $member)))
-            ->and($html)->not->toContain(e(Voice::line('home.pickem.live', for: $member)))
-            // No room to get into, so nothing wears the tour's room anchor
-            // and the walk steps over that stop.
-            ->and($html)->not->toContain('data-tour="room"')
-            ->and($html)->not->toContain('Find a room')
-            ->and($html)->not->toContain('href="'.route('pickem.lobby').'"')
-            // The card itself goes to the bowl screen, not to My Picks.
-            ->and($html)->toMatch('/<a\s+href="'.preg_quote(Bowl::PATH, '/').'"[^>]*data-bowl-teaser/s')
-            ->and($html)->toContain('Standings and rankings');
-    });
-
-    it('leads the page with that door, drawn as one', function () {
-        paredBowlOpen();
-
-        // A guest: the sign-up callout, the tagline and GameDay are all under it.
-        $html = $this->get(route('home'))->assertOk()->getContent();
-        $door = substr($html, strrpos(substr($html, 0, strpos($html, 'data-bowl-teaser')), '<a'));
-        $door = substr($door, 0, strpos($door, '</a>'));
-
-        expect(strpos($html, 'data-bowl-teaser'))
-            ->toBeLessThan(strpos($html, e(Voice::line('onboarding.guest.heading'))))
-            ->toBeLessThan(strpos($html, 'Scores, stats and standings'))
-            // The same band the bowl screen wears, not a dashed row built to look inert.
-            ->and($door)->toContain('bg-zinc-900')
-            ->not->toContain('border-dashed')
-            // One link, one destination: nothing inside it is a second control.
-            ->and(substr_count($door, '<a'))->toBe(1)
-            ->and($door)->not->toContain('<button')
-            ->toContain('>Live</span>')
-            // Its own pill: Flux's light-mode green is dark type for a light page.
-            ->not->toContain('data-flux-badge');
-
-        // A member with a team: above the swiper too.
-        $member = paredMember();
-
-        $html = $this->actingAs($member)->get(route('home'))->assertOk()->getContent();
-
-        expect(strpos($html, 'data-bowl-teaser'))->toBeLessThan(strpos($html, e(Voice::line('onboarding.member.heading', for: $member))));
-    });
-
-    it('is the bowl door for a guest too', function () {
-        paredBowlOpen();
-        config(['cfb.pickem_open' => false]);
-
-        $this->get(route('home'))
-            ->assertOk()
-            ->assertSeeHtml('data-bowl-teaser')
-            ->assertSee('Live')
-            ->assertDontSee('Coming soon');
-    });
-
-    it('puts the picks strip away, even over a weekly card that is still published', function () {
+    it('hands the whole page to the bowl, even over a weekly card that is still published', function () {
         // The strongest case: a card PickemPulse would list. Published in an
-        // ordinary week, then the gate opened over it.
+        // ordinary week, then the gate opened over it. BowlHomeTest has the
+        // page itself.
         config(['cfb.bowl_open' => true, 'cfb.pickem_open' => true]);
         [$commissioner, , $contest] = pickemContest(ContestMode::Classic);
         app(PublishSlate::class)->handle($commissioner, pickemDraftSlate($contest));
@@ -752,9 +693,13 @@ describe('Home', function () {
 
         $this->actingAs($commissioner)->get(route('home'))
             ->assertOk()
+            ->assertSeeHtml('data-bowl-home')
             ->assertDontSee('Your picks')
             ->assertDontSee('All your picks')
-            ->assertSeeHtml('data-bowl-teaser');
+            ->assertDontSee('Find a room')
+            ->assertDontSeeHtml('data-tour="room"')
+            ->assertDontSeeHtml('href="'.route('pickem.home').'"')
+            ->assertDontSeeHtml('href="'.route('pickem.lobby').'"');
     });
 
     it('is the Home it always was', function (string $how) {
@@ -763,7 +708,7 @@ describe('Home', function () {
 
         $html = $this->actingAs($member)->get(route('home'))->assertOk()->getContent();
 
-        expect($html)->not->toContain('data-bowl-teaser')
+        expect($html)->not->toContain('data-bowl-home')
             ->and($html)->not->toContain("Bowl Pick'em")
             // In its own slot, under the member's callout, dashed as ever.
             ->and(preg_match('/<a\s+href="'.preg_quote(route('pickem.home'), '/').'"[^>]*border-dashed/s', $html, $teaser, PREG_OFFSET_CAPTURE))->toBe(1)
@@ -876,11 +821,11 @@ describe('the tour', function () {
 });
 
 describe('Account', function () {
-    it('puts the Picks tour\'s replay away while the bowl pick\'em is open', function () {
+    it('puts both tours\' replays away while the bowl pick\'em is open', function () {
         paredBowlOpen();
 
         Livewire::actingAs(paredMember())->test('account')
-            ->assertSee('Replay the tour')
+            ->assertDontSee('Replay the tour')
             ->assertDontSee('Replay the Picks tour');
     });
 
@@ -975,7 +920,6 @@ describe('the new lines', function () {
         }
     })->with([
         'bowl.groups.season',
-        'home.pickem.bowl',
         'tour.picks_bowl.heading',
         'tour.picks_bowl.body',
     ]);

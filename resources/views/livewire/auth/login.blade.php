@@ -175,6 +175,7 @@ new #[Layout('components.layouts.auth')] class extends Component
 
     <div class="text-center text-sm text-zinc-600 dark:text-zinc-400">
         New here?
-        <flux:link :href="route('register')" wire:navigate>Create an account</flux:link>
+        {{-- The bowl door is the sign-up while the bowl pick'em is open. --}}
+        <flux:link :href="App\Support\Bowl::isOpen() ? route('bowl') : route('register')" wire:navigate>Create an account</flux:link>
     </div>
 </div>

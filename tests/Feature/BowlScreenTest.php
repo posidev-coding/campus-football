@@ -750,7 +750,7 @@ describe('the list', function () {
             ->and($toPick)->toContain('data-bowl-day="2026-12-17"')->toContain('Thu, Dec 17')
             ->toContain('data-bowl-day="2026-12-18"')->toContain('Fri, Dec 18')
             // Folded: closed until asked, and the cards are in the DOM behind it.
-            ->and($played)->toContain('x-data="{ open: false }"')
+            ->and($played)->toContain('x-data="{ open: window.location.hash === \'#bowl-played\' }"')
             ->toContain('aria-expanded="false"')
             ->toContain('x-show="open"')
             ->and(preg_replace('/\s+/', ' ', strip_tags($played)))->toContain('Played 1 game');
