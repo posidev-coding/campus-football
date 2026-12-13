@@ -15,6 +15,7 @@ use App\Models\SlateGame;
 use App\Models\User;
 use App\Models\Week;
 use App\Services\Contests\PickGrader;
+use App\Support\Bowl;
 use Carbon\CarbonImmutable;
 
 /*
@@ -330,4 +331,32 @@ function bowlClosed(SlateGame $slateGame, array $line = []): SlateGame
     $slateGame->update([...$line, 'line_closed_at' => now()]);
 
     return $slateGame->fresh();
+}
+
+/** The bowl pick'em open, two days before its first kickoff: one game per tier given. */
+function bowlScreen(array $tiers = [6], bool $lined = true): Slate
+{
+    $slate = bowlSlate($tiers, $lined);
+
+    test()->travelTo('2026-12-13 12:00:00');
+    config(['cfb.bowl_open' => true]);
+
+    expect(Bowl::isOpen())->toBeTrue();
+
+    return $slate->load('games.game');
+}
+
+/** Somebody seated in the bowl house: no handle, confirmed unless told otherwise. */
+function bowlScreenPlayer(array $attributes = [], ?string $joined = null): User
+{
+    [$house] = bowlHouse();
+
+    $user = User::factory()->create(['handle' => null, 'first_name' => 'Pat', 'last_name' => 'Summitt', ...$attributes]);
+    $seat = GroupMember::factory()->create(['group_id' => $house->id, 'user_id' => $user->id]);
+
+    if ($joined !== null) {
+        $seat->forceFill(['created_at' => $joined])->save();
+    }
+
+    return $user;
 }

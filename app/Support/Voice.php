@@ -1427,8 +1427,8 @@ class Voice
         ],
 
         /*
-         * One line under a Bowl Group's name on the Groups tab, on the row
-         * that opens its invite. It leads with the plain word in every
+         * One line under a Bowl Group's name on the Standings screen, on the
+         * row that opens its invite. It leads with the plain word in every
          * register and has to fit one line at 390px: the row truncates.
          */
         'bowl.groups.invite' => [
@@ -1438,7 +1438,7 @@ class Voice
         ],
 
         /*
-         * The Groups tab's door back to a weekly group (slice 9): My Picks
+         * The Standings screen's door back to a weekly group (slice 9): My Picks
          * redirects to /bowl while the bowl pick'em is open, so this row is
          * how a member reaches the season they played. It has to NAME the
          * regular season in every register — the group's own name is the
@@ -1451,7 +1451,7 @@ class Voice
         ],
 
         /*
-         * THE BOWL SCREEN, slice 6's three tabs. Every line a card says
+         * THE BOWL SCREEN's cards. Every line a card says
          * after a tap states what happened to the pick first, plainly, in
          * every register: the reader has to know whether it saved before
          * they are owed a joke. `bowl.pick.failed` is the one the BROWSER
@@ -1525,6 +1525,18 @@ class Voice
             'pg' => 'Nobody is on the standings yet. Make a pick and be the first.',
             'pg13' => 'Nobody on the standings yet. First pick in gets the top spot, for now.',
             'r' => 'The standings are empty. Make a pick and enjoy first place while it lasts.',
+        ],
+
+        /*
+         * Over the list of who is in, until the first bowl is final. The
+         * count and the kickoff are printed beside it as plain facts read
+         * off the slate, so no register repeats either one; every register
+         * says what starts the table.
+         */
+        'bowl.standings.waiting' => [
+            'pg' => 'The standings start with the first final score.',
+            'pg13' => "The standings start with the first final. Until then, everybody's undefeated.",
+            'r' => "The standings start with the first final. Until then you're all undefeated. Enjoy the damn lie.",
         ],
 
         'group.bowl.door' => [

@@ -621,7 +621,7 @@ describe('the group switcher', function () {
     });
 });
 
-describe('the bowl screen\'s Groups tab', function () {
+describe('the bowl standings\' door back to the season', function () {
     /** Seated in the bowl house and in one weekly group. */
     $player = function (): array {
         [$house] = bowlHouse();
@@ -642,7 +642,7 @@ describe('the bowl screen\'s Groups tab', function () {
         $table = Group::factory()->lobby()->create(['name' => 'The Open Table']);
         GroupMember::factory()->create(['group_id' => $table->id, 'user_id' => $user->id]);
 
-        $html = Livewire::actingAs($user)->test('bowl', ['view' => 'groups'])->assertOk()->html();
+        $html = Livewire::actingAs($user)->test('bowl-standings')->assertOk()->html();
 
         expect(substr_count($html, 'data-bowl-season-group='))->toBe(1)
             ->and($html)->toContain('data-bowl-season-group="'.$group->id.'"')
@@ -650,7 +650,7 @@ describe('the bowl screen\'s Groups tab', function () {
             ->and($html)->toContain('Rocky Top Regulars')
             ->and($html)->toContain(e(Voice::line('bowl.groups.season', for: $user)))
             ->and($html)->not->toContain('The Open Table')
-            // At the foot: under the tab's own business, starting a Bowl Group.
+            // At the foot: under the screen's own business, starting a Bowl Group.
             ->and(strpos($html, 'data-bowl-season'))->toBeGreaterThan(strpos($html, 'data-bowl-start'));
     });
 
@@ -660,19 +660,19 @@ describe('the bowl screen\'s Groups tab', function () {
         $user = paredMember();
         GroupMember::factory()->create(['group_id' => $house->id, 'user_id' => $user->id]);
 
-        Livewire::actingAs($user)->test('bowl', ['view' => 'groups'])
+        Livewire::actingAs($user)->test('bowl-standings')
             ->assertSeeHtml('data-bowl-start')
             ->assertDontSeeHtml('data-bowl-season');
     });
 
-    it('is the tab it always was before the opening, for the admin rehearsing on it', function () use ($player) {
+    it('is the screen without it before the opening, for the admin rehearsing on it', function () use ($player) {
         bowlSlate([6]);
         paredPostseasonOnly();
         [, $group] = $player();
         $admin = pickemAdmin();
         GroupMember::factory()->create(['group_id' => $group->id, 'user_id' => $admin->id]);
 
-        Livewire::actingAs($admin)->test('bowl', ['view' => 'groups'])
+        Livewire::actingAs($admin)->test('bowl-standings')
             ->assertSeeHtml('data-bowl-start')
             ->assertDontSeeHtml('data-bowl-season');
     });

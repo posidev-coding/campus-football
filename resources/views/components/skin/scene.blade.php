@@ -1,6 +1,9 @@
 @props([
     /** `hero`: sky, floodlights, pines, field. `strip`: the same field, cropped low. */
     'size' => 'hero',
+
+    /** How tall the pines stand, against the drawing's own. A host with words right above the strip lowers them. */
+    'pines' => 1,
 ])
 
 {{--
@@ -69,14 +72,14 @@
         }
 
         // [x, how far above the bottom edge, height, green]: the flanks, then the near ones.
-        $pines = [];
+        $stand = [];
 
         foreach ([[40, 96], [98, 62], [168, 84], [300, 70], [372, 100], [446, 58], [962, 88], [1040, 60], [1118, 98], [1236, 66], [1320, 104], [1398, 72]] as $i => [$x, $tall]) {
-            $pines[] = [$x, 12 + $i % 3 * 4, $tall, $i % 2 === 1 ? '#146047' : '#0f4a38'];
+            $stand[] = [$x, 12 + $i % 3 * 4, $tall, $i % 2 === 1 ? '#146047' : '#0f4a38'];
         }
 
         array_push(
-            $pines,
+            $stand,
             [$at(0.06), 18, 84, '#0f4a38'],
             [$at(0.145), 12, 58, '#146047'],
             [$at(0.95), 16, 92, '#0f4a38'],
@@ -142,8 +145,8 @@
             <path d="M0 {{ $height - 40 }}Q260 {{ $height - 64 }} 560 {{ $height - 42 }}T1060 {{ $height - 44 }}T{{ $width }} {{ $height - 46 }}V{{ $height - 10 }}H0Z" fill="var(--skin-far)" />
             <path d="M{{ $at(0.52) }} {{ $height - 30 }}V{{ $height - 56 }}M{{ $at(0.52) - 19 }} {{ $height - $posts }}V{{ $height - 56 }}H{{ $at(0.52) + 19 }}V{{ $height - $posts }}" fill="none" stroke="var(--skin-gold)" stroke-width="3.4" stroke-linecap="round" />
 
-            @foreach ($pines as [$x, $up, $tall, $green])
-                <use href="#skin-pine-{{ $size }}" transform="translate({{ $x }} {{ $height - $up }}) scale({{ $tall / 100 }})" color="{{ $green }}" />
+            @foreach ($stand as [$x, $up, $tall, $green])
+                <use href="#skin-pine-{{ $size }}" transform="translate({{ $x }} {{ $height - $up }}) scale({{ $tall * $pines / 100 }})" color="{{ $green }}" />
             @endforeach
 
             <path data-skin-bank d="M0 {{ $height - 18 }}Q180 {{ $height - 34 }} 420 {{ $height - 18 }}T780 {{ $height - 18 }}T1120 {{ $height - 20 }}T{{ $width }} {{ $height - 18 }}V{{ $height + 1 }}H0Z" fill="var(--skin-page)" />

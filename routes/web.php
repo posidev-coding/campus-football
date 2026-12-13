@@ -68,8 +68,13 @@ Route::livewire('join/{code?}', 'join')->name('pickem.join');
  * yet" and nothing behind it writes. No pattern on the code on purpose: a
  * dead code is answered on the page, never with a 404. Two names, one
  * screen; the existing /join machinery is not part of it.
+ *
+ * /bowl/standings is the Standings tab while the bowl is open, and has to be
+ * declared BEFORE the code route or that route swallows it. A code is 8
+ * characters and "standings" is 9, so no group can ever be shadowed by it.
  */
 Route::livewire('bowl', 'bowl')->name('bowl');
+Route::livewire('bowl/standings', 'bowl-standings')->name('bowl.standings');
 Route::livewire('bowl/{code}', 'bowl')->name('bowl.group');
 
 /*

@@ -1,7 +1,7 @@
 @php
     use App\Support\Navigation;
 
-    $areas = Navigation::areas();
+    $areas = Navigation::tabs();
 @endphp
 
 {{--

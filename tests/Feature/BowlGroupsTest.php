@@ -272,14 +272,14 @@ describe('CreateBowlGroup', function () {
         openBowl();
         $user = User::factory()->create();
 
-        $component = Livewire::actingAs($user)->test('bowl')
+        $component = Livewire::actingAs($user)->test('bowl-standings')
             ->set('groupName', 'Friends & Family')
             ->call('createGroup');
 
         $group = Group::query()->bowlGroups()->sole();
 
-        // Slice 6: it lands on the Groups tab, where the new group's link is.
-        $component->assertRedirect(route('bowl.group', ['code' => $group->code, 'view' => 'groups']));
+        // It lands on the new group's standings, where its link is.
+        $component->assertRedirect(route('bowl.standings', ['group' => $group->code]));
     });
 });
 

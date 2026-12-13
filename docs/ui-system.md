@@ -93,6 +93,19 @@ away and never reachable only above `sm`. On one of those screens the trigger
 reads that screen's name and wears the current chip, so the strip still names
 every screen. Teams kept its chip because it lights every team page.
 
+**While the bowl pick'em is open the bars read Home · Picks · Standings · Scores
+· Account.** Standings is the bowl's (area key `board`, because `standings` is
+League's own route), and League is marked `hidden`. Hidden means out of the two
+bars and nothing else: League stays in `Navigation::areas()`, so its pages keep
+their addresses, their strip, their filter memory and their activity bit. A bar
+loops `Navigation::tabs()`; everything else asks `areas()`. It comes back by
+itself when `Bowl::isOpen()` goes false.
+
+**The Picks dot asks the open product's question.** In the regular season: a
+week still waiting on the reader. While the bowl is open: an unpicked game with
+both teams set that kicks off within 24 hours, for an entry that counts
+(`Bowl::entryCounts()`, so an unconfirmed player inside the window has one).
+
 **A section's `routes` list is what lights it on a detail page.** `player` was
 in the League area's routes but belonged to no section, so a player page lit the
 League tab with the entire strip unlit — you could see you were in League and
@@ -758,6 +771,7 @@ positioned box and gives it room with bottom padding:
 | --- | --- | --- |
 | The bowl screen's band (`x-bowl-hero`), full-bleed | `hero` | 204px, or 14.167vw past 1440px |
 | Home's bowl door (`[data-bowl-teaser]`), in its card | `strip`, at three quarters and with no towers | 96px |
+| The bar on a seated bowl screen (`x-bowl-bar`), full-bleed | `strip`, with its pines at 0.6 so none stands behind the title | 82px, or 5.695vw |
 | The auth layout, behind Back | `strip` | its own 8rem, or 10.417vw |
 
 **Only the snowbank may touch the scene's bottom edge.** Anything else drawn

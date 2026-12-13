@@ -1163,15 +1163,24 @@ bounces unverified visitors to the notice screen — the page must never claim
 a verification that has not happened. `VerifiedLandingTest` pins the branch,
 both bodies, both exits, and the ignored `intended()`.
 
-## The bowl screen: a band on the door, tabs once seated
+## The bowl screens: a band on the door, a bar once seated
 
 `/bowl` (`livewire/bowl.blade.php`). The plan and its slices are
 docs/plans/bowl-pickem.md; this is the shape the slice 10 audit left it in,
 judged for one reader: somebody on a phone who followed a friend's link and
 has never seen the app.
 
-**A state with no tabs wears the band; a seated reader gets tabs and no
-band.** Below `sm` the app has no top bar and `/bowl` has no section strip,
+**Two screens, two tabs** (bowl-season-refresh.md, checkpoint 2). `/bowl` is
+the pick list and nothing else; `/bowl/standings` (`livewire/bowl-standings`)
+is the table, the groups and the way to start one. They were three tabs inside
+`/bowl`, so an old `?view=standings` or `?view=groups` link redirects, and
+keeps its group as `?group=CODE`. A guest on a group's link is not redirected:
+the door is what that link is for. What both screens know about the reader is
+`PlaysBowl`; the door is `OpensBowlDoor` and `partials/bowl-door`.
+
+**The door wears the band; a seated reader gets the bar.** `x-bowl-bar` is one
+row of the same night: the screen's name, and on Standings the reader's tally
+beside it. Below `sm` the app has no top bar and `/bowl` has no section strip,
 so a guest's screen used to BEGIN with a form. `x-bowl-hero` says what the
 screen is before it asks for a name: the title, one line of pitch, and what
 the slate itself can state — "44 games", "Dec 18 – Jan 25" (`slateFacts()`:
@@ -1200,20 +1209,28 @@ the next time the tab opens.
 32 picked"), a bar that fills as the picks go in (blue; emerald with "All 32
 picked"; absent when nothing is open to pick), and a way down to the games
 that have kicked off ("Played 6", or "2 live" in red while one is on), which
-sit under every unpicked card. The row is sticky under the tabs and 44px tall
+sit under every unpicked card. The row is sticky and 44px tall
 in every state: a tap changes its text and never its height. The jump opens
 the Played fold by event (`bowl-show-played`) and lands it under the sticky
 row (`scroll-mt` is the chrome offset plus that row).
 
-**Standings open with where the reader stands**: `x-you-strip` (place,
-correct, points — "T-2nd of 9" from `Placing::label`) above the board, and the
-reader's own row tinted with an inset bar, so nobody hunts for their name.
-There is no strip off the board or in a field of one: "1st of 1" is not a
-standing.
+**Standings open with where the reader stands**: `x-you-strip` in its `line`
+variant ("T-2nd of 9 · 11 of 14 · 36 pts", the place from `Placing::label`) in
+the bar, and the reader's own row named "You" and tinted with an inset bar, so
+nobody hunts for their name. There is no line off the table or in a field of
+one: "1st of 1" is not a standing.
 
-**A Bowl Group's row IS its invite.** Groups lists one `x-invite-panel` per
-group with the group's name as its heading. A group is only worth having with
-people in it, so the share control is the row rather than a step behind it.
+**Before the first final there is no order to print.** Everybody is level on
+nothing, so the table lists who is in with no places and no points, under how
+many that is and when the first game kicks off. Both facts are read off the
+slate.
+
+**Whose standings is one menu** (`x-filter-menu`, `?group=CODE`): everybody, or
+one of the reader's own groups. A code they are not in reads as everybody. With
+a group chosen its `x-invite-panel` is under the table, open: a group is only
+worth having with people in it. With everybody, "Start a group" is there
+instead. The regular season's groups are link rows at the foot. A guest reads
+the same table and gets one button, to the door.
 
 **The page a confirmation lands on says so.** A browser reader's confirming
 click redirects to `Bowl::confirmationLanding()` carrying the `verify.moment`

@@ -8,6 +8,7 @@ use App\Models\GroupMember;
 use App\Models\Pick;
 use App\Models\Slate;
 use App\Models\SlateEntry;
+use App\Models\SlateGame;
 use App\Models\User;
 use App\Models\Week;
 use App\Services\CfbCalendar;
@@ -36,6 +37,9 @@ use Illuminate\Support\Str;
  */
 class PickemPulse
 {
+    /** How close an unpicked bowl game's kickoff has to be before the Picks tab says so. */
+    private const BOWL_DOT_HOURS = 24;
+
     /**
      * @var array<int, array{
      *     cards: Collection<int, array<string, mixed>>,
@@ -97,9 +101,22 @@ class PickemPulse
      * signed-in page. If the store stalls, the answer is read from the
      * rows, never assumed. A default `false` would hide a week that is
      * still waiting on the reader.
+     *
+     * WHILE THE BOWL PICK'EM IS OPEN the tab is the bowl's and so is the
+     * dot: an unpicked game that kicks off within a day. A bowl player may
+     * be unconfirmed and still count, so that is asked of
+     * Bowl::entryCounts() and never of the verified column.
      */
     public static function needsAttention(User $user): bool
     {
+        if (Bowl::isOpen()) {
+            return (bool) Remember::orSource(
+                'pickem-pulse:dot:'.$user->id,
+                300,
+                fn (): bool => self::bowlPickDue($user),
+            );
+        }
+
         if (! $user->hasVerifiedEmail()) {
             return false;
         }
@@ -115,6 +132,41 @@ class PickemPulse
                 && $card['total'] > 0
                 && ! $card['entryIn']),
         );
+    }
+
+    /**
+     * Is there a bowl game this reader can still pick, has not picked, and
+     * has less than {@see BOWL_DOT_HOURS} hours left on?
+     *
+     * Both teams have to be known: a TBD game takes no pick, so a dot over
+     * one would be a nag nobody could answer. Nobody without an entry that
+     * counts is nagged either — their tap would be refused.
+     */
+    private static function bowlPickDue(User $user): bool
+    {
+        $house = Bowl::house();
+
+        if ($house === null || ! Bowl::entryCounts($user, Bowl::seatOf($user, $house))) {
+            return false;
+        }
+
+        $slate = Bowl::houseSlate($house);
+
+        if ($slate === null || ! $slate->isPublished()) {
+            return false;
+        }
+
+        return SlateGame::query()
+            ->where('slate_id', $slate->id)
+            ->whereDoesntHave('picks', fn ($pick) => $pick->where('user_id', $user->id))
+            ->whereHas('game', fn ($game) => $game
+                ->whereNotNull('home_team_id')
+                ->whereNotNull('away_team_id')
+                ->where('kickoff_at', '>', now())
+                ->where('kickoff_at', '<=', now()->addHours(self::BOWL_DOT_HOURS)))
+            ->with('game')
+            ->get()
+            ->contains(fn (SlateGame $slateGame) => ! $slateGame->game->hasKickedOff());
     }
 
     /**
