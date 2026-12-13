@@ -649,8 +649,17 @@ day to send.
   without them. Winter carries it: snow, evergreen, a cold night with warm
   light. Christmas-only symbols live in the `holiday` layer alone, so they
   come off with a config change after Christmas.
-- **Words stay as they are.** No new Voice lines: every one is three
-  registers, and the opening mail (slice 7b) is where the season gets said.
+- **Words stay as they are, with one exception (the founder's call,
+  2026-12-12): the confirmation copy stops selling a Tallboy.** The mail a
+  bowl-door account gets says "Confirming pays out your first Tallboy and XP
+  — and unlocks Pick'em when it opens." That reader is already in and
+  already picking, Tallboys and XP are no part of Bowl Pick'em, and the
+  weekly game is dark. For somebody seated in the bowl house the mail says
+  the one true thing: confirm by their deadline to keep their picks on the
+  standings. For everybody else it says what confirming does, plainly. The
+  same sentence comes off Home's callout, the page a mail click opens, Home's
+  celebration row and the day-11 warning. The grant itself is left alone;
+  the copy stops advertising it. Every line in all three registers.
 - **Legibility is still the floor.** Every re-pointed color is checked for
   contrast in light and dark. At most one slow animation, and none under
   reduced motion.
