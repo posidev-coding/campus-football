@@ -9,6 +9,7 @@ use App\Models\Slate;
 use App\Models\SlateEntry;
 use App\Models\User;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -24,9 +25,18 @@ use Illuminate\Support\Str;
  * off. Points are SUMs over picks (pick points are signed; the bowl never
  * goes negative, but nothing here assumes it). Rendering is slice 6's.
  *
- * Three queries for the whole board, never per row: the entries with their
- * users, the house seats, the pick tallies — plus the group's members when
- * one is asked for.
+ * A TIE ON POINTS IS SHARED UNTIL THE TITLE GAME IS FINAL, and then broken on
+ * every table the same way (the founder's rule, 2026-12-13): the closest guess
+ * at that game's total points, then the most winners picked, then the earliest
+ * guess. Nobody guessed on their behalf: no guess loses to any guess. Two
+ * people level on all three still share the place.
+ *
+ * NOBODY'S GUESS LEAVES HERE BEFORE THAT FINAL, and after it only for the
+ * people the guess placed (`broke`).
+ *
+ * Four queries for the whole board, never per row: the entries with their
+ * users, the house seats, the pick tallies and the title game — plus the
+ * group's members when one is asked for.
  *
  * `rows()` is the live read. A SCREEN READS `listed()`: the same rows as
  * plain arrays, held for 30 seconds, because every reader watching a game
@@ -42,7 +52,7 @@ final class BowlBoard
      * looking. Nothing here is about the reader — whose row is "You" is the
      * screen's to say — and nothing here is a model.
      *
-     * @return list<array{id: int, name: string, rank: int, points: int, correct: int, played: int, picks: int, confirmed: bool}>
+     * @return list<array{id: int, name: string, rank: int, points: int, correct: int, played: int, picks: int, confirmed: bool, broke: bool, guess: ?int}>
      */
     public static function listed(Slate $houseSlate, ?Group $bowlGroup = null): array
     {
@@ -59,6 +69,8 @@ final class BowlBoard
                     'played' => $row['played'],
                     'picks' => $row['picks'],
                     'confirmed' => $row['confirmed'],
+                    'broke' => $row['broke'],
+                    'guess' => $row['guess'],
                 ])
                 ->values()
                 ->all(),
@@ -114,7 +126,7 @@ final class BowlBoard
 
     private static function key(Slate $houseSlate, ?Group $bowlGroup): string
     {
-        return 'bowl:standings:v2:'.$houseSlate->id.':'.($bowlGroup?->id ?? 'all');
+        return 'bowl:standings:v3:'.$houseSlate->id.':'.($bowlGroup?->id ?? 'all');
     }
 
     private static function unpickedKey(Slate $houseSlate, Group $bowlGroup): string
@@ -134,7 +146,7 @@ final class BowlBoard
      * `picks` is how many a person has made and never which: it is all there
      * is to say about anybody before the first final.
      *
-     * @return Collection<int, array{user: User, points: int, correct: int, played: int, picks: int, confirmed: bool, rank: int}>
+     * @return Collection<int, array{user: User, points: int, correct: int, played: int, picks: int, confirmed: bool, broke: bool, guess: ?int, rank: int}>
      */
     public static function rows(Slate $houseSlate, ?Group $bowlGroup = null, ?CarbonInterface $at = null): Collection
     {
@@ -174,10 +186,12 @@ final class BowlBoard
             ->get()
             ->keyBy('user_id');
 
+        $total = Bowl::titleTotal($houseSlate);
+
         $rows = $entries
             ->filter(fn (SlateEntry $entry) => $entry->user !== null
                 && Bowl::entryCounts($entry->user, $seats->get($entry->user_id), $at))
-            ->map(function (SlateEntry $entry) use ($tallies) {
+            ->map(function (SlateEntry $entry) use ($tallies, $total) {
                 $tally = $tallies->get($entry->user_id);
 
                 return [
@@ -187,22 +201,38 @@ final class BowlBoard
                     'played' => (int) ($tally->graded_picks ?? 0),
                     'picks' => (int) ($tally->made_picks ?? 0),
                     'confirmed' => $entry->user->hasVerifiedEmail(),
+                    'guess' => $total === null ? null : $entry->tiebreaker_total,
+                    // Both are level for everybody until the title game is
+                    // final, so until then neither says anything.
+                    'off' => $total === null ? 0 : ($entry->tiebreaker_total === null ? PHP_INT_MAX : abs($entry->tiebreaker_total - $total)),
+                    'since' => $total === null ? 0 : ($entry->tiebreaker_at?->getTimestamp() ?? PHP_INT_MAX),
                 ];
             })
-            ->sortBy([['points', 'desc'], ['correct', 'desc'], ['user.last_name', 'asc']])
+            ->sortBy([['points', 'desc'], ['off', 'asc'], ['correct', 'desc'], ['since', 'asc'], ['user.last_name', 'asc']])
             ->values();
+
+        $level = $rows->countBy('points');
 
         // Competition ranking: a tie shares a place and the next place skips.
         $rank = 0;
         $previous = null;
 
-        return $rows->map(function (array $row, int $index) use (&$rank, &$previous) {
-            if ($previous === null || $row['points'] !== $previous) {
+        return $rows->map(function (array $row, int $index) use (&$rank, &$previous, $total, $level) {
+            $place = $total === null ? [$row['points']] : [$row['points'], $row['off'], $row['correct'], $row['since']];
+
+            if ($place !== $previous) {
                 $rank = $index + 1;
-                $previous = $row['points'];
+                $previous = $place;
             }
 
-            return [...$row, 'rank' => $rank];
+            $broke = $total !== null && $level[$row['points']] > 1;
+
+            return [
+                ...Arr::except($row, ['off', 'since']),
+                'broke' => $broke,
+                'guess' => $broke ? $row['guess'] : null,
+                'rank' => $rank,
+            ];
         });
     }
 }

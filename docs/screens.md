@@ -1304,7 +1304,9 @@ the reader's own, and "See all" shows the rest in place.
 
 **The Challenge has its own page**, `/bowls/challenge` (`livewire/bowl-challenge`):
 the prize as a gold gift card, how it is won, and everybody in it. Every gold card
-in the app opens it. The title game's tiebreaker guess will live there. It never
+in the app opens it. The title game's tiebreaker guess
+is there too once both its teams are known (`partials/bowl-guess`, also under that
+game on Picks); after the final, rows level on points show the guess that placed them. It never
 mentions a private group.
 
 **Two kinds of standings, never mistaken for each other.** The Challenge is

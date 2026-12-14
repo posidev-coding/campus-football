@@ -726,7 +726,7 @@ color or add an ornament.
 | By | What |
 |---|---|
 | Dec 19 | Confirm the evening sync puts quarterfinal teams on the slate the night the first round ends |
-| Jan 15 | The tiebreaker: combined points in the title game, asked when that game becomes pickable. **Promised on the Standings card**, and it decides the gift card, so it cannot slip. Still to settle when it is built: two equally close guesses. `EnterTiebreaker` gates on a handle; this needs its own action |
+| Done Dec 13 | The tiebreaker: combined points in the title game (`GuessTitleTotal`), asked under that game on Picks and on the Challenge page from the moment both teams are known until it kicks off. Ties break only once that game is final, on every table the same way (`BowlBoard`): the closest guess, then the most winners picked, then whoever saved their final guess first (the founder's answer on two equally close guesses). No guess loses to any guess; two people level on all three still share the place |
 | Jan 26 | Settlement: one run after the title game is final, confirmed entries only, then the announcement. Unset `CFB_SKIN` |
 | After Jan 26 | Decide, with the bowl numbers in hand, whether the lobby and rooms come back next season. Slice 9 hid them; it did not settle this |
 
@@ -758,7 +758,6 @@ pull request.
 
 | What | Needed by |
 |---|---|
-| The tiebreaker | Jan 15 |
 | Settlement and the announcement | Jan 26 |
 
 ## Schedule

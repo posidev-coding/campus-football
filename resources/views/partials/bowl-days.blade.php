@@ -28,6 +28,11 @@
                 :bonus="$slateGame->tier === App\Services\Contests\BowlMode::UNDERCARD_TIER ? App\Services\Contests\BowlMode::UPSET_BONUS : null"
                 :refusal="isset($this->refusals[$slateGame->id]) ? App\Support\Voice::line($this->refusals[$slateGame->id]) : null"
             />
+
+            {{-- The question about a game sits under that game. --}}
+            @if ($interactive && $slateGame->tier === App\Services\Contests\BowlMode::TITLE_TIER)
+                @include('partials.bowl-guess')
+            @endif
         @endforeach
     </section>
 @endforeach

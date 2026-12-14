@@ -18,12 +18,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * loses to any non-null prediction — never substituted with a 0 that would
  * read as an accidentally strong guess.
  *
+ * `tiebreaker_at` is when that number was saved. Bowl Pick'em's alone, where
+ * the earliest guess is the last word on a tie; null on every weekly entry.
+ *
  * `beat_bear` is the settlement verdict of the Woodshed's strict
  * comparison — null when the slate had no Bear (every non-Woodshed week),
  * true/false once the week went official. `final_points` includes the +5
  * when it landed, and can be NEGATIVE: a backfired Lock is a real result.
  */
-#[Fillable(['slate_id', 'user_id', 'tiebreaker_total', 'final_points', 'won', 'beat_bear'])]
+#[Fillable(['slate_id', 'user_id', 'tiebreaker_total', 'tiebreaker_at', 'final_points', 'won', 'beat_bear'])]
 class SlateEntry extends Model
 {
     /** @use HasFactory<SlateEntryFactory> */
@@ -33,6 +36,7 @@ class SlateEntry extends Model
     {
         return [
             'tiebreaker_total' => 'integer',
+            'tiebreaker_at' => 'datetime',
             'final_points' => 'integer',
             'won' => 'boolean',
             'beat_bear' => 'boolean',
