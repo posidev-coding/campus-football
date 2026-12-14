@@ -32,7 +32,7 @@ function bowlLines(): array
 {
     return array_filter(
         (new ReflectionClass(Voice::class))->getConstant('LINES'),
-        fn (string $key) => str_starts_with($key, 'bowl.') || str_starts_with($key, 'notify.bowl_invite.') || str_starts_with($key, 'notify.bowl_group_invite.') || str_starts_with($key, 'notify.member.'),
+        fn (string $key) => str_starts_with($key, 'bowl.') || str_starts_with($key, 'notify.bowl_invite.') || str_starts_with($key, 'notify.bowl_group_invite.') || str_starts_with($key, 'notify.bowl_reminder.') || str_starts_with($key, 'notify.bowl_nudge.') || str_starts_with($key, 'notify.member.'),
         ARRAY_FILTER_USE_KEY,
     );
 }

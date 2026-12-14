@@ -2578,6 +2578,40 @@ class Voice
         ],
 
         /*
+         * THE GAME-DAY REMINDER (pickem:bowl-remind) and THE CONFIRMATION
+         * NUDGE (pickem:bowl-nudge), bowl-pickem.md slice 8. Subjects are
+         * the fact, the same on every rung.
+         *
+         * `:day` is the weekday and only the mail and the push title say it;
+         * the inbox line says `:date`, because it is read whenever. The
+         * nudge's one line is the bowl screen's own band,
+         * bowl.confirm.window, so it needs nothing here but a subject.
+         */
+        'notify.bowl_reminder.subject' => [
+            'pg' => 'Your :day picks are due',
+            'pg13' => 'Your :day picks are due',
+            'r' => 'Your :day picks are due',
+        ],
+
+        'notify.bowl_reminder.body' => [
+            'pg' => 'You have :games left to pick for :day. Each game locks at its own kickoff, and the first is at :when.',
+            'pg13' => 'You have :games left to pick for :day. Each game locks at its own kickoff, the first is at :when, and nobody gets points for meaning to.',
+            'r' => "You have :games left to pick for :day. Each game locks at its own kickoff, the first is at :when, and you can't blame a bad beat on a pick you never made.",
+        ],
+
+        'notify.bowl_reminder.inbox' => [
+            'pg' => ':date: :games left to pick. First kickoff is :when.',
+            'pg13' => ':date: :games left to pick. First kickoff is :when, and it will not wait for you.',
+            'r' => ':date: :games left to pick. First kickoff is :when, and "I forgot" is worth zero points.',
+        ],
+
+        'notify.bowl_nudge.subject' => [
+            'pg' => 'Confirm your email to keep your picks',
+            'pg13' => 'Confirm your email to keep your picks',
+            'r' => 'Confirm your email to keep your picks',
+        ],
+
+        /*
          * THE WEEKLY LOOP — picks are due, and here is how you did.
          *
          * Every one of these renders from a QUEUED job, so every caller

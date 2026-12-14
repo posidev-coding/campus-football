@@ -94,6 +94,10 @@ function runEveryPickemCommand(Slate $slate, Group $house): array
         'pickem:season-wrap' => ['--dry' => true],
         'pickem:bowl-invite' => ['--dry' => true],
         'pickem:group-invite' => ['code' => 'NOSUCH99', '--dry' => true],
+        // The bowl's own reminders (slice 8) read the slate and stamp nothing
+        // on it: their once-only is the member_messages ledger.
+        'pickem:bowl-remind' => ['--dry' => true],
+        'pickem:bowl-nudge' => ['--dry' => true],
     ];
 
     $codes = [];
@@ -120,6 +124,8 @@ it('names every pickem command the wall runs', function () {
         'pickem:announce',
         'pickem:bowl-close',
         'pickem:bowl-invite',
+        'pickem:bowl-nudge',
+        'pickem:bowl-remind',
         'pickem:bowl-slate',
         'pickem:group-invite',
         'pickem:merge-groups',

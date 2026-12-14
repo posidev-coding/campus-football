@@ -13,15 +13,16 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
 
 /**
- * The two one-off messages to existing members (bowl-pickem.md, slice 7):
- * the season's thank-you and the bowl opening. Who each one is for, which
- * channels a person hears it on, and the ledger that makes it a one-time
- * thing.
+ * The messages sent once per reader (bowl-pickem.md, slices 7 and 8): the
+ * season's thank-you, the bowl opening, the personal invite, and the bowl's
+ * own two, the game-day reminder and the confirmation nudge. Who each one is
+ * for, which channels a person hears it on, and the ledger that makes it a
+ * one-time thing.
  *
- * The app has no broadcast tool and this is not one. Each message is sent
- * by a command a person runs (pickem:season-wrap, pickem:bowl-invite); the
- * commands' --dry and their real run both read the answers HERE, so what a
- * dry run prints is what a send does.
+ * The app has no broadcast tool and this is not one. Each message has its
+ * own command; the first three are run by a person, the bowl's two by the
+ * schedule. A command's --dry and its real run both read the answers HERE,
+ * so what a dry run prints is what a send does.
  *
  * Channels follow GroupsMerged: the inbox always, a push where a device
  * said yes, and mail only to a CONFIRMED address that is still on the
@@ -38,6 +39,12 @@ final class MemberMessages
     /** The personal invite into one private Bowl Group (pickem:group-invite). */
     public const BOWL_GROUP_INVITE = 'bowl-group-invite';
 
+    /** One game day's "your picks are due" (pickem:bowl-remind), once per DAY. */
+    public const BOWL_REMINDER = 'bowl-remind';
+
+    /** "Confirm your email", the day before the window closes (pickem:bowl-nudge). */
+    public const BOWL_NUDGE = 'bowl-nudge';
+
     /**
      * The ledger's name for a message: its own name and the season it
      * belongs to, so next year's thank-you is not blocked by this year's row.
@@ -45,6 +52,32 @@ final class MemberMessages
     public static function key(string $message): string
     {
         return $message.':'.app(CfbCalendar::class)->currentYear();
+    }
+
+    /**
+     * The reminder's ledger name: one per game day, not per season, so a
+     * reminder sent the evening before is the one the morning run finds.
+     *
+     * @param  string  $day  Y-m-d, an Eastern date
+     */
+    public static function reminderKey(string $day): string
+    {
+        return self::BOWL_REMINDER.':'.$day;
+    }
+
+    /**
+     * Who the confirmation nudge is for: an unconfirmed bowl player whose
+     * window is about to close (BowlReminders::closing). Only a reader who
+     * can be mailed it, because it is a mail and nothing else: a claim with
+     * no send behind it would say they had been told.
+     *
+     * @return Builder<User>
+     */
+    public static function bowlNudgeAudience(): Builder
+    {
+        return User::query()
+            ->whereKey(BowlReminders::closing()->keys())
+            ->where('pickem_notify_opt_in', true);
     }
 
     /**
@@ -134,6 +167,20 @@ final class MemberMessages
         }
 
         return null;
+    }
+
+    /**
+     * Why the confirmation nudge is not mailed, or null when it is. The one
+     * message for an address that is NOT confirmed, so it cannot ask
+     * mailRefusal(); it honors the same unsubscribe.
+     */
+    public static function nudgeRefusal(User $user): ?string
+    {
+        if ($user->email_verified_at !== null) {
+            return 'address already confirmed';
+        }
+
+        return $user->pickem_notify_opt_in ? null : 'unsubscribed from pick\'em mail';
     }
 
     /**

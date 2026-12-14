@@ -27,7 +27,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | resources/views/livewire/auth/**,resources/views/sign-in-link.blade.php,resources/views/components/layouts/auth.blade.php,resources/views/components/bowl-card.blade.php,resources/views/components/plate.blade.php,resources/views/components/filter-menu.blade.php | .ai/rules/components-views-components.md |
 | resources/views/components/group-hero.blade.php,resources/views/components/group-icon.blade.php,resources/views/livewire/group.blade.php | .ai/rules/components-views-livewire.md |
 | resources/views/livewire/pickem-home.blade.php,resources/views/livewire/lobby.blade.php,resources/views/components/group-card.blade.php,resources/views/components/group-hero.blade.php | .ai/rules/components.md |
-| app/Support/MemberMessages.php,app/Jobs/SendMemberMessage.php,app/Console/Concerns/SendsMemberMessage.php,app/Notifications/MemberMessageNotification.php | .ai/rules/concerns-notifications.md |
+| app/Support/MemberMessages.php,app/Jobs/SendMemberMessage.php,app/Console/Concerns/SendsMemberMessage.php,app/Notifications/MemberMessageNotification.php,app/Support/BowlReminders.php,app/Console/Commands/Bowl*Command.php,app/Notifications/Bowl*.php | .ai/rules/concerns-notifications.md |
 | resources/views/components/image-file-input.blade.php,app/Support/ImageUpload.php,app/Livewire/Concerns/UploadsImages.php,resources/views/livewire/** | .ai/rules/concerns-views-livewire.md |
 | config/**, config/database.php | .ai/rules/config.md |
 | app/Actions/**,app/Support/**,app/Console/Commands/** | .ai/rules/console-commands.md |

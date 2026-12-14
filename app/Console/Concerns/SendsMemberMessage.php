@@ -17,9 +17,10 @@ use Symfony\Component\Console\Formatter\OutputFormatter;
 use Throwable;
 
 /**
- * The one flow both one-off member messages run (bowl-pickem.md, slice 7):
- * pickem:season-wrap and pickem:bowl-invite. pickem:group-invite, the personal
- * invite, runs it too, over the people it was given.
+ * The one flow every once-per-reader message runs (bowl-pickem.md, slices 7
+ * and 8): pickem:season-wrap, pickem:bowl-invite, pickem:group-invite over the
+ * people it was given, and the bowl's scheduled pair, pickem:bowl-remind and
+ * pickem:bowl-nudge.
  *
  *   --dry    print who would get what on which channel, and whether today's
  *            mail budget covers it. Sends nothing and claims nobody.
@@ -75,6 +76,24 @@ trait SendsMemberMessage
         return [];
     }
 
+    /** The ledger name readers are claimed under: once a season, unless a message says otherwise. */
+    protected function ledgerName(): string
+    {
+        return MemberMessages::key($this->message());
+    }
+
+    /** Whether this message is a mail and nothing else: no inbox row and no push. */
+    protected function mailOnly(): bool
+    {
+        return false;
+    }
+
+    /** Why this reader gets no mail, in a few words, or null when they do. */
+    protected function mailRefusal(User $user): ?string
+    {
+        return MemberMessages::mailRefusal($user);
+    }
+
     /** The heading of the dry run's extra column, or null for none. */
     protected function detailHeading(): ?string
     {
@@ -89,7 +108,7 @@ trait SendsMemberMessage
 
     protected function deliver(): int
     {
-        $key = MemberMessages::key($this->message());
+        $key = $this->ledgerName();
         $audience = $this->audience();
         // pickem:group-invite names its whole audience, so it has no --user.
         $who = $this->hasOption('user') ? $this->option('user') : null;
@@ -128,7 +147,7 @@ trait SendsMemberMessage
             $plan->count(),
             $plan->count() - $sending->count(),
             $sending->count(),
-            $sending->count(),
+            $this->mailOnly() ? 0 : $sending->count(),
             $mails,
             $sending->where('push', true)->count(),
         ));
@@ -213,18 +232,21 @@ trait SendsMemberMessage
     /**
      * One reader's send: when they were already sent it (or null), and the
      * channels they would hear it on. The inbox is not a column of this
-     * array because it is not a decision — everybody gets the row.
+     * array because it is not a decision about the reader: everybody gets
+     * the row, or with mailOnly() nobody does.
      *
      * @return array{user: User, sent_at: ?CarbonInterface, mail: bool, mail_note: ?string, push: bool}
      */
     private function plan(User $user, ?CarbonInterface $sentAt): array
     {
+        $refusal = $this->mailRefusal($user);
+
         return [
             'user' => $user,
             'sent_at' => $sentAt,
-            'mail' => MemberMessages::mails($user),
-            'mail_note' => MemberMessages::mailRefusal($user),
-            'push' => (bool) $user->push_subscriptions_exists,
+            'mail' => $refusal === null,
+            'mail_note' => $refusal,
+            'push' => ! $this->mailOnly() && $user->push_subscriptions_exists,
         ];
     }
 
@@ -249,14 +271,18 @@ trait SendsMemberMessage
                 $cells = [
                     $this->label($user),
                     'yes',
-                    'yes',
+                    $this->mailOnly() ? 'no: mail only' : 'yes',
                     match (true) {
                         ! $row['mail'] => "no: {$row['mail_note']}",
                         // The sign-in link is refused for an admin, so theirs are ordinary links.
                         $user->isAdmin() => 'yes, plain links (admin)',
                         default => 'yes, sign-in links',
                     },
-                    $row['push'] ? 'yes' : 'no: no device subscribed',
+                    match (true) {
+                        $this->mailOnly() => 'no: mail only',
+                        $row['push'] => 'yes',
+                        default => 'no: no device subscribed',
+                    },
                 ];
 
                 return $heading === null ? $cells : [...$cells, $this->detail($user)];

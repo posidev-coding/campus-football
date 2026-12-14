@@ -237,6 +237,9 @@ it('speaks every register on the rebuild\'s new families', function (string $key
     'notify.bowl_invite.groups',
     'notify.bowl_invite.share',
     'notify.bowl_invite.inbox',
+    // The game-day reminder (slice 8). Its subject is a fact.
+    'notify.bowl_reminder.body',
+    'notify.bowl_reminder.inbox',
 ]);
 
 it('leaves no stray token in the weekly loop\'s copy', function () {
@@ -260,6 +263,8 @@ it('leaves no stray token in the weekly loop\'s copy', function () {
         'former' => 'Fourth and Long', 'size' => '15', 'deadline' => 'Thu 12:00pm ET',
         // The member messages name the reader under every sign-in button.
         'name' => 'Pat',
+        // The bowl reminder counts one day's games.
+        'games' => '3 games', 'day' => 'Friday', 'date' => 'Fri, Dec 18',
         // The opening names the Challenge and what it pays.
         ...Bowl::challenge(),
     ];

@@ -306,6 +306,33 @@ Schedule::command('pickem:bowl-close')
     ->withoutOverlapping(10);
 
 /*
+ * Bowl Pick'em's two reminders (bowl-pickem.md, slice 8), both DB only and
+ * both inside the 08:00 wake the game-day window already pays for.
+ *
+ * bowl-remind: one message per person per GAME DAY, to whoever still owes a
+ * pick on today's games. It runs every morning and answers for itself: a day
+ * with no game still to kick sends nothing and is recorded as a zero, so the
+ * schedule panel never reads a quiet day as a missed one.
+ *
+ * bowl-nudge: one mail, ever, to an unconfirmed player the day before their
+ * seven days are up. A window can close on a day with no games, which is why
+ * it is not part of the other command.
+ */
+Schedule::command('pickem:bowl-remind')
+    ->dailyAt('08:00')
+    ->timezone($tz)
+    ->when($inSeason)
+    ->when($postseasonInView)
+    ->withoutOverlapping(30);
+
+Schedule::command('pickem:bowl-nudge')
+    ->dailyAt('08:00')
+    ->timezone($tz)
+    ->when($inSeason)
+    ->when($postseasonInView)
+    ->withoutOverlapping(30);
+
+/*
  * The player layer. Rosters change slowly and cost one request per team, so
  * weekly is ample; nothing here is ever on a live path. Recruiting is capped
  * (see SyncRecruiting) and matters most through the signing periods.
