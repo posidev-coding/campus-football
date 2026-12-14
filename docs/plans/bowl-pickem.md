@@ -750,13 +750,14 @@ Boca Raton Bowl. On Sunday evening the founder invited people to a private group
 by name, then sent the opening to everybody else: 9 people, with 12 skipped
 because they had the personal invite or were already in a group.
 
+**Merged and live on 2026-12-13:** slice 8 (PR #292), CFB-162 (PR #291), and the
+Picks list in date order (PR #293). The **Bowl Pick'em** admin page is in its own
+pull request.
+
 **Not done:**
 
 | What | Needed by |
 |---|---|
-| Slice 8, built and waiting on the merge: reminders and the deadline nudge | Thu Dec 17, afternoon |
-| CFB-162 (activity numbers overstate every graded game) | Fri Dec 18, 11:00am ET |
-| `pickem:bowl-status`, the only measure of whether this worked | Sun Dec 20 |
 | The tiebreaker | Jan 15 |
 | Settlement and the announcement | Jan 26 |
 
@@ -797,8 +798,10 @@ Picks lands on the bowl screen a day before the mail goes out.
 
 ## How we will know
 
-No new instruments. A `pickem:bowl-status` command reading tables, zero
-requests: house-group seats per day, accounts created through the door and how
+**Bowl Pick'em** in the admin panel, under Community (the founder's call,
+2026-12-13, instead of a `pickem:bowl-status` command): `App\Support\BowlStatus`
+reads tables and sends nothing. It lists every account with the people to nudge
+first, and adds up house-group seats per day, accounts created through the door and how
 many confirmed, players with one pick and with ten, picks per game day, Bowl
 Groups and their sizes. CFB-162 has to be merged before the first graded game
 on Dec 18 or the existing activity numbers will overstate all of it.
