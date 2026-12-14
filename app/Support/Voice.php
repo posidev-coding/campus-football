@@ -1408,12 +1408,13 @@ class Voice
         /*
          * Once over the pick list, never on a card (bowl-season-refresh.md,
          * checkpoint 4). The fact is first in every register, and both halves
-         * of it: the line can move, and the upset bonus goes with it.
+         * of it: the line can move, and who earns the bonus goes by where it
+         * closes. :line is BowlMode::UPSET_LINE.
          */
         'bowl.lines.move' => [
-            'pg' => 'Lines move until kickoff, and the :bonus for an upset can switch teams with them.',
-            'pg13' => 'Lines move until kickoff, and the :bonus for an upset moves too. Underdogs are fickle.',
-            'r' => 'Lines move until kickoff, and the :bonus for an upset moves too. Take it up with Vegas, not us.',
+            'pg' => 'Lines move until kickoff. An underdog of :line or more at the close pays :bonus if it wins.',
+            'pg13' => 'Lines move until kickoff. An underdog of :line or more at the close pays :bonus if it wins. Underdogs are fickle.',
+            'r' => 'Lines move until kickoff. An underdog of :line or more at the close pays :bonus if it wins. Take it up with Vegas, not us.',
         ],
 
         /*

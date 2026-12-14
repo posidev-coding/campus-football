@@ -12,7 +12,7 @@ use App\Services\Espn\Sync\SyncOdds;
  * "The line moves until kickoff").
  *
  * The line on a bowl card moves with the book until kickoff, and the
- * Undercard's upset bonus is paid against where it CLOSED — not against
+ * upset bonus is paid against where it CLOSED — not against
  * whatever we happened to have synced last, which on a weekday bowl is the
  * 04:10 pass, hours before the market stopped moving. So once a game is
  * final this asks ESPN for its own closing line, writes it onto the row,

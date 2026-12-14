@@ -431,9 +431,10 @@ describe('a TBD game', function () {
 });
 
 describe('the line', function () {
-    it('shows the line and its date, and the upset chip on the Undercard underdog only', function () {
-        $slate = bowlScreen([6, 5]);
-        [$undercard, $mainCard] = $slate->games->all();
+    it('shows the line and its date, and the upset chip on the big underdog only', function () {
+        $slate = bowlScreen([6, 5, 6, 4]);
+        [$undercard, $mainCard, $close, $playoff] = $slate->games->all();
+        $close->update(['spread' => -2.5, 'market_spread' => -3.0]);
         Team::query()->whereKey($undercard->game->home_team_id)->update(['location' => 'Tulsa']);
 
         $html = Livewire::actingAs(bowlScreenPlayer())->test('bowl')->html();
@@ -448,12 +449,16 @@ describe('the line', function () {
         $homeSide = substr($card, strpos($card, 'wire:key="bowl-side-'.$undercard->id.'-'.$undercard->game->home_team_id.'"'));
 
         expect(substr_count($card, 'data-bowl-upset'))->toBe(1)
-            ->and($card)->toContain('+2 upset')
+            ->and($card)->toContain('+1 upset')
             ->and(strpos($awaySide, 'data-bowl-upset'))->toBeLessThan(strpos($awaySide, '</button>'))
             ->and(str_contains(substr($homeSide, 0, strpos($homeSide, '</button>')), 'data-bowl-upset'))->toBeFalse();
 
-        // The Main Card shows its line and pays no upset.
-        expect(bowlCardHtml($html, $mainCard))->toContain('data-bowl-line')
+        // A ranked bowl's big underdog has the chip too.
+        expect(substr_count(bowlCardHtml($html, $mainCard), 'data-bowl-upset'))->toBe(1);
+
+        // A close line and a playoff game state their line and promise nothing.
+        expect(bowlCardHtml($html, $close))->toContain('data-bowl-line')->not->toContain('data-bowl-upset')
+            ->and(bowlCardHtml($html, $playoff))->toContain('data-bowl-line')->not->toContain('data-bowl-upset')
             ->not->toContain('data-bowl-upset');
     });
 
@@ -563,8 +568,8 @@ describe('the line', function () {
     /*
      * THE LINE MOVES UNTIL KICKOFF (decided 2026-12-11), said once over the
      * list (bowl-season-refresh.md, checkpoint 4) and only while it can still
-     * change what a pick pays: an Undercard game ahead whose upset chip can
-     * change sides.
+     * change what a pick pays: a game ahead, outside the playoff, whose upset
+     * chip can come, go or change sides.
      */
     it('says the line can still move, once over the list and on no card', function () {
         $slate = bowlScreen([6, 6, 5]);
@@ -573,7 +578,7 @@ describe('the line', function () {
         $html = Livewire::actingAs($me)->test('bowl')->html();
 
         expect(substr_count($html, 'data-bowl-lines-move'))->toBe(1)
-            ->and(bowlWords($html, 'data-bowl-lines-move'))->toBe(Voice::line('bowl.lines.move', ['bonus' => '+2'], for: $me))
+            ->and(bowlWords($html, 'data-bowl-lines-move'))->toBe(Voice::line('bowl.lines.move', ['bonus' => '+1', 'line' => '6.5'], for: $me))
             // Over the cards that can be picked.
             ->and(strpos($html, 'data-bowl-lines-move'))->toBeLessThan(strpos($html, 'data-bowl-zone="ahead"'));
 
@@ -584,9 +589,9 @@ describe('the line', function () {
         }
     });
 
-    it('does not say it where no bonus can change sides', function (string $why) {
+    it('does not say it where no bonus can change', function (string $why) {
         $slate = match ($why) {
-            'no Undercard game' => bowlScreen([5, 4]),
+            'only playoff games' => bowlScreen([3, 4]),
             'no line to move' => bowlScreen([6], lined: false),
             default => bowlScreen([6]),
         };
@@ -603,14 +608,14 @@ describe('the line', function () {
         expect(Livewire::actingAs(bowlScreenPlayer())->test('bowl')->html())
             ->toContain('data-bowl-game="'.$slateGame->id.'"')
             ->not->toContain('data-bowl-lines-move');
-    })->with(['no Undercard game', 'no line to move', 'the line has closed', 'the last of them has kicked off']);
+    })->with(['only playoff games', 'no line to move', 'the line has closed', 'the last of them has kicked off']);
 
     it('says it in all three registers, the fact first and the bonus in it', function () {
         $lines = collect(ContentRating::cases())
-            ->map(fn (ContentRating $rating) => Voice::line('bowl.lines.move', ['bonus' => '+2'], for: User::factory()->make(['content_rating' => $rating])));
+            ->map(fn (ContentRating $rating) => Voice::line('bowl.lines.move', ['bonus' => '+1', 'line' => '6.5'], for: User::factory()->make(['content_rating' => $rating])));
 
         expect($lines->unique()->count())->toBe(3)
-            ->and($lines->every(fn (string $line) => str_starts_with($line, 'Lines move until kickoff') && str_contains($line, '+2')))->toBeTrue();
+            ->and($lines->every(fn (string $line) => str_starts_with($line, 'Lines move until kickoff') && str_contains($line, '+1') && str_contains($line, '6.5')))->toBeTrue();
     });
 
     it('stops saying the line can move once the game has kicked off', function () {
@@ -636,17 +641,17 @@ describe('the line', function () {
         Team::query()->whereKey($game->home_team_id)->update(['location' => 'Tulsa']);
         Team::query()->whereKey($game->away_team_id)->update(['location' => 'Toledo']);
 
-        // Tulsa −6.5 all week. It closed Toledo −1.5.
+        // Tulsa −6.5 all week. It closed Toledo −7.5.
         $this->travelTo($game->kickoff_at->addHours(5));
         $game->update(['status' => 'post', 'completed' => true, 'home_score' => 24, 'away_score' => 14]);
-        bowlClosed($slateGame, ['spread' => 1.5, 'market_spread' => 1.5, 'favorite_team_id' => $game->away_team_id]);
+        bowlClosed($slateGame, ['spread' => 7.5, 'market_spread' => 7.5, 'favorite_team_id' => $game->away_team_id]);
 
         $card = bowlCardHtml(Livewire::actingAs(bowlScreenPlayer())->test('bowl')->html(), $slateGame);
         $text = preg_replace('/\s+/', ' ', strip_tags(substr($card, strpos($card, 'data-bowl-line'))));
 
         // No date and nothing left to move: this is the line the bonus is paid against.
         expect($card)->toContain('data-bowl-line="closed"')
-            ->and($text)->toContain('Closing line: Toledo −1.5')
+            ->and($text)->toContain('Closing line: Toledo −7.5')
             ->not->toContain('as of')
             ->not->toContain('until kickoff');
 
@@ -846,7 +851,7 @@ describe('a card', function () {
 
         expect($card)->not->toContain('data-bowl-score')
             ->and(substr_count($card, 'data-bowl-flakes'))->toBe(2)
-            ->and(bowlWords($card, 'data-bowl-upset'))->toBe('+2 upset')
+            ->and(bowlWords($card, 'data-bowl-upset'))->toBe('+1 upset')
             ->and($card)->not->toContain('sr-only');
 
         $this->travelTo($slateGame->game->kickoff_at->addHour());
@@ -857,7 +862,7 @@ describe('a card', function () {
         // A flake beside "20" reads as a decimal point.
         expect(substr_count($card, 'data-bowl-score'))->toBe(2)
             ->and($card)->not->toContain('data-bowl-flakes')
-            ->toMatch('/data-bowl-upset>\+2(<!--.*?-->)*<span class="sr-only"> upset<\/span>/');
+            ->toMatch('/data-bowl-upset>\+1(<!--.*?-->)*<span class="sr-only"> upset<\/span>/');
     });
 
     it('prints a graded pick\'s result, and an absent one as no pick', function () {
@@ -867,7 +872,7 @@ describe('a card', function () {
 
         Pick::query()->create([
             'slate_game_id' => $won->id, 'user_id' => $user->id,
-            'picked_team_id' => $won->game->away_team_id, 'result' => Pick::WIN, 'points' => 4,
+            'picked_team_id' => $won->game->away_team_id, 'result' => Pick::WIN, 'points' => 3,
         ]);
 
         foreach ([$won, $missed] as $slateGame) {
@@ -877,7 +882,7 @@ describe('a card', function () {
         $html = Livewire::actingAs($user)->test('bowl')->html();
 
         expect(bowlCardHtml($html, $won))->toContain('data-bowl-result="win"')
-            ->and(strip_tags(bowlCardHtml($html, $won)))->toContain('+4')->toContain('Final')
+            ->and(strip_tags(bowlCardHtml($html, $won)))->toContain('+3')->toContain('Final')
             ->and(bowlCardHtml($html, $missed))->toContain('data-bowl-result="none"')
             ->and(strip_tags(bowlCardHtml($html, $missed)))->toContain('No pick · 0');
     });

@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Actions\BuildBowlSlate;
 use App\Console\Concerns\TracksFeedRun;
 use App\Exceptions\BowlSlateRefused;
+use App\Models\SlateGame;
 use App\Services\Contests\BowlMode;
 use Illuminate\Console\Command;
 
@@ -112,7 +113,7 @@ class BowlSlateCommand extends Command
                     $game->kickoff_at?->timezone($zone)->format('D M j g:ia').($row['placeholder'] ? ' ⚠ placeholder?' : ''),
                     $this->gameLabel($game),
                     $tier === null ? '—' : "{$tier} {$headings[$tier]}",
-                    $tier === null ? '—' : BowlMode::TIER_POINTS[$tier].($tier === BowlMode::UNDERCARD_TIER ? ' (+'.BowlMode::UPSET_BONUS.' upset)' : ''),
+                    $tier === null ? '—' : BowlMode::TIER_POINTS[$tier].$this->upsetLabel($row),
                     $this->lineLabel($row),
                     $row['action'].($row['reason'] !== null ? ": {$row['reason']}" : ''),
                 ];
@@ -187,6 +188,25 @@ class BowlSlateCommand extends Command
             BuildBowlSlate::LINE_CLOSED => 'closed '.($row['stored_line'] === null ? 'with no line' : $this->lineText($game, $row['stored_line'])),
             default => 'none',
         };
+    }
+
+    /**
+     * The bonus a big upset adds on the line this run leaves on the game, as
+     * the card will show it. Empty when an upset pays nothing extra.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    private function upsetLabel(array $row): string
+    {
+        $line = $row['write'] ?? $row['stored_line'] ?? [];
+
+        $bonus = app(BowlMode::class)->bonusOn((new SlateGame)->forceFill([
+            'tier' => $row['tier'],
+            'favorite_team_id' => $line['favorite_team_id'] ?? null,
+            'market_spread' => $line['market_spread'] ?? null,
+        ]));
+
+        return $bonus === null ? '' : " (+{$bonus} upset)";
     }
 
     /**

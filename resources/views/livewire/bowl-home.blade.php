@@ -351,7 +351,7 @@ new class extends Component
                                 :pick="$this->myPicks->get($slateGame->id)"
                                 :interactive="$this->canPick"
                                 :points="$engine->pointsFor($slateGame)"
-                                :bonus="$slateGame->tier === App\Services\Contests\BowlMode::UNDERCARD_TIER ? App\Services\Contests\BowlMode::UPSET_BONUS : null"
+                                :bonus="$engine->bonusOn($slateGame)"
                                 :refusal="isset($this->refusals[$slateGame->id]) ? Voice::line($this->refusals[$slateGame->id]) : null"
                                 when="date"
                             />

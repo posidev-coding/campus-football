@@ -229,11 +229,11 @@ describe('closing a line', function () {
         expect($onAway->fresh()->points)->toBe(2)
             ->and($onHome->fresh()->points)->toBe(0);
 
-        // The close agrees the home team was favored: the bonus lands.
-        bowlEspnAnswers($slateGame->game, bowlEspnOdds('-3'));
+        // The close agrees the home team was well favored: the bonus lands.
+        bowlEspnAnswers($slateGame->game, bowlEspnOdds('-7'));
         app(CloseBowlLine::class)->handle($slateGame);
 
-        expect($onAway->fresh()->points)->toBe(4)
+        expect($onAway->fresh()->points)->toBe(3)
             ->and($onHome->fresh()->points)->toBe(0);
     });
 
@@ -244,15 +244,15 @@ describe('closing a line', function () {
     it('grades against the closing favorite when it flipped after we last looked', function (int $home, int $away, int $homePoints, int $awayPoints) {
         [$slateGame, $onHome, $onAway] = bowlFinal($home, $away);
 
-        bowlEspnAnswers($slateGame->game, bowlEspnOdds('+1.5'));
+        bowlEspnAnswers($slateGame->game, bowlEspnOdds('+7.5'));
         app(CloseBowlLine::class)->handle($slateGame);
 
         expect($slateGame->fresh()->favorite_team_id)->toBe($slateGame->game->away_team_id)
-            ->and($slateGame->fresh()->market_spread)->toBe(1.5)
+            ->and($slateGame->fresh()->market_spread)->toBe(7.5)
             ->and($onHome->fresh()->points)->toBe($homePoints)
             ->and($onAway->fresh()->points)->toBe($awayPoints);
     })->with([
-        'the home team wins: it closed the underdog, so it is the upset' => [24, 14, 4, 0],
+        'the home team wins: it closed the underdog, so it is the upset' => [24, 14, 3, 0],
         'the road team wins: it closed the favorite, so no upset' => [14, 24, 0, 2],
     ]);
 
@@ -287,17 +287,17 @@ describe('closing a line', function () {
 
         // Fresher than the row: the book moved after the morning top-up.
         pickemOdd($slateGame->game, [
-            'spread' => -4.0, 'favorite_team_id' => $slateGame->game->home_team_id,
+            'spread' => -8.0, 'favorite_team_id' => $slateGame->game->home_team_id,
             'captured_at' => $slateGame->game->kickoff_at->subHour(),
         ]);
         bowlEspnAnswers($slateGame->game, bowlEspnOdds(null));
 
         expect(app(CloseBowlLine::class)->handle($slateGame->fresh()->load('game.odds')))->toBe(CloseBowlLine::LAST_SEEN);
 
-        expect($slateGame->fresh()->market_spread)->toBe(-4.0)
+        expect($slateGame->fresh()->market_spread)->toBe(-8.0)
             ->and($slateGame->fresh()->odds_captured_at->equalTo($slateGame->game->kickoff_at->subHour()))->toBeTrue()
             ->and($slateGame->fresh()->line_closed_at)->not->toBeNull()
-            ->and($onAway->fresh()->points)->toBe(4);
+            ->and($onAway->fresh()->points)->toBe(3);
     });
 
     it('lets the row\'s own line stand when the book shows nothing fresher', function () {
@@ -310,7 +310,7 @@ describe('closing a line', function () {
             ->and($slateGame->fresh()->favorite_team_id)->toBe($slateGame->game->home_team_id)
             ->and($slateGame->fresh()->odds_captured_at->toDateTimeString())->toBe('2026-12-08 09:00:00')
             ->and($slateGame->fresh()->line_closed_at)->not->toBeNull()
-            ->and($onAway->fresh()->points)->toBe(4);
+            ->and($onAway->fresh()->points)->toBe(3);
     });
 
     it('closes with no line when there never was one — no line, no bonus, never a guess', function () {

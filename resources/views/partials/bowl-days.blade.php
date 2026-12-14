@@ -25,7 +25,7 @@
                 :pick="$this->myPicks->get($slateGame->id)"
                 :interactive="$interactive"
                 :points="$engine->pointsFor($slateGame)"
-                :bonus="$slateGame->tier === App\Services\Contests\BowlMode::UNDERCARD_TIER ? App\Services\Contests\BowlMode::UPSET_BONUS : null"
+                :bonus="$engine->bonusOn($slateGame)"
                 :refusal="isset($this->refusals[$slateGame->id]) ? App\Support\Voice::line($this->refusals[$slateGame->id]) : null"
             />
 

@@ -51,7 +51,7 @@ use Illuminate\Support\Str;
  * once, a line set on Dec 7 was a month stale by the January bowls, and a
  * favorite that flipped left the upset chip on the team the books favored).
  * After kickoff this never touches a line. CloseBowlLine settles it once, at
- * the close, and that closing line is the Undercard's upset test. When the
+ * the close, and that closing line is the upset test. When the
  * book shows nothing, the last line seen stands: a blank is never written
  * over a line.
  *

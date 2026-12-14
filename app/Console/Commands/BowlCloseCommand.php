@@ -14,7 +14,7 @@ use Throwable;
  * Close the line on every bowl game that has gone final (bowl-pickem.md,
  * "The line moves until kickoff").
  *
- * A bowl line moves with the book until kickoff and the Undercard's upset
+ * A bowl line moves with the book until kickoff and the upset
  * bonus is paid against its CLOSE, which only ESPN's per-game odds resource
  * can give us. This sweep finds the bowl slate games whose game is final and
  * whose line is not closed yet, and hands each to CloseBowlLine.
