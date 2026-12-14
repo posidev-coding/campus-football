@@ -715,22 +715,22 @@ the team picker and the handle claim on any bowl path. A lobby. Account
 merging. A new `UxSignal`. A change to what any screen does for the holidays:
 slice 10 is a skin, a copy fix and a polish pass on the invitee's path. Deleting any pick'em feature: slice 9 hides.
 
-## Where this stands (Sun Dec 13, noon ET)
+## Where this stands (Sun Dec 13, evening)
 
 **Built, merged and in production:** slices 1 to 7, 9 and 10, the slate's
 first day, the book's line and its close, CFB-169, CFB-170 and CFB-153. The house
 slate is built: 44 games from Fri Dec 18.
 
-**The door is open and the holiday skin is on.** `/picks` lands on `/bowls`,
-a guest sees the form, and the slate under it starts with the Boca Raton
-Bowl. Nobody has been told: the invite has not gone out.
+**The door is open, the holiday skin is on, and the invite is out.** `/picks`
+lands on `/bowls`, a guest sees the form, and the slate under it starts with the
+Boca Raton Bowl. On Sunday evening the founder invited people to a private group
+by name, then sent the opening to everybody else: 9 people, with 12 skipped
+because they had the personal invite or were already in a group.
 
 **Not done:**
 
 | What | Needed by |
 |---|---|
-| More UI work, which the founder wants before the invite: [bowl-season-refresh.md](bowl-season-refresh.md) | The invite |
-| The founder's private group, the personal invites, then the opening mail (no `--groups`) | Mon Dec 14 at the latest |
 | Slice 8: reminders and the deadline nudge | Thu Dec 17 |
 | CFB-162 (activity numbers overstate every graded game) | Fri Dec 18, 11:00am ET |
 | `pickem:bowl-status`, the only measure of whether this worked | Sun Dec 20 |
@@ -746,7 +746,7 @@ Bowl. Nobody has been told: the invite has not gone out.
 | Thu Dec 10 | **Done:** Slice 5. Slice 6 running |
 | Fri Dec 11 | **Done:** Slices 6, 7 and 9, the book's line on the card (#272), the moving line and its close (#273) |
 | Sat Dec 12 | **Done:** the slate's first day (#274), and **the house slate is built in production** (8:49pm ET): 44 games, 37 with a line, 192 points before upset bonuses, the four early games left off by name. Still to do: rehearse the door in production with `BOWL_OPEN` on, unannounced, as the device pass. CFB-153, then CFB-154 |
-| Sun Dec 13 | **Done:** slice 10 merged, `CFB_SKIN=holiday`, `BOWL_OPEN` on. Still to do: the founder's friends-and-family group, a test send, then the opening without `--groups`, and the group link shared by hand. Monday at the latest |
+| Sun Dec 13 | **Done:** slice 10 merged, `CFB_SKIN=holiday`, `BOWL_OPEN` on. The [bowl season refresh](bowl-season-refresh.md), all of it. The founder's private group, the personal invites, then the opening to the 9 people left |
 | Mon Dec 14 | Slice 8. CFB-162 |
 | Thu Dec 17 | The first reminder goes out in the evening, for Friday's 11:00am lock |
 | Fri Dec 18 | First kickoff, 11:00am ET |
@@ -755,15 +755,10 @@ CFB-153, CFB-154 and CFB-162 have no day of their own. They go in the gaps
 while a slice waits on a merge, by the deadlines in
 [Slice 0](#slice-0--four-fixes-on-five-board-cards-fitted-around-the-slices).
 
-**What the opening still needs, in order:** the rehearsal, then CFB-153 and
-CFB-154 if they are quick. The slate is built. Since Dec 12 the invite also
-waits for slice 10.
-
 Slice 8 stays on Monday, and it now has until Thursday: the first reminder is
 for Friday's games. Starting the slate on Dec 18 puts five days between the
 opening and the first lock instead of two, so anybody who joins by Friday
-morning has a whole entry. That slack is for people to arrive in. It is not a
-reason to move the opening off Sunday. The first lock is 11:00am on a workday,
+morning has a whole entry. The opening did go out on Sunday. The first lock is 11:00am on a workday,
 so Thursday evening's reminder is the one that matters. If something still has to go, cut the
 deadline nudge before the daily reminder. Self-serve groups go last;
 they are the only way this reaches anyone the founder cannot reach himself.

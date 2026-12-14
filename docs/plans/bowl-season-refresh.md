@@ -17,7 +17,8 @@ dark, and Home on a desktop. Its scene and lights are written to be lifted.
 | 3 | Home | `bowl-refresh-3-home` | Merged: [PR 280](https://github.com/posidev-coding/campus-football/pull/280) |
 | 4 | Compact cards and live scores | `bowl-refresh-4-picks` | Merged: [PR 282](https://github.com/posidev-coding/campus-football/pull/282) |
 | 4b | Last-minute changes (unplanned) | `bowl-refresh-5-last-minute` | Merged: [PR 283](https://github.com/posidev-coding/campus-football/pull/283) |
-| 5 | Production check, then the invite | none | Started Dec 13: the guest check is done, the phone checks and both sends wait for 4b |
+| 4b | Changes after the first test mail and the first live invite (unplanned) | several | Merged: PRs [284](https://github.com/posidev-coding/campus-football/pull/284), [285](https://github.com/posidev-coding/campus-football/pull/285), [286](https://github.com/posidev-coding/campus-football/pull/286), [287](https://github.com/posidev-coding/campus-football/pull/287), [288](https://github.com/posidev-coding/campus-football/pull/288), [289](https://github.com/posidev-coding/campus-football/pull/289) |
+| 5 | Production check, then the invite | none | **Done Dec 13.** Both invites are out; see the notes |
 
 **How a checkpoint works.** One session, one pull request. Start from an
 up-to-date `main` after the previous PR has merged. The last commit updates the
@@ -492,6 +493,18 @@ the regular-season Home, and any change to League beyond its tab.
 
 Each session adds what the next one needs and could not guess. Newest first.
 
+- **Checkpoint 5, Dec 13. The invite is out, a day ahead of the plan.**
+  - The founder ran every send. The test mail came first and led to #286. Then one
+    personal invite from the admin Users list as a live test, which worked from the
+    mail to a first pick, then the rest. Then `pickem:bowl-invite` with no
+    `--groups`: **9 queued (9 inbox, 9 mail, 1 push)**, and 12 skipped as already
+    invited to a private group or in one. Nobody got both.
+  - Queued is what the command reports. Nobody has checked deliveries or bounces.
+  - The founder's iPhone confirmed the last open question, the blur under the clock
+    (#289). The other phone checks were not ticked off one by one: a held address
+    getting its sign-in link has not been reported either way.
+  - Next is slice 8 of [bowl-pickem.md](bowl-pickem.md), due Thu Dec 17, then
+    CFB-162 before Friday's 11:00am ET kickoff.
 - **Checkpoint 4b, Dec 13.** What the phone checks need:
   - The guest check of production passed: every bowl screen loads with no errors
     and no sideways scroll, 44 games from Fri Dec 18, 11:00am ET.
