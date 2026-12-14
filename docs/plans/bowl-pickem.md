@@ -56,7 +56,7 @@ game at 8:00pm.
 | One set of picks (2026-12-13) | **A player picks once, and it counts in the Challenge and in every group they are in.** Never a set per group |
 | The regular-season groups (2026-12-13) | **Archived: hidden altogether while the bowl is open**, and their addresses land on `/bowls`. Replaces "stays reachable" below. Nothing is deleted |
 | Who can start a Bowl Group | **Any player** |
-| Reminders | Mail, push and the inbox. Mail only to a confirmed address |
+| Reminders | Mail, push and the inbox. Mail only to a confirmed address. **The mail stops after three reminders in a row with no new pick (2026-12-13);** push and the inbox carry on, and one new pick starts it again |
 | The Picks area (2026-12-10) | **Pared down while the bowl is open.** The lobby, open rooms and whatever else nobody used are hidden, not deleted. The regular-season group stays reachable and gets a simpler clubhouse — slice 9 |
 | The look (2026-12-10) | **A winter coat over the whole app for the holidays** — slice 10 |
 | The first impression (2026-12-12) | **The winter coat and the pared-down Picks area are in place before the first invite goes out.** The invite waits for slice 10. Slice 9 is merged and switches on with `BOWL_OPEN` |
@@ -587,12 +587,14 @@ everybody while the bowl is closed.
 - It is the one member message sent to an unconfirmed address. It honors the
   pick'em unsubscribe.
 
-**Still the founder's to decide, and not built: mail stops after three
-reminders in a row with no pick made since.** The inbox and push would carry
-on. There are 16 game days, and somebody who joined and never picks should not
-get 16 mails from a friend's app. Picking everything ends the reminders by
-itself. When it is built, read `picks.created_at` and never `updated_at`: the
-grader moves that one (CFB-162).
+**Decided 2026-12-13: reminder mail stops after three in a row with no new
+pick.** Mail only. The inbox row and the push carry on, and one new pick starts
+the mail again. There are 16 game days, and somebody who joined and never picks
+should not get 16 mails from a friend's app. Picking everything ends the
+reminders by itself. "New" is read from `picks.created_at`, never `updated_at`,
+which grading moves (CFB-162), so changing a pick does not count. Reminders
+from before an address was confirmed are not counted, because none of them was
+a mail (`BowlReminders::mailStopped`).
 
 ### Slice 9 — the Picks area, pared down
 

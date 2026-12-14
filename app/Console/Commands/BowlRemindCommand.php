@@ -26,6 +26,10 @@ use Illuminate\Support\Collection;
  *   --user  one account only. It narrows the audience and never widens it, so
  *           the account has to owe a pick on that day.
  *
+ * THE MAIL STOPS AFTER THREE IN A ROW with no new pick (the founder's call,
+ * 2026-12-13; BowlReminders::mailStopped). The inbox row and the push carry
+ * on, and one new pick starts the mail again.
+ *
  * A SEND TO EVERYBODY IS FOR TODAY OR TOMORROW ONLY. A mistyped --day would
  * mail the whole contest about games two weeks off and use up that day's
  * reminder. --dry and --user take any day.
@@ -51,6 +55,9 @@ class BowlRemindCommand extends Command
 
     /** @var Collection<int, Collection<int, SlateGame>> user id => the games they owe */
     private Collection $owed;
+
+    /** @var list<int> the readers whose mail has stopped until they pick again */
+    private array $stopped = [];
 
     public function handle(): int
     {
@@ -94,6 +101,7 @@ class BowlRemindCommand extends Command
         ));
 
         $this->owed = BowlReminders::owedOn($day);
+        $this->stopped = BowlReminders::mailStopped($this->owed->keys()->all());
 
         return $this->deliver();
     }
@@ -116,6 +124,15 @@ class BowlRemindCommand extends Command
     protected function audience(): Builder
     {
         return User::query()->whereKey($this->owed->keys());
+    }
+
+    /** The usual reasons, and then this one: three in a row went unanswered. */
+    protected function mailRefusal(User $user): ?string
+    {
+        return MemberMessages::mailRefusal($user)
+            ?? (in_array($user->getKey(), $this->stopped, true)
+                ? BowlReminders::MAIL_STOPS_AFTER.' reminders in a row and no new pick'
+                : null);
     }
 
     protected function outside(User $user): string

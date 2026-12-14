@@ -15,6 +15,7 @@ use App\Notifications\BowlReminder;
 use App\Support\Bowl;
 use App\Support\MemberMessages;
 use App\Support\Voice;
+use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\RateLimiter;
@@ -282,6 +283,89 @@ describe('pickem:bowl-remind', function () {
 
         $this->post($button['url'])->assertRedirect(route('bowl', absolute: false));
         $this->assertAuthenticatedAs($pat);
+    });
+});
+
+describe('the mail stops after three reminders in a row with no new pick', function () {
+    /** Five game days, Dec 18 to 22, two bowls each, and the clock at 8:00am on the first. */
+    $days = function (): array {
+        $slate = bowlSlate(array_fill(0, 10, 6));
+        $games = remindGames($slate);
+
+        foreach ($games as $i => $slateGame) {
+            $slateGame->game->update(['kickoff_at' => CarbonImmutable::parse('2026-12-18 17:00:00')->addDays(intdiv($i, 2))]);
+        }
+
+        config(['cfb.bowl_open' => true]);
+
+        return $games;
+    };
+
+    $morning = function (int $day): void {
+        test()->travelTo("2026-12-{$day} 13:00:00");
+        test()->artisan('pickem:bowl-remind')->assertSuccessful();
+    };
+
+    it('keeps the inbox going, says so on --dry, and starts mailing again after one new pick', function () use ($days, $morning) {
+        $games = $days();
+        $pat = bowlScreenPlayer(['email_verified_at' => '2026-12-13 12:00:00']);
+
+        foreach ([18, 19, 20, 21] as $day) {
+            $morning($day);
+        }
+
+        expect(memberMails())->toHaveCount(3)
+            ->and($pat->notifications()->count())->toBe(4);
+
+        test()->travelTo('2026-12-22 13:00:00');
+
+        expect(memberCommand('pickem:bowl-remind', ['--dry' => true])[1])
+            ->toContain('3 reminders in a row and no new pick')
+            ->toContain('1 to send: 1 inbox, 0 mail, 0 push.');
+
+        // One of the day's two, so there is still something to remind about.
+        remindPick($pat, $games[8]);
+        $morning(22);
+
+        expect(memberMails())->toHaveCount(4)
+            ->and($pat->notifications()->count())->toBe(5);
+    });
+
+    it('starts the count over at a pick, and a graded pick is not a new one', function () use ($days, $morning) {
+        $games = $days();
+        $picks = bowlScreenPlayer(['email_verified_at' => '2026-12-13 12:00:00']);
+        $graded = bowlScreenPlayer(['email_verified_at' => '2026-12-13 12:00:00']);
+        test()->travelTo('2026-12-17 13:00:00');
+        $old = remindPick($graded, $games[0]);
+
+        $morning(18);
+        $morning(19);
+        test()->travelTo('2026-12-19 14:00:00');
+        remindPick($picks, $games[2]);
+        $morning(20);
+        $old->forceFill(['result' => Pick::WIN, 'points' => 2, 'updated_at' => now()])->save();
+        $morning(21);
+
+        $to = fn (User $user): int => memberMails()->filter(fn (Email $mail): bool => $mail->getTo()[0]->getAddress() === $user->email)->count();
+
+        expect($to($picks))->toBe(4)
+            ->and($to($graded))->toBe(3);
+    });
+
+    it('never counts a reminder from before the address was confirmed, because none of those was a mail', function () use ($days, $morning) {
+        $days();
+        $pat = remindUnconfirmed('2026-12-17 12:00:00');
+
+        foreach ([18, 19, 20] as $day) {
+            $morning($day);
+        }
+
+        expect(memberMails())->toBeEmpty();
+
+        $pat->markEmailAsVerified();
+        $morning(21);
+
+        expect(memberMailTo($pat))->not->toBeNull();
     });
 });
 

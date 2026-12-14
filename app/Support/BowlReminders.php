@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\GroupMember;
+use App\Models\MemberMessage;
 use App\Models\Pick;
 use App\Models\SlateGame;
 use App\Models\User;
@@ -30,6 +31,13 @@ use Illuminate\Support\Collection;
  */
 final class BowlReminders
 {
+    /**
+     * How many reminders in a row with no new pick before the MAIL stops (the
+     * founder's call, 2026-12-13). The inbox row and the push carry on, and
+     * one new pick starts the mail again.
+     */
+    public const MAIL_STOPS_AFTER = 3;
+
     /** Today's game day, whether or not anything is played on it. */
     public static function today(): string
     {
@@ -109,6 +117,58 @@ final class BowlReminders
                 && Bowl::entryCounts($seat->user, $seat)
                 && Bowl::confirmationDeadline($seat)->lessThanOrEqualTo($until))
             ->keyBy('user_id');
+    }
+
+    /**
+     * Which of these readers have had MAIL_STOPS_AFTER reminders in a row and
+     * made no pick since the first of them, so are mailed no more until they
+     * do.
+     *
+     * Read off the ledger, one row per reminder. Only reminders since the
+     * address was confirmed are counted: one sent before that was never a
+     * mail, and somebody who has just confirmed has not ignored any.
+     *
+     * A pick is NEW by `created_at`, never `updated_at`: grading writes to the
+     * pick, and a graded bowl is not somebody picking.
+     *
+     * @param  list<int>  $userIds
+     * @return list<int>
+     */
+    public static function mailStopped(array $userIds): array
+    {
+        $slate = Bowl::houseSlate();
+
+        if ($slate === null || $userIds === []) {
+            return [];
+        }
+
+        $confirmed = User::query()->whereKey($userIds)->get(['id', 'email_verified_at'])->pluck('email_verified_at', 'id');
+
+        $lastPick = Pick::query()
+            ->whereIn('user_id', $userIds)
+            ->whereIn('slate_game_id', $slate->games()->select('id'))
+            ->selectRaw('user_id, max(created_at) as picked_at')
+            ->groupBy('user_id')
+            ->toBase()
+            ->pluck('picked_at', 'user_id');
+
+        return MemberMessage::query()
+            ->whereIn('user_id', $userIds)
+            ->where('message', 'like', MemberMessages::BOWL_REMINDER.':%')
+            ->latest()
+            ->latest('id')
+            ->get(['id', 'user_id', 'created_at'])
+            ->filter(fn (MemberMessage $sent): bool => $confirmed->get($sent->user_id)?->lessThanOrEqualTo($sent->created_at) ?? false)
+            ->groupBy('user_id')
+            ->filter(function (Collection $sent, int $userId) use ($lastPick): bool {
+                $first = $sent->get(self::MAIL_STOPS_AFTER - 1);
+                $picked = $lastPick->get($userId);
+
+                return $first !== null
+                    && ($picked === null || CarbonImmutable::parse($picked)->lessThan($first->created_at));
+            })
+            ->keys()
+            ->all();
     }
 
     /** "11:00am ET": a kickoff on the league's own clock, labeled because it is not always the reader's. */
