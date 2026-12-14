@@ -197,7 +197,8 @@ Only seven games are played after Jan 2; if they were cheap the contest would be
 decided three weeks before it ends and nobody would open the app in January. Late
 joiners miss only the early, 2-point games.
 
-The three headings (Playoff, Main Card, Undercard) are screen vocabulary. The
+The three headings (Playoff, Main Card, Undercard) were screen vocabulary until Dec
+13; a card now shows gold, silver or no banner, and the words are ours alone. The
 six stored tiers are what grades, so a round is decided once, at build, where a
 person can read it — never re-parsed from `games.note` on a scoring drive.
 

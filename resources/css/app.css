@@ -306,6 +306,126 @@
     }
 }
 
+/* A BOWL CARD'S BANNER (x-bowl-card): the title row of a playoff game in gold,
+   and of a bowl with a Top 25 team in silver. `bowl-gold` and `bowl-silver`
+   go on the card and say what the metal is; `bowl-banner` is the row made of
+   it, and the card's border takes the same edge.
+
+   SATIN, NOT FOIL (founder, 2026-12-13: a whole card of foil was overkill).
+   The metal is lit from the left: nearly white where the CFP's football sits,
+   which needs no box of its own there, and deepening to the far end. In dark
+   mode it comes up out of near-black the same way.
+
+   THE LUSTER MOVES. `bowl-sheen` is a layer behind the words that clips, and
+   one band of light crosses it, then rests; down a list it goes card by card.
+   The light is each metal's own with a shade on either side of it: a plain
+   white band washed the gold out, and was gray on it in dark mode.
+   It slides a transform, so 21 of them never repaint, and it starts and ends
+   outside the box, so reduced motion (the block at the foot of this file)
+   leaves plain metal. It clips ITSELF because the banner must not: the
+   chevron's tap target reaches past it.
+
+   Here and not in skin.css on purpose: it says what kind of game this is,
+   which is true with no skin on. BowlScreenTest holds every ink on it to
+   4.5:1, under the light and out of it. */
+@utility bowl-gold {
+    --metal-lit: #fffdf8;
+    --metal-body: #f3dfa9;
+    --metal-deep: #e6c98a;
+    --metal-edge: #dcc68d;
+    --metal-line: #b98d35;
+    --metal-ink: #3a2a08;
+    --metal-sheen: rgb(255 254 247 / 0.9);
+    --metal-shade: rgb(204 158 44 / 0.22);
+    --metal-gloss: rgb(255 255 255 / 0.5);
+
+    .dark & {
+        --metal-lit: #15120a;
+        --metal-body: #362b12;
+        --metal-deep: #4f3f19;
+        --metal-edge: #5e4e25;
+        --metal-line: #c9a04a;
+        --metal-ink: #f3e3b8;
+        --metal-sheen: rgb(255 216 128 / 0.15);
+        --metal-shade: rgb(0 0 0 / 0.22);
+        --metal-gloss: rgb(255 232 170 / 0.07);
+    }
+}
+
+@utility bowl-silver {
+    --metal-lit: #fdfefe;
+    --metal-body: #e6ebf1;
+    --metal-deep: #c8d1dc;
+    --metal-edge: #c5ced8;
+    --metal-line: #8a97a6;
+    --metal-ink: #1c2735;
+    --metal-sheen: rgb(255 255 255 / 0.95);
+    --metal-shade: rgb(88 108 132 / 0.15);
+    --metal-gloss: rgb(255 255 255 / 0.5);
+
+    .dark & {
+        --metal-lit: #1a2534;
+        --metal-body: #2d3948;
+        --metal-deep: #384453;
+        --metal-edge: #4b596b;
+        --metal-line: #9aa8b8;
+        --metal-ink: #e6ecf3;
+        --metal-sheen: rgb(214 230 248 / 0.14);
+        --metal-shade: rgb(0 0 0 / 0.2);
+        --metal-gloss: rgb(255 255 255 / 0.05);
+    }
+}
+
+@utility bowl-banner {
+    position: relative;
+    isolation: isolate;
+    background:
+        linear-gradient(var(--metal-line), var(--metal-line)) bottom / 100% 1px no-repeat,
+        linear-gradient(var(--metal-gloss), transparent 55%),
+        linear-gradient(90deg, var(--metal-lit) 0, var(--metal-lit) 1.75rem, var(--metal-body) 42%, var(--metal-deep) 100%);
+    color: var(--metal-ink);
+}
+
+@utility bowl-sheen {
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 1px;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+
+    &::before {
+        position: absolute;
+        inset-block: 0;
+        left: 0;
+        width: 45%;
+        transform: translateX(-110%) skewX(-18deg);
+        background: linear-gradient(90deg, transparent, var(--metal-shade) 22%, var(--metal-sheen) 46%, var(--metal-sheen) 54%, var(--metal-shade) 78%, transparent);
+        animation: bowl-glint 7s cubic-bezier(0.45, 0, 0.3, 1) infinite;
+        animation-delay: var(--glint-at, 0s);
+        content: '';
+    }
+
+    :nth-of-type(3n + 2) > .bowl-banner > &::before {
+        --glint-at: 0.35s;
+    }
+
+    :nth-of-type(3n) > .bowl-banner > &::before {
+        --glint-at: 0.7s;
+    }
+}
+
+@keyframes bowl-glint {
+    0% {
+        transform: translateX(-110%) skewX(-18deg);
+    }
+
+    35%,
+    100% {
+        transform: translateX(235%) skewX(-18deg);
+    }
+}
+
 /* A control ON the accent draws its colors FROM it, inverted — the fill is
    the header's text color, the label is the surface — so it reuses the one
    pairing the header already proved readable. Lives in CSS rather than an

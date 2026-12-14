@@ -427,7 +427,7 @@
     height: var(--skin-art);
 }
 
-/* THE SNOWFALL, the skin's one animation, and it moves a transform. Its box
+/* THE SNOWFALL, and all that moves is a transform. Its box
    IS the sky between the host's words and the snowbank, and it clips: a
    flake beside a word reads as a stray period, so none can ever reach one,
    falling or at rest. It thins out as it nears the words. */
@@ -523,13 +523,15 @@
 
 /* A PICKED TEAM IS A SMALL SNOWY NIGHT (x-bowl-card): its color is the sky.
    Keyed to `data-picked`, the one owner of the picked look, so the snow comes
-   and goes with the tap and takes no room either way. Not one flake moves:
-   there can be 44 of these on a page.
+   and goes with the tap and takes no room either way. It falls (founder,
+   2026-12-13), and there can be 44 of these on a page, so only a transform
+   moves and the browser never repaints a tile.
 
    SNOW NEVER TOUCHES TYPE. The drift lies under the last line, behind the
    words, and its front face is a shade blue so the tile keeps its corner on a
-   white card. The flakes hang only in the room the words leave, thinning out
-   toward them: a long name leaves none, and neither does a score. */
+   white card. The flakes fall only in the room the words leave, clipped to it
+   and thinning out toward them, and land behind the drift: a long name leaves
+   none, and neither does a score. */
 :root[data-skin] [data-bowl-side][data-picked='true']::after {
     position: absolute;
     z-index: -1;
@@ -543,9 +545,51 @@
 }
 
 :root[data-skin] [data-picked='true'] > [data-bowl-flakes] {
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='52' viewBox='0 0 60 52' fill='%23fff'%3E%3Ccircle cx='52' cy='8' r='1.4' opacity='0.9'/%3E%3Ccircle cx='40' cy='5' r='0.9' opacity='0.6'/%3E%3Ccircle cx='56' cy='20' r='1.8' opacity='0.95'/%3E%3Ccircle cx='45' cy='17' r='1.1' opacity='0.75'/%3E%3Ccircle cx='33' cy='13' r='1.3' opacity='0.65'/%3E%3Ccircle cx='50' cy='30' r='1.5' opacity='0.85'/%3E%3Ccircle cx='38' cy='27' r='1' opacity='0.6'/%3E%3Ccircle cx='57' cy='36' r='1' opacity='0.7'/%3E%3Ccircle cx='27' cy='23' r='0.9' opacity='0.5'/%3E%3Ccircle cx='43' cy='36' r='1.2' opacity='0.7'/%3E%3Ccircle cx='22' cy='8' r='1' opacity='0.45'/%3E%3Ccircle cx='16' cy='30' r='1.1' opacity='0.45'/%3E%3Ccircle cx='8' cy='17' r='0.9' opacity='0.4'/%3E%3C/svg%3E") 100% 0 / 60px 52px no-repeat;
+    position: relative;
+    z-index: -1;
+    overflow: hidden;
     -webkit-mask-image: linear-gradient(to right, transparent 6px, #000 16px);
     mask-image: linear-gradient(to right, transparent 6px, #000 16px);
+}
+
+/* Two sheets, the near one bigger and faster. Each hangs one whole copy above
+   the tile and slides down by exactly that copy, so it lands on the frame it
+   started from. */
+:root[data-skin] [data-picked='true'] > [data-bowl-flakes]::before,
+:root[data-skin] [data-picked='true'] > [data-bowl-flakes]::after {
+    position: absolute;
+    inset: -96px 0 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='74' height='96' viewBox='0 0 74 96' fill='%23fff'%3E%3Ccircle cx='40' cy='36' r='1.4' opacity='0.77'/%3E%3Ccircle cx='46' cy='9' r='1.6' opacity='0.84'/%3E%3Ccircle cx='60' cy='26' r='1.2' opacity='0.70'/%3E%3Ccircle cx='71' cy='45' r='1.4' opacity='0.77'/%3E%3Ccircle cx='35' cy='61' r='1.8' opacity='0.91'/%3E%3Ccircle cx='46' cy='82' r='1.3' opacity='0.74'/%3E%3Ccircle cx='54' cy='64' r='1.6' opacity='0.84'/%3E%3Ccircle cx='5' cy='81' r='1.4' opacity='0.77'/%3E%3Ccircle cx='33' cy='87' r='1.8' opacity='0.91'/%3E%3Ccircle cx='9' cy='15' r='1.8' opacity='0.91'/%3E%3Ccircle cx='23' cy='49' r='1.6' opacity='0.84'/%3E%3C/svg%3E") 100% 0 / 74px 96px;
+    animation: skin-flurry 9s linear infinite;
+    animation-delay: var(--skin-gust, 0s);
+    content: '';
+}
+
+:root[data-skin] [data-picked='true'] > [data-bowl-flakes]::after {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='58' height='96' viewBox='0 0 58 96' fill='%23fff'%3E%3Ccircle cx='54' cy='13' r='0.8' opacity='0.46'/%3E%3Ccircle cx='7' cy='25' r='1.0' opacity='0.59'/%3E%3Ccircle cx='13' cy='61' r='1.1' opacity='0.65'/%3E%3Ccircle cx='26' cy='48' r='0.9' opacity='0.53'/%3E%3Ccircle cx='51' cy='37' r='0.9' opacity='0.53'/%3E%3Ccircle cx='16' cy='94' r='0.7' opacity='0.40'/%3E%3Ccircle cx='36' cy='37' r='0.7' opacity='0.40'/%3E%3Ccircle cx='37' cy='85' r='0.9' opacity='0.53'/%3E%3Ccircle cx='28' cy='20' r='1.1' opacity='0.65'/%3E%3Ccircle cx='33' cy='69' r='1.1' opacity='0.65'/%3E%3Ccircle cx='17' cy='35' r='1.1' opacity='0.65'/%3E%3Ccircle cx='3' cy='72' r='0.8' opacity='0.46'/%3E%3Ccircle cx='46' cy='58' r='1.0' opacity='0.59'/%3E%3C/svg%3E") 100% 0 / 58px 96px;
+    animation-duration: 15s;
+}
+
+@keyframes skin-flurry {
+    to {
+        transform: translateY(96px);
+    }
+}
+
+/* So a column of picked cards is not one sheet of snow falling in step. */
+:root[data-skin] [data-bowl-game]:nth-of-type(2n) {
+    --skin-gust: -3.7s;
+}
+
+:root[data-skin] [data-bowl-game]:nth-of-type(3n) {
+    --skin-gust: -6.4s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root[data-skin] [data-picked='true'] > [data-bowl-flakes]::before,
+    :root[data-skin] [data-picked='true'] > [data-bowl-flakes]::after {
+        animation: none;
+    }
 }
 
 /* THE READER'S OWN ROW in the bowl standings: lit, like their bulbs, rather

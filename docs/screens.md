@@ -1282,8 +1282,16 @@ Undercard line can still move the upset bonus.
 
 **A card is about 120px**, from 218: the bowl and what it pays, the two teams
 side by side, then the kickoff and the line. A long name wraps and is never
-clipped. Under the skin a picked tile is a small snowy night, and the snow
-never touches type: see ui-system.md.
+clipped. **The title row says what kind of game it is** (founder, Dec 13): a satin
+gold banner for a playoff game, nearly white where the CFP's football sits so the
+mark needs no box, with one band of light that crosses it and rests; silver and the
+words "Top 25 team" for a bowl with a CFP-ranked team in it; no banner on the rest.
+"Main Card" and "Undercard" are stored tiers and never reach a reader.
+`Game::bowlName()` shortens the playoff's names ("CFP Quarterfinal - Goodyear Cotton
+Bowl"); Scores and the game page keep the official one. The metal is `bowl-gold`,
+`bowl-silver`, `bowl-banner` and `bowl-sheen` in app.css, not the skin's: it is a fact
+about the game, there with no skin on. Under the skin a picked tile is a small snowy
+night, and the snow never touches type: see ui-system.md.
 
 **Scores arrive by themselves.** Picks, Standings and Home poll every 30
 seconds, only while there is something to catch up on (`PlaysBowl::polls()`): a

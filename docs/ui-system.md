@@ -798,8 +798,8 @@ has to be captured again from that page. `BowlChallengeTest` fails as the remind
 **Only the snowbank may touch the scene's bottom edge.** Anything else drawn
 down there shows as a hairline of sky between the bank and the page.
 
-**Snow falls between the words and the snowbank, never over type.** It is the
-skin's one animation, in a box that clips: it ends on the bank and is no taller
+**Snow falls between the words and the snowbank, never over type.** It is
+in a box that clips: it ends on the bank and is no taller
 than the room the host pads, so no flake can reach a word. That matters most
 when it is still. Under reduced motion a flake hangs where it was drawn for as
 long as the page is open, and an earlier skin had one on the Picks tab's label
@@ -813,8 +813,10 @@ pick.
 
 **A picked bowl tile is a small snowy night**, the one pick card the skin
 touches. The team's color is the sky. A still drift lies behind the words along
-the bottom, and a few still flakes hang in `data-bowl-flakes`, the room the
-words leave: a long name leaves little, and a score leaves none, because a flake
+the bottom, and snow falls behind it in `data-bowl-flakes`, the room the
+words leave (founder, Dec 13): two sheets at two speeds, clipped to that room,
+moving only a transform because there can be 44 on a page, and still under
+reduced motion. A long name leaves little, and a score leaves none, because a flake
 beside "20" reads as a decimal point. It is keyed to `data-picked`, like the rest
 of the picked look, and takes no room, so a tap moves nothing.
 

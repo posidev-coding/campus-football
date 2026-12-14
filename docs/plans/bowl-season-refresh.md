@@ -315,7 +315,7 @@ refresh by Friday's kickoff.
   - The drift sits under the last line and the score is centered above it. White digits
     on a white drift would vanish.
   - The front drift is slightly blue, so the tile keeps its corner on a white card.
-  - It holds still. The scene's snowfall is the skin's only animation.
+  - It falls (founder, Dec 13; it held still at first). See ui-system.md.
 - **A tap moves nothing.** Team names keep one weight, picked or not, because a bolder
   name can wrap and push the list down.
 - Won and lost stay where they are today, beside the points in the card's header. The
