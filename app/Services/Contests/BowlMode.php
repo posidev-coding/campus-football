@@ -33,7 +33,7 @@ class BowlMode extends ModeEngine
 {
     /**
      * What a won pick pays, by stored tier: national championship,
-     * semifinal, quarterfinal, first round, Main Card, Undercard. 190 points
+     * semifinal, quarterfinal, first round, Main Card, Undercard. 186 points
      * across the postseason before any upset bonus, a little over half of it
      * in the playoff on purpose — only seven games are played after Jan 2,
      * and if they were cheap the contest would be decided three weeks before
@@ -41,7 +41,7 @@ class BowlMode extends ModeEngine
      *
      * EVERY STEP UP PAYS MORE, and an upset never lifts a bowl to the step
      * above. The first round and the Main Card both paid 5 until 2026-12-13,
-     * two days before the first kickoff: nobody should see their team's
+     * five days before the first kickoff: nobody should see their team's
      * playoff game worth the same as the bowl of a rival who missed it
      * (founder).
      *

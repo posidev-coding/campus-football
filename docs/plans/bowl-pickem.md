@@ -185,7 +185,7 @@ payoff.
 | Playoff — Quarterfinal | 3 | 4 | 8 |
 | Playoff — First Round | 4 | 4 | 6 |
 | Main Card — a bowl with a CFP-ranked team | 5 | ~10 | 4, and **5 on a big upset** |
-| Undercard — every other bowl | 6 | ~26 | 2, and **3 on a big upset** |
+| Undercard — every other bowl | 6 | 23 | 2, and **3 on a big upset** |
 
 A big upset is a win by a team the book closed as an underdog of **6.5 points or
 more** (`BowlMode::UPSET_LINE`), outside the playoff.
@@ -199,10 +199,10 @@ Every step up pays more, and an upset never lifts a bowl to the step above. Chan
   could pay what a ranked bowl does. It is 1, for a big underdog only, and a ranked
   bowl pays it too: Cincinnati beating Alabama is worth something extra.
 
-On that day's lines 11 of the 35 bowls outside the playoff qualified, 2 of them Main
-Card. A line can move a game in or out until kickoff.
+On that day's lines 9 of the slate's 33 bowls outside the playoff qualified, 2 of them
+Main Card. A line can move a game in or out until kickoff.
 
-190 points before upset bonuses, a little over half in the playoff, on purpose.
+186 points before upset bonuses, a little over half in the playoff, on purpose.
 Only seven games are played after Jan 2; if they were cheap the contest would be
 decided three weeks before it ends and nobody would open the app in January. Late
 joiners miss only the early, 2-point games.
