@@ -776,6 +776,17 @@ positioned box and gives it room with bottom padding:
 | Under the pick list's sticky bar (`data-bowl-strip`), full-bleed | `strip`, pines at 0.75 | 98px, or 6.806vw |
 | The auth layout, behind Back | `strip` | its own 8rem, or 10.417vw |
 
+**The status bar on an iPhone.** Since iOS 26 an installed app starts BELOW the
+clock: `env(safe-area-inset-top)` is 0 (measured off a founder screenshot, Dec 13),
+and iOS fills the strip above the page. With nothing to copy it uses the body's
+background color and blurs our first 24px. With a solid bar pinned to the top edge
+it carries the bar's color up and turns the blur off. WebKit asks for sticky or
+fixed, 90% of the width, over 10px tall, and no backdrop filter on it. So the skin's
+header is opaque, unfiltered and at least 12px tall on iOS, and the body's own color
+is midnight with the page painted over it as an image, for whenever iOS finds no bar.
+Never fix this by padding one screen, and never size anything from the top inset
+alone.
+
 **The Challenge's gold card** (`[data-bowl-challenge]`, in skin.css) is foil, an
 engraved edge and a berry ribbon with a bow, small on Home, Picks and Standings and
 full size on `/bowls/challenge` (`data-bowl-gift`). With no skin it is the plain

@@ -372,6 +372,8 @@ check and before any mail.
 - **The prize is drawn as a gold gift card**, in the app and in both invite mails.
 - **The founder invites from the admin Users list**: tick people, see who gets what,
   send. It runs `pickem:group-invite`.
+- **The pale blur under the iPhone's clock is fixed on every page**, by giving iOS
+  a solid bar to copy. Moving one page's title down had changed nothing.
 - **The lights stick on Home**, as they do on Picks.
 - **No swearing in any bowl line**, in any register. `BowlChallengeTest` sweeps them.
 - **Bowl links preview as the bowl**: title, prize and, on a group's link, the
@@ -540,8 +542,9 @@ Each session adds what the next one needs and could not guess. Newest first.
     work without the word first.
   - Not in the plan: the tab bar climbed the page during a pull to refresh. Fixed
     in `bottom-nav`, proven with iOS's numbers but not on a phone: check it (5).
-  - The blur over the top of the installed app is an open iOS bug (WebKit 301994),
-    not ours. It takes the page's background color, so it shows most over night.
+  - The blur over the top of the installed app was put down to an open iOS bug
+    (WebKit 301994). It was ours to fix: see "The status bar on an iPhone" in
+    [ui-system.md](../ui-system.md).
   - This Mac has no Xcode, so nothing can be checked in the iOS Simulator.
 - **Checkpoint 2, Dec 13.** The tabs and the Standings screen are built. What the
   next ones need:
