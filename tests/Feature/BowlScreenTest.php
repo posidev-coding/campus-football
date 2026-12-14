@@ -1048,7 +1048,9 @@ describe('the list', function () {
                 ->map(fn (ContentRating $rating) => Voice::line("bowl.view.{$view}", for: User::factory()->make(['content_rating' => $rating])));
 
             expect(html_entity_decode(bowlWords($component->html(), 'data-bowl-view-says')))->toBe(Voice::line("bowl.view.{$view}", for: $me))
-                ->and($lines->filter()->unique()->count())->toBe(3);
+                // One line, the loud one, whatever voice they chose (founder).
+                ->and($lines->filter())->toHaveCount(3)
+                ->and($lines->unique())->toHaveCount(1);
         }
     });
 
