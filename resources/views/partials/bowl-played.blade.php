@@ -1,24 +1,24 @@
 {{--
     PLAYED, folded away (bowl-pickem.md, slice 6): every game that was over
-    when the screen opened, newest day first. Closed by default — the reader
-    came to pick, and a game being played is under On now at the top — and its
-    row says how many are inside.
+    when the screen opened. It is the first thing on the list, because they were
+    played first, and closed, because the reader came to pick: its row says how
+    many are inside.
 
     The fold is x-show, not removed, so the cards are in the DOM either way;
     `open` is device state and no morph resets it, the poll's included.
 
     The running count's link (slice 10) dispatches `bowl-show-played`: the
-    fold opens and comes up under the sticky chrome. The scroll margin is the
+    fold opens on its LAST day, the games that just ended, under the sticky chrome. The scroll margin is the
     measured header plus the bar with the lights in it. The scroll waits a
     frame as well as a tick: x-show opens on the next frame, and before it the
-    page is too short to bring the fold up.
+    page is too short to bring it up.
 
     Expects $zones, $engine and $interactive from the including view.
 --}}
 @if ($zones['playedCount'] > 0)
     <section
         x-data="{ open: false }"
-        x-on:bowl-show-played.window="open = true; $nextTick(() => requestAnimationFrame(() => $el.scrollIntoView({ block: 'start' })))"
+        x-on:bowl-show-played.window="open = true; $nextTick(() => requestAnimationFrame(() => [...$el.querySelectorAll('[data-bowl-day]')].at(-1).scrollIntoView({ block: 'start' })))"
         id="bowl-played"
         class="flex scroll-mt-[calc(var(--chrome-offset)+6rem)] flex-col gap-4"
         wire:key="bowl-zone-played"

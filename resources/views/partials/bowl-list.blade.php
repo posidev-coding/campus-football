@@ -1,13 +1,17 @@
 {{--
-    THE LIST (bowl-season-refresh.md, checkpoint 4): On now, To pick, Picked,
-    then Played, folded away. The seated reader's screen and the guest's
-    read-only slate are this same list; a guest has no picks, so they have no
-    Picked.
+    THE LIST: the whole schedule, in the order it is played. Played, folded
+    away; On now; then every game still to come, PICKED OR NOT. It had a "To
+    pick" and a "Picked" for its first day open, and whoever picked in small
+    batches came back to find their games gone to the bottom (the founder, Dec
+    13). A pick never changes where a game is. The way to the next one without
+    a pick is the bar's Next. The guest's read-only slate is this same list.
 
     "Lines move until kickoff" is said here, once, and not on each card.
 
     Expects $zones, $engine and $interactive from the including view.
 --}}
+@include('partials.bowl-played', ['interactive' => $interactive])
+
 @if ($zones['onNow']->isNotEmpty())
     <section id="bowl-on-now" class="flex scroll-mt-[calc(var(--chrome-offset)+6rem)] flex-col gap-3" wire:key="bowl-zone-onnow" data-bowl-zone="on-now">
         {{-- A game that ended on this visit is still here, with its result.
@@ -23,18 +27,9 @@
     </p>
 @endif
 
-@if ($zones['toPick']->isNotEmpty())
-    <section class="flex flex-col gap-3" wire:key="bowl-zone-topick" data-bowl-zone="to-pick">
-        <h2 class="text-base font-bold">To pick</h2>
-        @include('partials.bowl-days', ['days' => $zones['toPick'], 'zone' => 'topick', 'interactive' => $interactive])
+@if ($zones['ahead']->isNotEmpty())
+    <section class="flex flex-col gap-3" wire:key="bowl-zone-ahead" data-bowl-zone="ahead">
+        <h2 class="text-base font-bold">Coming up</h2>
+        @include('partials.bowl-days', ['days' => $zones['ahead'], 'zone' => 'ahead', 'interactive' => $interactive])
     </section>
 @endif
-
-@if ($zones['picked']->isNotEmpty())
-    <section class="flex flex-col gap-3" wire:key="bowl-zone-picked" data-bowl-zone="picked">
-        <h2 class="text-base font-bold">Picked</h2>
-        @include('partials.bowl-days', ['days' => $zones['picked'], 'zone' => 'picked', 'interactive' => $interactive])
-    </section>
-@endif
-
-@include('partials.bowl-played', ['interactive' => $interactive])

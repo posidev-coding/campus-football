@@ -82,7 +82,7 @@ describe('the one headline and its one button', function () {
         $me = homePlayer();
         homePick($me, $first);
 
-        homeExpect($me, 'some', '1 lit. 2 to go.', 'Keep picking', route('bowl'));
+        homeExpect($me, 'some', '1 lit. 2 to go.', 'Keep picking', route('bowl').'#next');
     });
 
     it('leaves a game with no teams out of the count, as the pick list does', function () {
@@ -91,7 +91,7 @@ describe('the one headline and its one button', function () {
         $me = homePlayer();
         homePick($me, $first);
 
-        homeExpect($me, 'some', '1 lit. 1 to go.', 'Keep picking', route('bowl'));
+        homeExpect($me, 'some', '1 lit. 1 to go.', 'Keep picking', route('bowl').'#next');
     });
 
     it('never shows two totals: the games waiting on teams are explained beside the count', function () {
@@ -144,7 +144,7 @@ describe('the one headline and its one button', function () {
         homePick($me, $three, Pick::LOSS);
         collect([$one, $two, $three])->each(fn (SlateGame $slateGame) => homePick($better, $slateGame, Pick::WIN));
 
-        homeExpect($me, 'results', '2-1. 2nd of 2.', 'Pick the next games', route('bowl'));
+        homeExpect($me, 'results', '2-1. 2nd of 2.', 'Pick the next games', route('bowl').'#next');
         Livewire::actingAs($me)->test('bowl-home')->assertSee('0 of 1 picked · Next kickoff Friday, 5:30pm ET');
     });
 
@@ -177,7 +177,7 @@ describe('the one headline and its one button', function () {
         homePick($me, $one, Pick::WIN);
         homePick($me, $two, Pick::PUSH);
 
-        homeExpect($me, 'results', '1-0.', 'Pick the next games', route('bowl'));
+        homeExpect($me, 'results', '1-0.', 'Pick the next games', route('bowl').'#next');
     });
 
     it('says the next kickoff in Eastern time, and none when there is none', function () {

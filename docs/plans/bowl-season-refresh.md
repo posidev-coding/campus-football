@@ -375,6 +375,8 @@ check and before any mail.
   send. It runs `pickem:group-invite`.
 - **The pale blur under the iPhone's clock is fixed on every page**, by giving iOS
   a solid bar to copy. Moving one page's title down had changed nothing.
+- **Picks is one list in date order.** To pick and Picked are gone: picking a game no
+  longer moves it, and a Next button in the bar finds the next one to pick.
 - **The lights stick on Home**, as they do on Picks.
 - **No swearing in any bowl line**, in any register. `BowlChallengeTest` sweeps them.
 - **Bowl links preview as the bowl**: title, prize and, on a group's link, the

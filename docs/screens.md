@@ -1259,21 +1259,26 @@ the next time the tab opens.
 
 **The running count is a bar that sticks** (bowl-season-refresh.md, checkpoint
 4): the string of lights, then the same fact in words ("3 of 32 picked"), then
-one link. The link goes up to the games being played ("2 live", in red) or,
-with none on, down to the fold ("Played 6"). It sticks so a bulb comes on in
+Next while there is a game left to pick, then one link. The link goes to the games
+being played ("2 live", in red) or, with none on and every pick in, to the last day
+in the fold ("Played 6"). It sticks so a bulb comes on in
 view wherever in the list the tap was, and it keeps one height in every state:
 a tap changes its words and never its box. The strip of field is its own box
 under it and scrolls away. The jump to the fold opens it by event
 (`bowl-show-played`) and waits a frame before it scrolls, because `x-show`
 opens a frame late; both targets stop under the bar (`scroll-mt`).
 
-**The list is On now, To pick, Picked, Played** (`partials/bowl-list`, the
-guest's preview too). Nothing is refiled under a reader: a pick made on this
-visit stays in To pick (`openedAt`), and a game that ends on this visit stays
-on top with its result (`playedIds`), under "Just finished" once none of them
-is still going. The next visit files both. "Lines move until kickoff" is said
-once, over the list, and only while an Undercard line can still move the upset
-bonus.
+**The list is the schedule, in the order it is played** (`partials/bowl-list`, the
+guest's preview too): Played, folded; On now; Coming up. Picked or not, a game stays
+on its day. It had a To pick and a Picked for its first day open, and people who
+picked in small batches came back to find their games gone to the bottom (founder,
+Dec 13). What the split was for is the bar's **Next**: it goes to the next game down
+the page with no pick, wraps to the first one at the bottom, and is there only while
+there is one. Home's Keep picking and Pick the next games arrive at `/bowls#next`,
+which does the same on landing. A game that ends on this visit stays under On now
+until the next (`playedIds`), as "Just finished" once none of them is still going.
+"Lines move until kickoff" is said once, over Coming up, and only while an
+Undercard line can still move the upset bonus.
 
 **A card is about 120px**, from 218: the bowl and what it pays, the two teams
 side by side, then the kickoff and the line. A long name wraps and is never
