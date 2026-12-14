@@ -1281,11 +1281,10 @@ until the next (`playedIds`), as "Just finished" once none of them is still goin
 line outside the playoff can still change an upset bonus. It is where a reader
 learns how big an underdog has to be; the card shows the "+1 upset" chip or nothing.
 
-**Quick filters sit beside Coming up** (founder, Dec 13): All, Playoff, Top 25, The
-rest, as `x-gutter-tabs`. They narrow Coming up and nothing else, so a game being
-played is never hidden and the bar still counts every game. The tabs are plain and
-the joke is the line beneath (`bowl.view.*`): "Beverage-worthy" and "Snoozers" were
-the founder's names, and neither says which games it shows. A filter with no game
+**Quick filters sit beside Coming up** (founder, Dec 13): All, Playoffs, Top 25,
+Snoozers, as `x-gutter-tabs`. Snoozers is every bowl with no banner on its card. They narrow Coming up and nothing else, so a game being
+played is never hidden and the bar still counts every game. Each has a line of
+its own beneath the tabs (`bowl.view.*`). A filter with no game
 left ahead is not offered, and there are none once one kind is left. The choice is
 not in the address and is All again on the next visit, because a forgotten filter
 would hide games still to be picked. Next, with nothing left in the filter, goes back

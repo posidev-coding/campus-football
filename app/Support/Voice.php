@@ -1419,9 +1419,8 @@ class Voice
 
         /*
          * Under the pick list's quick filters, one line per filter. The tabs
-         * are plain (Playoff, Top 25, The rest) because a joke cannot say
-         * what a control does; this is where the joke lives. "Blue Ribbon" is
-         * the founder's: a prize in PG, a cold one in the other two.
+         * read Playoffs, Top 25 and Snoozers in every register. "Blue Ribbon"
+         * is the founder's: a prize in PG, a cold one in the other two.
          */
         'bowl.view.playoff' => [
             'pg' => 'Win or go home. These pay the most.',
@@ -1437,8 +1436,8 @@ class Voice
 
         'bowl.view.rest' => [
             'pg' => 'The quiet ones. They all count.',
-            'pg13' => 'Certified snoozers, until one of them decides your season.',
-            'r' => 'Certified snoozers. Sleep on them and lose the whole thing by two.',
+            'pg13' => 'Sleepy, until one of them decides your season.',
+            'r' => 'Sleep on them and lose the whole thing by two.',
         ],
 
         /*

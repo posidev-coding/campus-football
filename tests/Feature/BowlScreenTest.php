@@ -1035,11 +1035,11 @@ describe('the list', function () {
         'a value nobody offers' => ['undercard', [0, 1, 2, 3, 4]],
     ]);
 
-    it('names the filters plainly, and puts the joke in the line under them', function () {
+    it('names the filters, and gives each a line of its own', function () {
         bowlScreen([4, 5, 6]);
         $component = Livewire::actingAs($me = bowlScreenPlayer())->test('bowl');
 
-        expect(bowlFilters($component->html()))->toBe(['All', 'Playoff', 'Top 25', 'The rest'])
+        expect(bowlFilters($component->html()))->toBe(['All', 'Playoffs', 'Top 25', 'Snoozers'])
             ->and($component->html())->not->toContain('data-bowl-view-says');
 
         foreach (['playoff', 'ranked', 'rest'] as $view) {
@@ -1062,7 +1062,7 @@ describe('the list', function () {
         $rest->game->update(['status' => 'in', 'kickoff_at' => now()->subMinute()]);
         $html = $component->call('$refresh')->html();
 
-        expect(bowlFilters($html))->toBe(['All', 'Playoff', 'Top 25'])
+        expect(bowlFilters($html))->toBe(['All', 'Playoffs', 'Top 25'])
             ->and($html)->toContain('data-bowl-game="'.$ranked->id.'"')
             // And a game being played is never filtered away.
             ->and(bowlZoneHtml($component->set('view', 'playoff')->html(), 'on-now'))->toContain('data-bowl-game="'.$rest->id.'"');

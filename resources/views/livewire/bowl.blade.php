@@ -53,13 +53,13 @@ new class extends Component
 
     /**
      * The quick filters over Coming up, in the order they are offered: the
-     * plain name on the tab, and the stored tiers it keeps. The joke is the
-     * line beneath (`bowl.view.*`), never the tab.
+     * name on the tab, and the stored tiers it keeps. "Snoozers" is the
+     * founder's call (2026-12-13): every bowl with no banner on its card.
      */
     private const VIEWS = [
-        'playoff' => ['Playoff', BowlMode::PLAYOFF_TIERS],
+        'playoff' => ['Playoffs', BowlMode::PLAYOFF_TIERS],
         'ranked' => ['Top 25', [BowlMode::MAIN_CARD_TIER]],
-        'rest' => ['The rest', [BowlMode::UNDERCARD_TIER]],
+        'rest' => ['Snoozers', [BowlMode::UNDERCARD_TIER]],
     ];
 
     /**

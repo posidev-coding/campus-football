@@ -9,8 +9,8 @@
     "Lines move until kickoff" is said here, once, and not on each card, and not
     over the playoff alone, where an upset pays nothing extra.
 
-    THE QUICK FILTERS narrow Coming up and nothing else. The tabs say plainly what
-    they show; the line under them is where the joke goes.
+    THE QUICK FILTERS narrow Coming up and nothing else. Each has a line
+    of its own under the tabs (`bowl.view.*`).
 
     Expects $zones, $engine and $interactive from the including view.
 --}}
