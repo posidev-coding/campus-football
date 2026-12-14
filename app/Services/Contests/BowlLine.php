@@ -13,7 +13,7 @@ use App\Models\GameOdd;
  * The weekly law lives in ContestLine and does not apply here. A bowl pick is
  * straight up, so there is no burden to grade against and a PICK'EM is a
  * real line: the book's number is zero, nobody is the favorite, and the
- * Undercard pays no upset bonus on that game. ContestLine::seedValues()
+ * game pays no upset bonus. ContestLine::seedValues()
  * cannot say that — to a weekly slate a line with no favorite is no line.
  *
  * Both readers return the five columns a slate game row stores, so the

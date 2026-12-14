@@ -1277,8 +1277,9 @@ the page with no pick, wraps to the first one at the bottom, and is there only w
 there is one. Home's Keep picking and Pick the next games arrive at `/bowls#next`,
 which does the same on landing. A game that ends on this visit stays under On now
 until the next (`playedIds`), as "Just finished" once none of them is still going.
-"Lines move until kickoff" is said once, over Coming up, and only while an
-Undercard line can still move the upset bonus.
+"Lines move until kickoff" is said once, over Coming up, and only while a
+line outside the playoff can still change an upset bonus. It is where a reader
+learns how big an underdog has to be; the card shows the "+1 upset" chip or nothing.
 
 **A card is about 120px**, from 218: the bowl and what it pays, the two teams
 side by side, then the kickoff and the line. A long name wraps and is never

@@ -242,7 +242,7 @@ describe('the dry run', function () {
 
         expect($output)->toContain('DRY RUN: 2026 bowl slate — not created yet.')
             ->and($row('Valero Alamo Bowl'))->toContain('5 Main Card')->toContain('| 5 ')->toContain('| set ')
-            ->and($row('Myrtle Beach Bowl'))->toContain('6 Undercard')->toContain('2 (+2 upset)')->toContain('−6.5')
+            ->and($row('Myrtle Beach Bowl'))->toContain('6 Undercard')->toContain('2 (+1 upset)')->toContain('−6.5')
             ->and($row('Famous Idaho Potato Bowl'))->toContain('6 Undercard')->toContain('| none')
             ->and($row('National Championship'))->toContain('1 Playoff — Title')->toContain('| 20 ')
             ->and($output)->toContain('9 postseason game(s): 7 on the slate after this run (7 to add), 2 left off. 54 points before upset bonuses.');

@@ -39,7 +39,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * straight up, so nothing is graded against `spread`. The line moves with
  * the book until kickoff, `market_spread` is the number the card states, and
  * `line_closed_at` marks the row as carrying the CLOSING line — the only
- * line the Undercard's upset bonus is ever paid against. Null there means
+ * line an upset bonus is ever paid against. Null there means
  * "still moving, or the close has not been read yet", never "closed with
  * nothing". A closing pick'em is `market_spread` 0 with no favorite.
  *

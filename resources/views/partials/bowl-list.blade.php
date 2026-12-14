@@ -23,7 +23,10 @@
 
 @if ($this->linesMove)
     <p class="text-xs text-zinc-500 dark:text-zinc-400" wire:key="bowl-lines-move" data-bowl-lines-move>
-        {{ App\Support\Voice::line('bowl.lines.move', ['bonus' => '+'.App\Services\Contests\BowlMode::UPSET_BONUS]) }}
+        {{ App\Support\Voice::line('bowl.lines.move', [
+            'bonus' => '+'.App\Services\Contests\BowlMode::UPSET_BONUS,
+            'line' => App\Services\Contests\BowlMode::UPSET_LINE,
+        ]) }}
     </p>
 @endif
 

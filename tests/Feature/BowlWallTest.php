@@ -191,7 +191,7 @@ it('leaves a published bowl slate alone through every pickem command', function 
     // when its own regrade is dropped by the job's unique lock.
     $graded = Pick::query()->whereHas('slateGame', fn ($q) => $q->where('slate_id', $slate->id))->sole();
     expect($graded->result)->toBe(Pick::WIN)
-        ->and($graded->points)->toBe(4);
+        ->and($graded->points)->toBe(3);
 })->with([
     'the gate on — Tuesday of bowl week' => ['2026-12-15 21:30:00', true],
     'the gate off — after the title game' => ['2027-02-02 21:30:00', false],

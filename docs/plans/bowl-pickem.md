@@ -184,13 +184,23 @@ payoff.
 | Playoff — Semifinal | 2 | 2 | 12 |
 | Playoff — Quarterfinal | 3 | 4 | 8 |
 | Playoff — First Round | 4 | 4 | 6 |
-| Main Card — a bowl with a CFP-ranked team | 5 | ~10 | 4 |
-| Undercard — every other bowl | 6 | ~26 | 2, and **4 when the underdog wins** |
+| Main Card — a bowl with a CFP-ranked team | 5 | ~10 | 4, and **5 on a big upset** |
+| Undercard — every other bowl | 6 | ~26 | 2, and **3 on a big upset** |
 
-Every step up pays more, and a playoff game pays more than any game outside the
-playoff, upset bonus and all. The first round and the Main Card both paid 5 until
-2026-12-13, changed before anything kicked off: a team's playoff game cannot be
-worth the same as the bowl of a rival who missed it (founder).
+A big upset is a win by a team the book closed as an underdog of **6.5 points or
+more** (`BowlMode::UPSET_LINE`), outside the playoff.
+
+Every step up pays more, and an upset never lifts a bowl to the step above. Changed on
+2026-12-13, before anything kicked off (founder):
+
+- The first round and the Main Card both paid 5. A team's playoff game cannot be worth
+  the same as the bowl of a rival who missed it.
+- The upset bonus was 2, on the Undercard, for any underdog. An unranked coin flip
+  could pay what a ranked bowl does. It is 1, for a big underdog only, and a ranked
+  bowl pays it too: Cincinnati beating Alabama is worth something extra.
+
+On that day's lines 11 of the 35 bowls outside the playoff qualified, 2 of them Main
+Card. A line can move a game in or out until kickoff.
 
 190 points before upset bonuses, a little over half in the playoff, on purpose.
 Only seven games are played after Jan 2; if they were cheap the contest would be
@@ -208,9 +218,9 @@ close.** Decided 2026-12-11, reversing "the spread is frozen" below.
 - *Until kickoff* the daily top-up rewrites `spread`, `market_spread`,
   `favorite_team_id`, `odds_provider` and `odds_captured_at` on every game
   still to kick, to where the book has it now (`BowlLine::current()`). The
-  card states that line and the day it was read, and on an Undercard game it
-  says the line moves until kickoff: the "+2 upset" chip rides the underdog
-  on the line shown and can change sides. When the book shows nothing, the
+  card states that line and the day it was read, and the list says the line
+  moves until kickoff: the "+1 upset" chip rides a big underdog on the line
+  shown, so it can come, go or change sides. When the book shows nothing, the
   last line seen stands; a blank is never written over a line.
 - *After the final* `pickem:bowl-close` asks ESPN's per-game odds resource for
   its own closing line (`SyncOdds::closingLine()`), writes it onto the slate
@@ -218,7 +228,7 @@ close.** Decided 2026-12-11, reversing "the spread is frozen" below.
   (`CloseBowlLine`). The card then reads "Closing line: …" with no date. One
   request per game, once.
 - *The bonus* is paid only against a closed line, so it is never paid and then
-  taken back. A game that closes a pick'em has no underdog and pays none.
+  taken back. A game that closes under 6.5, or a pick'em, pays none.
 - *If ESPN has no close* six hours past kickoff, the last line seen before
   kickoff stands and the row is closed with it. A game that never had a line
   closes with none: no line on the card, no bonus. It is skipped, never
@@ -405,8 +415,9 @@ nothing they cover is being removed.
   a loss and not a push: leave the pick ungraded until somebody leads. Never
   grade a game with a null score.
 - **Points.** `TIER_POINTS = [1 => 20, 2 => 12, 3 => 8, 4 => 6, 5 => 4, 6 => 2]`
-  and `UPSET_BONUS = 2` on tier 6 only, paid when the game is complete, its
-  line has closed, the picked team won, and it is not the closing favorite.
+  and `UPSET_BONUS = 1` on tiers 5 and 6, paid when the game is complete, its
+  line has closed at `UPSET_LINE` (6.5) or more, the picked team won, and it is
+  not the closing favorite.
   No closing favorite (a pick'em, or no line at all), no bonus. No Lock, no
   Tallboy, no Bear.
 - **`slates.saturday` becomes nullable** and the bowl slate stores null: it has
@@ -490,7 +501,7 @@ nothing they cover is being removed.
   Groups.
 - **Picks:** games by day, the next unpicked game first, played games folded
   away. Each card: bowl name, tier and what it pays, the line (the closing
-  line once it has been read), the upset chip on the Undercard underdog. A tap saves; there is no submit. A TBD
+  line once it has been read), the upset chip on a big underdog. A tap saves; there is no submit. A TBD
   game says when its teams are decided and cannot be tapped. A running count
   of picks made out of games available.
 - **Standings:** Overall and each of my Bowl Groups. Rank, name (first name

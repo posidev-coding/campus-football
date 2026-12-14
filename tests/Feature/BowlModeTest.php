@@ -59,7 +59,7 @@ describe('the mode', function () {
             ->and($weekly->map(fn (ContestMode $mode) => $mode->palette()['chip']))->not->toContain(ContestMode::Bowl->palette()['chip'])
             ->and(ContestMode::Bowl->palette())->toHaveKeys(['chip', 'icon', 'tile', 'body', 'onDark'])
             ->and(implode(' ', ContestMode::Bowl->ruleLines()))
-            ->toContain('Pick the winner')->toContain('20')->toContain('12')->toContain('8')->toContain('4 when the underdog wins');
+            ->toContain('Pick the winner')->toContain('20')->toContain('12')->toContain('8')->toContain('an underdog of 6.5 points or more pays 1 extra');
     });
 
     it('carries no wager, no Lock and no Bear', function () {
@@ -145,18 +145,16 @@ describe('grading', function () {
         'undercard, favorite won' => [6, 2],
     ]);
 
-    it('pays more at every step up, and more for a playoff game than for any bowl outside it', function () {
+    it('pays more at every step up, and an upset never lifts a bowl to the step above', function () {
         $points = BowlMode::TIER_POINTS;
 
         foreach (range(2, 6) as $tier) {
             expect($points[$tier - 1])->toBeGreaterThan($points[$tier], "tier {$tier} pays as much as the one above it");
         }
 
-        // The most a bowl outside the playoff can pay, an upset included.
-        $best = max($points[BowlMode::MAIN_CARD_TIER], $points[BowlMode::UNDERCARD_TIER] + BowlMode::UPSET_BONUS);
-
-        foreach (BowlMode::PLAYOFF_TIERS as $tier) {
-            expect($points[$tier])->toBeGreaterThan($best);
+        // 2, 3 with an upset, 4, 5 with an upset, and then the playoff at 6.
+        foreach (BowlMode::UPSET_TIERS as $tier) {
+            expect($points[$tier] + BowlMode::UPSET_BONUS)->toBeLessThan($points[$tier - 1]);
         }
     });
 
@@ -227,10 +225,10 @@ describe('grading', function () {
 
 describe('the upset bonus', function () {
     /*
-     * Five conditions, every one required. The control pays 4; each case
-     * below breaks exactly one and must pay the plain 2 (or nothing).
+     * Every condition is required. The control pays 3; each case below breaks
+     * exactly one and must pay the plain tier (or nothing).
      */
-    it('pays the Undercard underdog 4 when the game is final and its line has closed', function () {
+    it('pays the Undercard underdog 3 when the game is final and its line has closed', function () {
         $slate = bowlSlate([6]);
         $slateGame = bowlClosed($slate->games()->first());
         $pick = bowlPick($slateGame, home: false);
@@ -238,18 +236,46 @@ describe('the upset bonus', function () {
         bowlScore($slateGame, 14, 24, final: true);
 
         expect($pick->fresh()->points)->toBe(BowlMode::TIER_POINTS[6] + BowlMode::UPSET_BONUS)
-            ->and($pick->fresh()->points)->toBe(4);
+            ->and($pick->fresh()->points)->toBe(3);
     });
 
-    it('pays no bonus outside the Undercard', function () {
-        $slate = bowlSlate([5]);
-        $slateGame = bowlClosed($slate->games()->first());
+    it('pays a ranked bowl\'s big underdog too, and still less than a first-round game', function () {
+        $slateGame = bowlClosed(bowlSlate([5])->games()->first());
         $pick = bowlPick($slateGame, home: false);
 
         bowlScore($slateGame, 14, 24, final: true);
 
-        expect($pick->fresh()->points)->toBe(4);
+        expect($pick->fresh()->points)->toBe(5)->toBeLessThan(BowlMode::TIER_POINTS[4]);
     });
+
+    it('pays no bonus in the playoff, where the round is already the price', function (int $tier) {
+        $slateGame = bowlClosed(bowlSlate([$tier])->games()->first());
+        $pick = bowlPick($slateGame, home: false);
+
+        bowlScore($slateGame, 14, 24, final: true);
+
+        expect($pick->fresh()->points)->toBe(BowlMode::TIER_POINTS[$tier]);
+    })->with([1, 2, 3, 4]);
+
+    /*
+     * The BOOK's number decides, on the close: 6.5 is in, 6 is not. `spread`
+     * is stored a half point lower on a whole number, so a 7 is a 7 here and
+     * a 6 can never read as anything else.
+     */
+    it('pays only a big underdog, by the book\'s closing number', function (float $market, float $burden, int $points) {
+        $slateGame = bowlClosed(bowlSlate([6])->games()->first(), ['spread' => $burden, 'market_spread' => $market]);
+        $pick = bowlPick($slateGame, home: false);
+
+        bowlScore($slateGame, 14, 24, final: true);
+
+        expect($pick->fresh()->points)->toBe($points);
+    })->with([
+        'a coin flip' => [-1.5, -1.5, 2],
+        'just under' => [-6.0, -5.5, 2],
+        'right on it' => [-6.5, -6.5, 3],
+        'a touchdown' => [-7.0, -6.5, 3],
+        'the Gasparilla' => [-14.0, -13.5, 3],
+    ]);
 
     it('pays no bonus until the game is complete, then adds it on the final regrade', function () {
         $slate = bowlSlate([6]);
@@ -260,7 +286,7 @@ describe('the upset bonus', function () {
         expect($pick->fresh()->points)->toBe(2);
 
         bowlScore($slateGame, 14, 24, final: true);
-        expect($pick->fresh()->points)->toBe(4);
+        expect($pick->fresh()->points)->toBe(3);
     });
 
     /*
@@ -279,7 +305,7 @@ describe('the upset bonus', function () {
 
         bowlClosed($slateGame);
         bowlScore($slateGame, 14, 24, final: true);
-        expect($pick->fresh()->points)->toBe(4);
+        expect($pick->fresh()->points)->toBe(3);
     });
 
     it('pays no bonus to a pick on the favorite', function () {
@@ -320,11 +346,11 @@ describe('the upset bonus', function () {
         $slateGame = $slate->games()->first();
 
         // Away favored, stored as a positive home handicap (contests.md).
-        $slateGame = bowlClosed($slateGame, ['spread' => 3.5, 'market_spread' => 3.5, 'favorite_team_id' => $slateGame->game->away_team_id]);
+        $slateGame = bowlClosed($slateGame, ['spread' => 7.5, 'market_spread' => 7.5, 'favorite_team_id' => $slateGame->game->away_team_id]);
         $pick = bowlPick($slateGame, home: true);
 
         bowlScore($slateGame, 20, 17, final: true);
 
-        expect($pick->fresh()->points)->toBe(4);
+        expect($pick->fresh()->points)->toBe(3);
     });
 });

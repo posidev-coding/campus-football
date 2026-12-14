@@ -217,14 +217,15 @@ new class extends Component
     }
 
     /**
-     * Can the upset bonus still change sides on a game ahead? Said ONCE, over
-     * the list: it is the one thing a moving line changes for a straight-up
-     * pick, and it was on every card that paid one.
+     * Can a moving line still change the upset bonus on a game ahead? Said
+     * ONCE, over the list: it is the one thing the line changes for a
+     * straight-up pick. Any lined game outside the playoff counts, because a
+     * small line can grow into one that pays.
      */
     #[Computed]
     public function linesMove(): bool
     {
-        return ($this->slate?->games ?? collect())->contains(fn (SlateGame $slateGame) => $slateGame->tier === BowlMode::UNDERCARD_TIER
+        return ($this->slate?->games ?? collect())->contains(fn (SlateGame $slateGame) => in_array($slateGame->tier, BowlMode::UPSET_TIERS, true)
             && $slateGame->line_closed_at === null
             && $slateGame->market_spread !== null
             && ! $slateGame->game->hasKickedOff());

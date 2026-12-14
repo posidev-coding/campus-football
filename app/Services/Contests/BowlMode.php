@@ -13,7 +13,7 @@ use LogicException;
  * Bowl Pick'em: every bowl and every playoff game on ONE house slate, and the
  * pick is the WINNER — the one mode that is not against the spread
  * (docs/plans/bowl-pickem.md, decided 2026-12-08). The book's line still
- * rides each game, as information and as the Undercard's upset test, never
+ * rides each game, as information and as the upset test, never
  * as a grading line: it moves until kickoff and the test reads its CLOSE
  * (decided 2026-12-11).
  *
@@ -39,11 +39,11 @@ class BowlMode extends ModeEngine
      * and if they were cheap the contest would be decided three weeks before
      * it ends.
      *
-     * EVERY STEP UP PAYS MORE, and a playoff game pays more than any game
-     * outside the playoff, upset bonus and all. The first round and the Main
-     * Card both paid 5 until 2026-12-13, two days before the first kickoff:
-     * nobody should see their team's playoff game worth the same as the bowl
-     * of a rival who missed it (founder).
+     * EVERY STEP UP PAYS MORE, and an upset never lifts a bowl to the step
+     * above. The first round and the Main Card both paid 5 until 2026-12-13,
+     * two days before the first kickoff: nobody should see their team's
+     * playoff game worth the same as the bowl of a rival who missed it
+     * (founder).
      *
      * @var array<int, int>
      */
@@ -60,11 +60,25 @@ class BowlMode extends ModeEngine
     public const UNDERCARD_TIER = 6;
 
     /**
-     * Paid on top of an Undercard win when the winner was not the frozen
-     * favorite — 2 becomes 4. Undercard only: a playoff upset is already
-     * priced by its round.
+     * Paid on top of a win by a BIG underdog, in any bowl outside the
+     * playoff: 2 becomes 3, and a ranked bowl's 4 becomes 5, still under a
+     * first-round game. A playoff upset is already priced by its round.
+     *
+     * It was 2, for every Undercard underdog, until 2026-12-13, before the
+     * first kickoff (founder). An unranked upset then paid the same as a
+     * ranked bowl, and most of those games are lined under a touchdown, so
+     * taking the underdog was close to free.
      */
-    public const UPSET_BONUS = 2;
+    public const UPSET_BONUS = 1;
+
+    /**
+     * How big an underdog: the book's closing line, in points. On the line
+     * itself counts.
+     */
+    public const UPSET_LINE = 6.5;
+
+    /** The tiers an upset pays extra in: every bowl outside the playoff. */
+    public const UPSET_TIERS = [self::MAIN_CARD_TIER, self::UNDERCARD_TIER];
 
     /**
      * A bowl slate has no fixed size — it grows as matchups are decided —
@@ -100,7 +114,7 @@ class BowlMode extends ModeEngine
     }
 
     /**
-     * A win pays its tier, plus the upset bonus on the Undercard. A loss pays
+     * A win pays its tier, plus the bonus for a big upset. A loss pays
      * nothing — there is no wager to lose. There is no push in this mode:
      * a tie is not graded at all (see resultFor()).
      */
@@ -114,16 +128,35 @@ class BowlMode extends ModeEngine
     }
 
     /**
-     * The five conditions, every one required: an Undercard game, a
-     * COMPLETED one (live grading pays the plain 2 and a later regrade adds
-     * the bump — the recompute is idempotent), a CLOSED line (the line moves
-     * until kickoff, so the favorite on the row is only the upset test once
+     * What an upset would add in this game, on the line it holds now, or null
+     * when it would add nothing. The card's chip and the grade both ask this,
+     * so a card can never promise a bonus the grade does not know about.
+     *
+     * Read off `market_spread`, the book's number the card prints, never
+     * `spread`, which is shaded for the weekly modes and would turn a 7 into
+     * a 6.5. A pick'em, or no line at all, has no underdog: null, never a
+     * guess.
+     */
+    public function bonusOn(SlateGame $slateGame): ?int
+    {
+        $bigUnderdog = in_array($slateGame->tier, self::UPSET_TIERS, true)
+            && $slateGame->favorite_team_id !== null
+            && $slateGame->market_spread !== null
+            && abs((float) $slateGame->market_spread) >= self::UPSET_LINE;
+
+        return $bigUnderdog ? self::UPSET_BONUS : null;
+    }
+
+    /**
+     * Every condition required: a game an upset pays extra in (bonusOn), a
+     * COMPLETED one (live grading pays the plain tier and a later regrade
+     * adds the bump — the recompute is idempotent), a CLOSED line (the line
+     * moves until kickoff, so the row is only the upset test once
      * CloseBowlLine has stamped it — a bonus paid against a line still open
-     * could be taken back), a favorite on that closing line (a pick'em or no
-     * line, no bonus — it is skipped, never guessed), and a winner who is not
-     * that favorite. Called only on a win, so "the picked team won" is
-     * already true; it is re-read off the score here so the bonus can never
-     * be paid on a result computed from a different one.
+     * could be taken back), and a winner who is not the favorite on it.
+     * Called only on a win, so "the picked team won" is already true; it is
+     * re-read off the score here so the bonus can never be paid on a result
+     * computed from a different one.
      *
      * Reads `$slateGame->game`, which PickGrader pins to the live row before
      * grading.
@@ -131,16 +164,16 @@ class BowlMode extends ModeEngine
     public function upsetBonus(SlateGame $slateGame, Pick $pick): int
     {
         $game = $slateGame->game;
+        $bonus = $this->bonusOn($slateGame);
 
-        if ($slateGame->tier !== self::UNDERCARD_TIER
+        if ($bonus === null
             || ! $game->completed
             || $slateGame->line_closed_at === null
-            || $slateGame->favorite_team_id === null
             || $pick->picked_team_id === $slateGame->favorite_team_id) {
             return 0;
         }
 
-        return $this->winnerOf($game) === $pick->picked_team_id ? self::UPSET_BONUS : 0;
+        return $this->winnerOf($game) === $pick->picked_team_id ? $bonus : 0;
     }
 
     /**
