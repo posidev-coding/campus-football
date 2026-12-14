@@ -250,11 +250,11 @@ describe('wearing a skin', function () {
             ->and(file_get_contents(resource_path('css/filament/admin/theme.css')))->not->toContain('skin');
     })->with('skins');
 
-    it('tints the browser chrome to the skin\'s own page, night and snow', function (string $route) {
+    it('tints the browser chrome to the skin\'s bar, which is night in both modes', function (string $route) {
         config(['cfb.skin' => Skin::HOLIDAY]);
 
         expect($this->get(route($route))->assertOk()->getContent())
-            ->toContain("\$flux.dark ? '".Skin::COLORS['night']."' : '".Skin::COLORS['snow']."'");
+            ->toContain("\$flux.dark ? '".Skin::COLORS['midnight']."' : '".Skin::COLORS['midnight']."'");
     })->with(['home', 'login']);
 
     it('says whether the header has a strip, so snow lies only where there is an edge', function () {
@@ -656,6 +656,25 @@ describe('the stylesheet', function () {
                 ->toContain('z-index: -1;')
                 ->toContain('pointer-events: none;');
         }
+    });
+
+    it('gives iOS a bar whose color it can carry behind the clock', function () {
+        /*
+         * An installed app on iOS 26 starts below the status bar, and iOS
+         * fills that strip. It copies a bar pinned to the top edge and drops
+         * its blur, but only a solid one with no filter and MORE than 10px
+         * tall. Ours was 0px, so the strip came out pale over a night sky.
+         */
+        $bar = ":root[data-skin] [data-skin-chrome='header']";
+        $rules = collect(skinRules())->where('selector', $bar);
+
+        expect($rules->pluck('body')->implode(' '))->toContain('backdrop-filter: none;')
+            ->and((string) file_get_contents(resource_path('css/skin.css')))
+            ->toMatch('/@supports \(-webkit-touch-callout: none\) \{\s*@media \(width < 40rem\) \{\s*:root\[data-skin\] \[data-skin-chrome=\'header\'\] \{\s*padding-top: max\(env\(safe-area-inset-top\), 0\.75rem\);/');
+
+        // Without a bar it uses the body's background COLOR, never its image.
+        expect(collect(skinRules())->where('selector', ':root[data-skin] body')->pluck('body')->implode(' '))
+            ->toContain('background: var(--skin-midnight) linear-gradient(var(--skin-page), var(--skin-page));');
     });
 
     it('cuts what bleeds past the window, and never makes the body a scroll container', function () {

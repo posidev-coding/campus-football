@@ -24,7 +24,7 @@
     <div
         x-data
         x-effect="document.querySelector('meta[name=theme-color]')
-            ?.setAttribute('content', $flux.dark ? '{{ App\Support\Skin::color('night') ?? '#09090b' }}' : '{{ App\Support\Skin::color('snow') ?? '#ffffff' }}')"
+            ?.setAttribute('content', $flux.dark ? '{{ App\Support\Skin::color('midnight') ?? '#09090b' }}' : '{{ App\Support\Skin::color('midnight') ?? '#ffffff' }}')"
         hidden
     ></div>
 

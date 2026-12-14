@@ -166,9 +166,13 @@
     --color-zinc-900: var(--skin-cold-900);
 }
 
-/* `body` paints the page itself, and it is not one of its own children. */
+/* `body` paints the page itself, and it is not one of its own children. The
+   page is painted as an IMAGE, over a fill nobody sees: iOS fills whatever is
+   outside the page (behind the clock, past either end of the scroll) with the
+   body's background COLOR and never looks at an image. It was snow up there,
+   with a blur running down over the night sky. */
 :root[data-skin] body {
-    background-color: var(--skin-page);
+    background: var(--skin-midnight) linear-gradient(var(--skin-page), var(--skin-page));
 }
 
 :root[data-skin]:not(.dark) body {
@@ -224,6 +228,26 @@
     border-color: transparent;
     box-shadow: 0 0 0 100vmax var(--skin-midnight);
     clip-path: inset(0 -100vmax);
+
+    /* Opaque already, and iOS takes no color from a bar that has a filter. */
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+/* THE STATUS BAR ON AN IPHONE. Since iOS 26 an installed app starts BELOW the
+   clock and `env(safe-area-inset-top)` is 0, so the empty header is 0px tall
+   and iOS fills the strip itself: pale, with a blur over our first 24px. It
+   does neither when a solid bar sits on the top edge. It carries that bar's
+   color up behind the clock and turns its blur off (WebKit's
+   `fixedContainerEdges` and `_shouldHideTopScrollPocket`). The bar has to be
+   sticky or fixed, 90% of the width, free of any backdrop filter, and MORE
+   than 10px tall. The `@supports` is iOS alone. */
+@supports (-webkit-touch-callout: none) {
+    @media (width < 40rem) {
+        :root[data-skin] [data-skin-chrome='header'] {
+            padding-top: max(env(safe-area-inset-top), 0.75rem);
+        }
+    }
 }
 
 /* HOME'S BRAND BAR is the same bar on a phone, where the header is empty. It
@@ -465,12 +489,6 @@
 :root[data-skin] [data-bowl-bar] {
     margin: -1.25rem calc(50% - 50vw) 0;
     padding: 0.875rem calc(50vw - 50%) max(82px, 5.695vw);
-
-    /* Installed on an iPhone, iOS blurs the page for a little way below the
-       status bar and nothing of ours can paint over it (WebKit 301994), so the
-       title starts under the blur. With no inset there is no blur, and this
-       adds nothing. */
-    padding-top: calc(0.875rem + min(env(safe-area-inset-top), 1.5rem));
     border-radius: 0;
 
     /* Its lower half is the snow it ends in: the scene covers both, and a
