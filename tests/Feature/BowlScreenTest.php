@@ -697,8 +697,8 @@ describe('a card', function () {
         'the title game' => [1, 'Playoff', '20 pts'],
         'a semifinal' => [2, 'Playoff', '12 pts'],
         'a quarterfinal' => [3, 'Playoff', '8 pts'],
-        'the first round' => [4, 'Playoff', '5 pts'],
-        'the Main Card' => [5, 'Main Card', '5 pts'],
+        'the first round' => [4, 'Playoff', '6 pts'],
+        'the Main Card' => [5, 'Main Card', '4 pts'],
         'the Undercard' => [6, 'Undercard', '2 pts'],
     ]);
 

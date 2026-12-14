@@ -140,10 +140,25 @@ describe('grading', function () {
         'national championship' => [1, 20],
         'semifinal' => [2, 12],
         'quarterfinal' => [3, 8],
-        'first round' => [4, 5],
-        'main card' => [5, 5],
+        'first round' => [4, 6],
+        'main card' => [5, 4],
         'undercard, favorite won' => [6, 2],
     ]);
+
+    it('pays more at every step up, and more for a playoff game than for any bowl outside it', function () {
+        $points = BowlMode::TIER_POINTS;
+
+        foreach (range(2, 6) as $tier) {
+            expect($points[$tier - 1])->toBeGreaterThan($points[$tier], "tier {$tier} pays as much as the one above it");
+        }
+
+        // The most a bowl outside the playoff can pay, an upset included.
+        $best = max($points[BowlMode::MAIN_CARD_TIER], $points[BowlMode::UNDERCARD_TIER] + BowlMode::UPSET_BONUS);
+
+        foreach (BowlMode::PLAYOFF_TIERS as $tier) {
+            expect($points[$tier])->toBeGreaterThan($best);
+        }
+    });
 
     it('pays nothing, and never less, for a wrong pick', function (int $tier) {
         $slate = bowlSlate([$tier]);
@@ -166,7 +181,7 @@ describe('grading', function () {
         bowlScore($slateGame, 21, 20, final: true);
 
         expect($pick->fresh()->result)->toBe(Pick::WIN)
-            ->and($pick->fresh()->points)->toBe(5);
+            ->and($pick->fresh()->points)->toBe(4);
     });
 
     it('leaves a pick ungraded while a live game is level, and takes a grade back when it levels again', function () {
@@ -233,7 +248,7 @@ describe('the upset bonus', function () {
 
         bowlScore($slateGame, 14, 24, final: true);
 
-        expect($pick->fresh()->points)->toBe(5);
+        expect($pick->fresh()->points)->toBe(4);
     });
 
     it('pays no bonus until the game is complete, then adds it on the final regrade', function () {
