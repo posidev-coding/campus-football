@@ -362,6 +362,9 @@ class SyncSchedule
             str_starts_with($command, 'pickem:bowl-slate') => 'bowl-slate',
             // The closing-line sweep: one ESPN request per finished bowl game.
             str_starts_with($command, 'pickem:bowl-close') => 'bowl-close',
+            // The game-day reminder and the confirmation nudge (slice 8).
+            str_starts_with($command, 'pickem:bowl-remind') => 'bowl-remind',
+            str_starts_with($command, 'pickem:bowl-nudge') => 'bowl-nudge',
             str_starts_with($command, 'cfb:workbook:reconcile') => 'workbook:reconcile',
             default => null,
         };

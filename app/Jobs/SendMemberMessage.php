@@ -5,9 +5,12 @@ namespace App\Jobs;
 use App\Jobs\Middleware\ThrottleMail;
 use App\Models\Group;
 use App\Models\User;
+use App\Notifications\BowlConfirmNudge;
 use App\Notifications\BowlGroupInvite;
 use App\Notifications\BowlInvite;
+use App\Notifications\BowlReminder;
 use App\Notifications\SeasonWrap;
+use App\Support\BowlReminders;
 use App\Support\MemberMessages;
 use Illuminate\Bus\Batchable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -16,8 +19,9 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * One reader's one-off member message: the season's thank-you or the bowl
- * opening (bowl-pickem.md, slice 7).
+ * One reader's member message: the season's thank-you, an invite, a bowl
+ * game day's reminder or the confirmation nudge (bowl-pickem.md, slices 7
+ * and 8).
  *
  * Per USER, so one bad address or one null costs that reader their message
  * and nobody else theirs — the newsletter's isolation, and the reason the
@@ -110,10 +114,13 @@ class SendMemberMessage implements ShouldQueue
             MemberMessages::SEASON_WRAP => new SeasonWrap($this->mail),
             MemberMessages::BOWL_INVITE => new BowlInvite($this->mail, $this->groupIds),
             MemberMessages::BOWL_GROUP_INVITE => $this->groupInvite(),
+            MemberMessages::BOWL_REMINDER => $this->bowlReminder($user),
+            MemberMessages::BOWL_NUDGE => BowlReminders::closing($user)->isEmpty() ? null : new BowlConfirmNudge($this->mail),
         };
 
-        // The group or its owner is gone, so there is nothing left to be
-        // invited to. The claim goes back, and the opening still reaches them.
+        // Nothing left to say: the group or its owner is gone, the games were
+        // picked or kicked off, the address was confirmed. Nobody was told
+        // anything, so the claim goes back.
         if ($notification === null) {
             MemberMessages::release([$user->getKey()], $this->key);
 
@@ -145,7 +152,26 @@ class SendMemberMessage implements ShouldQueue
             }
         }
 
-        $user->notifyNow($notification, array_values(array_diff($channels, ['mail'])));
+        $rest = array_values(array_diff($channels, ['mail']));
+
+        // An EMPTY list is not "no channels" to notifyNow(): it falls back to
+        // via(), and a mail-only message would be mailed a second time.
+        if ($rest !== []) {
+            $user->notifyNow($notification, $rest);
+        }
+    }
+
+    /**
+     * The game day's reminder, counted now: null when this reader owes
+     * nothing on that day any more. A job the mail budget held past kickoff
+     * ends here instead of mailing about games that are locked.
+     */
+    private function bowlReminder(User $user): ?BowlReminder
+    {
+        $day = Str::after($this->key, ':');
+        $owed = BowlReminders::owedOn($day, $user)->get($user->getKey());
+
+        return $owed === null ? null : new BowlReminder($this->mail, $day, $owed);
     }
 
     /** The personal invite, re-read now: null when its group or its owner is gone. */

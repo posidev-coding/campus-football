@@ -58,6 +58,8 @@ it('caps every live-window mutex at minutes, not the day', function () {
         'pickem:open-lobbies' => 30,
         // Five-minute cadence inside the live window: two periods, no more.
         'pickem:bowl-close' => 10,
+        'pickem:bowl-remind' => 30,
+        'pickem:bowl-nudge' => 30,
     ];
 
     foreach ($expect as $needle => $minutes) {
@@ -469,6 +471,8 @@ it('resolves a ledger key for every pick\'em sweep, not just the reminder', func
     expect($tracked->all())->toBe([
         'pickem:bowl-slate' => 'bowl-slate',
         'pickem:bowl-close' => 'bowl-close',
+        'pickem:bowl-remind' => 'bowl-remind',
+        'pickem:bowl-nudge' => 'bowl-nudge',
         'pickem:publish-slates' => 'publish-slates',
         'pickem:remind' => 'pick-reminders',
         'pickem:settle' => 'settle-slates',
