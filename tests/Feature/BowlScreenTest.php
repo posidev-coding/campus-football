@@ -966,7 +966,7 @@ describe('nobody else\'s pick', function () {
 
         $state = [
             'bowl' => ['arrivedCode', 'openedAt', 'playedIds', 'refusals', 'firstName', 'lastName', 'email', 'linkSent'],
-            'bowl-standings' => ['scope', 'groupName', 'refusals'],
+            'bowl-standings' => ['scope', 'full', 'groupName', 'refusals'],
         ];
 
         foreach ($state as $screen => $keys) {

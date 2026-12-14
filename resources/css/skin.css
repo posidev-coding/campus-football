@@ -459,6 +459,12 @@
 :root[data-skin] [data-bowl-bar] {
     margin: -1.25rem calc(50% - 50vw) 0;
     padding: 0.875rem calc(50vw - 50%) max(82px, 5.695vw);
+
+    /* Installed on an iPhone, iOS blurs the page for a little way below the
+       status bar and nothing of ours can paint over it (WebKit 301994), so the
+       title starts under the blur. With no inset there is no blur, and this
+       adds nothing. */
+    padding-top: calc(0.875rem + min(env(safe-area-inset-top), 1.5rem));
     border-radius: 0;
 
     /* Its lower half is the snow it ends in: the scene covers both, and a
@@ -525,20 +531,22 @@
     box-shadow: inset 3px 0 0 var(--skin-gold);
 }
 
-/* PLAY YOUR OWN PEOPLE: the pine card and its gold button. Flux paints a
-   primary button with the accent, so the card re-points it for itself. */
-:root[data-skin] [data-bowl-start] {
+/* START YOUR OWN GROUP, on Home: the pine card and its gold button. Flux
+   paints a primary button with the accent, so the card re-points it for
+   itself. The Standings tab's folded row is a plain card and takes none of
+   this. */
+:root[data-skin] [data-bowl-start='open'] {
     --color-accent: var(--skin-gold);
     --color-accent-foreground: var(--skin-on-gold);
     background-color: var(--skin-pine);
     box-shadow: none;
 }
 
-:root[data-skin] [data-bowl-start-pitch] {
+:root[data-skin] [data-bowl-start='open'] [data-bowl-start-pitch] {
     color: var(--skin-on-pine);
 }
 
-:root[data-skin].dark [data-bowl-start] input::placeholder {
+:root[data-skin].dark [data-bowl-start='open'] input::placeholder {
     color: var(--skin-on-pine);
 }
 

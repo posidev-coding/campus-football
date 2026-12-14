@@ -1431,9 +1431,9 @@ class Voice
         ],
 
         'bowl.challenge.rules' => [
-            'pg' => "Most points after the national title game wins. A tie goes to the closest guess at that game's total points, which we'll ask for before it kicks off. The gift card is digital and goes to the winner's email address, so confirm yours.",
-            'pg13' => "Most points after the national title game wins. A tie goes to the closest guess at that game's total points, which we'll ask for before it kicks off. The gift card is digital and goes to the winner's email address, so confirm yours.",
-            'r' => "Most points after the national title game wins. A tie goes to the closest guess at that game's total points, which we'll ask for before it kicks off. The gift card is digital and goes to the winner's email address, so confirm yours.",
+            'pg' => "Everybody who plays is in it, and it is free. Most points after the national title game wins. A tie goes to the closest guess at that game's total points, which we'll ask for before it kicks off. The gift card is digital and goes to the winner's email address, so confirm yours.",
+            'pg13' => "Everybody who plays is in it, and it's free. Most points after the national title game wins. A tie goes to the closest guess at that game's total points, which we'll ask for before it kicks off. The gift card is digital and goes to the winner's email address, so confirm yours.",
+            'r' => "Everybody who plays is in it, and second place wins nothing. Most points after the national title game wins. A tie goes to the closest guess at that game's total points, which we'll ask for before it kicks off. The gift card is digital and goes to the winner's email address, so confirm yours.",
         ],
 
         'bowl.challenge.meta' => [
@@ -1455,15 +1455,15 @@ class Voice
         ],
 
         'bowl.groups.private' => [
-            'pg' => 'Just this group, using the same picks. There is no prize here: the :prize is for first place in the :challenge.',
-            'pg13' => 'Just your people, same picks. No prize here, only bragging rights. The :prize is for first place in the :challenge.',
-            'r' => 'Just your people, same picks. No prize here, only the right to be unbearable. The :prize is for first place in the :challenge.',
+            'pg' => 'Private group. No prize, just for fun.',
+            'pg13' => 'Private group. No prize, only bragging.',
+            'r' => 'Private group. No prize, only gloating.',
         ],
 
         'bowl.groups.start' => [
-            'pg' => 'Start a group and share the link. Everybody picks one slate, and your group gets its own standings. There is no prize for a group.',
-            'pg13' => 'Start a group, share the link. Same slate for everybody, your own standings to brag about. No prize, only bragging.',
-            'r' => 'Start a group, send the link, and find out which of your friends knows ball. No prize, only proof.',
+            'pg' => 'The same picks, with your own standings. There is no prize.',
+            'pg13' => 'Same picks, your own standings. No prize, only bragging.',
+            'r' => 'Find out which of your friends knows ball. No prize, only proof.',
         ],
 
         'bowl.groups.created' => [

@@ -94,14 +94,22 @@ describe('a private group', function () {
 
         Livewire::actingAs($me)->test('bowl-standings')
             ->assertSeeHtml('data-bowl-challenge')
-            ->assertDontSeeHtml('data-bowl-private')
-            ->set('scope', $group->code)
-            ->assertSeeHtml('data-bowl-private')
-            ->assertDontSeeHtml('data-bowl-challenge')
-            ->assertSee(Voice::line('bowl.groups.private', Bowl::challenge(), $me));
+            ->assertSeeHtml('data-bowl-private');
+
+        // Both are on the one page now, so each board is read on its own.
+        $html = Livewire::actingAs($me)->test('bowl-standings')->html();
+        $private = bowlBoard($html, $group->code);
+        $challenge = bowlBoard($html, 'overall');
+
+        expect($private)->toContain(Voice::line('bowl.groups.private', for: $me))
+            ->not->toContain('data-bowl-challenge')
+            ->not->toContain(Bowl::PRIZE)
+            ->and($challenge)->toContain('data-bowl-challenge')
+            ->toContain(Bowl::PRIZE)
+            ->not->toContain('data-bowl-private');
     });
 
-    it('is named for what it is in the menu, beside the Challenge by its name', function () {
+    it('is named for what it is, beside the Challenge by its name', function () {
         bowlScreen([6]);
         $me = bowlScreenPlayer();
         challengeGroup($me);
@@ -162,7 +170,7 @@ describe('the copy', function () {
     it('names the Challenge and the prize in every register that sells either', function (ContentRating $rating) {
         $me = User::factory()->make(['content_rating' => $rating]);
 
-        foreach (['bowl.challenge.meta', 'bowl.challenge.meta_group', 'bowl.groups.private'] as $key) {
+        foreach (['bowl.challenge.meta', 'bowl.challenge.meta_group'] as $key) {
             expect(Voice::line($key, ['group' => 'Rocky Top', ...Bowl::challenge()], $me))
                 ->toContain(Bowl::CHALLENGE)
                 ->toContain(Bowl::PRIZE)
