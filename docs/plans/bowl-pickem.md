@@ -551,27 +551,48 @@ signs in the right account and lands where it says.
 
 ### Slice 8 — game-day reminders
 
-**Not built as of Dec 12.** Due before Thu Dec 17: the first lock is Fri Dec 18
-at 11:00am ET, and the first confirmation windows close on Dec 20.
+**Built Dec 13, waiting on the founder's merge.** It has to be live by Thu
+Dec 17 in the afternoon: the first lock is Fri Dec 18 at 11:00am ET, and the
+first confirmation windows close on Dec 20.
 
-- `pickem:bowl-remind {--dry} {--user=} {--day=}`, at 8:00am ET on a day with
-  a slate game still to kick. The audience is house-group **members** whose
-  entry counts and who have a pickable, unpicked game that day — memberships,
-  never entries, or it reminds only people who already played.
-- One per person per game day, enforced by a key on the `member_messages`
-  ledger, not by the slate's stamps. `--day` names the game day, so a person
-  can send Friday's reminder on Thursday evening and the morning run then
-  sends nothing to anyone who has it.
+Two commands, because a window can close on a day with no games. Both are
+scheduled every morning at 8:00am ET while the postseason is in view, both
+record a zero on a day with nothing to send, and both send nothing to
+everybody while the bowl is closed.
+
+**`pickem:bowl-remind {--dry} {--user=} {--day=}`**
+
+- The audience is house-group **members** whose entry counts and who have a
+  pickable, unpicked game that day: memberships, never entries, or it reminds
+  only people who already played (`BowlReminders::owedOn`).
+- One per person per game day, by a key on the `member_messages` ledger
+  (`bowl-remind:2026-12-18`), not by the slate's stamps. `--day` names the game
+  day, so Friday's reminder can go out on Thursday evening and the morning run
+  then sends nothing to anyone who has it.
+- A send to everybody takes today or tomorrow only, so a mistyped `--day`
+  cannot mail the contest about games two weeks off. `--dry` and `--user` take
+  any day.
 - Channels: mail for a confirmed email on the pick'em list; push where
-  subscribed; the inbox always.
-- **Proposed, the founder's to strike: mail stops after three reminders in a
-  row with no pick made since.** The inbox and push carry on. There are 16
-  game days, and somebody who joined and never picks should not get 16 mails
-  from a friend's app. Picking everything ends the reminders by itself.
-- **The deadline nudge:** one mail to each unconfirmed entrant the day before
-  their window closes, carrying the sign-in-and-confirm link. Once, by key.
-- Tests: a member with every game picked hears nothing; a second run the same
-  day sends nothing; an unconfirmed address gets the nudge and no reminder.
+  subscribed; the inbox always. An unconfirmed player inside their window gets
+  the inbox row and push, and no mail.
+- The job counts again as it sends. A reminder held until the games have
+  locked, or overtaken by the picks being made, is dropped.
+
+**`pickem:bowl-nudge {--dry} {--user=}`**
+
+- One mail, ever, to each unconfirmed player the day before their window
+  closes, with the button that confirms and signs them in. Mail only. A reader
+  with a password gets the ordinary confirmation link instead, because a first
+  confirmation by sign-in link clears the password.
+- It is the one member message sent to an unconfirmed address. It honors the
+  pick'em unsubscribe.
+
+**Still the founder's to decide, and not built: mail stops after three
+reminders in a row with no pick made since.** The inbox and push would carry
+on. There are 16 game days, and somebody who joined and never picks should not
+get 16 mails from a friend's app. Picking everything ends the reminders by
+itself. When it is built, read `picks.created_at` and never `updated_at`: the
+grader moves that one (CFB-162).
 
 ### Slice 9 — the Picks area, pared down
 
@@ -731,7 +752,7 @@ because they had the personal invite or were already in a group.
 
 | What | Needed by |
 |---|---|
-| Slice 8: reminders and the deadline nudge | Thu Dec 17 |
+| Slice 8, built and waiting on the merge: reminders and the deadline nudge | Thu Dec 17, afternoon |
 | CFB-162 (activity numbers overstate every graded game) | Fri Dec 18, 11:00am ET |
 | `pickem:bowl-status`, the only measure of whether this worked | Sun Dec 20 |
 | The tiebreaker | Jan 15 |
@@ -747,8 +768,8 @@ because they had the personal invite or were already in a group.
 | Fri Dec 11 | **Done:** Slices 6, 7 and 9, the book's line on the card (#272), the moving line and its close (#273) |
 | Sat Dec 12 | **Done:** the slate's first day (#274), and **the house slate is built in production** (8:49pm ET): 44 games, 37 with a line, 192 points before upset bonuses, the four early games left off by name. Still to do: rehearse the door in production with `BOWL_OPEN` on, unannounced, as the device pass. CFB-153, then CFB-154 |
 | Sun Dec 13 | **Done:** slice 10 merged, `CFB_SKIN=holiday`, `BOWL_OPEN` on. The [bowl season refresh](bowl-season-refresh.md), all of it. The founder's private group, the personal invites, then the opening to the 9 people left |
-| Mon Dec 14 | Slice 8. CFB-162 |
-| Thu Dec 17 | The first reminder goes out in the evening, for Friday's 11:00am lock |
+| Mon Dec 14 | Merge slice 8 (built Dec 13). CFB-162 |
+| Thu Dec 17 | The first reminder goes out in the evening, for Friday's 11:00am lock: `pickem:bowl-remind --day=2026-12-18`, run by the founder |
 | Fri Dec 18 | First kickoff, 11:00am ET |
 
 CFB-153, CFB-154 and CFB-162 have no day of their own. They go in the gaps

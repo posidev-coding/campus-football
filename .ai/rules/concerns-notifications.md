@@ -1,9 +1,12 @@
 ---
 paths:
-  - 'app/Support/MemberMessages.php,app/Jobs/SendMemberMessage.php,app/Console/Concerns/SendsMemberMessage.php,app/Notifications/MemberMessageNotification.php'
+  - 'app/Support/MemberMessages.php,app/Jobs/SendMemberMessage.php,app/Console/Concerns/SendsMemberMessage.php,app/Notifications/MemberMessageNotification.php,app/Support/BowlReminders.php,app/Console/Commands/Bowl*Command.php,app/Notifications/Bowl*.php'
 ---
 
 # Concerns Notifications
 
 ## A one-off member message is claimed before it is queued, and its sign-in links live only in the mail
 pickem:season-wrap and pickem:bowl-invite claim each reader on member_messages (unique user_id + message) BEFORE queueing, and the job sends nothing without that claim, so a second run or a retried job cannot send twice. The job sends mail first and alone: a mail that throws gives the claim back; a failure after it keeps the claim. Do not make the notification ShouldQueue: the mail would leave from a second job outside ThrottleMail. SignInLink URLs are minted in toMail() only. The inbox row and the push carry a plain URL, never a signed link (a credential stored in a table). An admin gets plain URLs, because the sign-in link is refused for admins. --user narrows the audience and never bypasses it or the ledger. pickem:group-invite (2026-12-13) is the personal invite into one Bowl Group: its own ledger name, `--to` required, and one unknown address stops the whole run. The admin Users list's bulk action (`InviteToBowlGroup`) RUNS that command by account id, for groups the signed-in admin started; never give the panel a send of its own. The opening skips everybody it wrote to and anybody in a Bowl Group (`MemberMessages::bowlInviteAudience`), but never for a seat in the bowl house alone. A name somebody typed goes through `BowlGroupInvite::plain()` before it enters a line of Markdown.
+
+## A bowl reminder is claimed per game day, and notifyNow() with an empty channel list sends everything
+pickem:bowl-remind claims `bowl-remind:YYYY-MM-DD` (an Eastern game day, MemberMessages::reminderKey), never the season's key and never the slate's stamps, so a reminder sent the evening before is the one the 8:00am run finds. The job asks BowlReminders again as it sends and drops a reminder about games that have locked. pickem:bowl-nudge is the one message to an UNCONFIRMED address: it is mail only, asks MemberMessages::nudgeRefusal() instead of mailRefusal(), and gives an account with a password the ordinary verification link, because a first confirmation by sign-in link clears the password. Trap: `$user->notifyNow($note, [])` is not "no channels". It falls back to via(), so a mail-only message goes out twice; SendMemberMessage skips the second call when nothing is left.
