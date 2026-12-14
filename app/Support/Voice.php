@@ -1452,6 +1452,12 @@ class Voice
             'r' => "A tie goes to the closest guess at that game's total points. We'll ask for yours before it kicks off.",
         ],
 
+        'bowl.challenge.still' => [
+            'pg' => 'If the guesses are equally close, whoever picked more winners takes it, then whoever saved their final guess first.',
+            'pg13' => 'If the guesses are equally close, whoever picked more winners takes it, then whoever saved their final guess first.',
+            'r' => 'If the guesses are equally close, whoever picked more winners takes it, then whoever saved their final guess first.',
+        ],
+
         'bowl.challenge.delivery' => [
             'pg' => "The gift card is digital and goes to the winner's email address, so confirm yours.",
             'pg13' => "The gift card is digital and goes to the winner's email address, so confirm yours.",
@@ -1503,6 +1509,46 @@ class Voice
             'pg' => 'Invite with the link or the code.',
             'pg13' => 'Invite with the link, or read out the code.',
             'r' => 'Invite with the link, or shout the code.',
+        ],
+
+        /*
+         * THE TIEBREAKER (GuessTitleTotal). `ask` says both halves in every
+         * register: it is both teams added together, and it settles a tie.
+         */
+        'bowl.guess.ask' => [
+            'pg' => 'How many points will both teams score, added together? The closest guess wins a tie.',
+            'pg13' => 'How many points will both teams score, added together? Closest guess wins a tie.',
+            'r' => 'How many points will both teams score, added together? Closest guess wins a tie, and second place wins nothing.',
+        ],
+
+        'bowl.guess.invalid' => [
+            'pg' => 'Enter a whole number from :min to :max.',
+            'pg13' => 'Enter a whole number from :min to :max.',
+            'r' => 'Enter a whole number from :min to :max. Be serious.',
+        ],
+
+        'bowl.guess.locked' => [
+            'pg' => 'The title game kicked off, and guesses lock at kickoff. Nothing changed.',
+            'pg13' => 'The title game kicked. Guesses lock at kickoff, so nothing changed.',
+            'r' => 'Too late, it kicked. Nothing changed.',
+        ],
+
+        'bowl.guess.unconfirmed' => [
+            'pg' => 'That guess was not saved. Confirm your email and you can guess again.',
+            'pg13' => 'That guess did not save. Your email is unconfirmed, so your entry is on hold.',
+            'r' => 'That guess did not save. No confirmed email, no entry. Fix it and come back.',
+        ],
+
+        'bowl.guess.no_entry' => [
+            'pg' => 'Pick a game first. A guess only breaks a tie between people who are picking.',
+            'pg13' => 'Pick a game first. There is no tie to break until you have picks in.',
+            'r' => 'Pick a game first. You cannot tie anybody with no picks.',
+        ],
+
+        'bowl.guess.changed' => [
+            'pg' => 'That guess was not saved. Reload the page and try again.',
+            'pg13' => 'That guess did not save. Reload the page and try again.',
+            'r' => 'That guess went nowhere. Reload the page and try again.',
         ],
 
         /*
@@ -1631,6 +1677,12 @@ class Voice
             'pg' => ':standing',
             'pg13' => ':standing Plenty left to get wrong.',
             'r' => ':standing Plenty of time to blow it.',
+        ],
+
+        'bowl.home.guess' => [
+            'pg' => ':standing One guess left to make.',
+            'pg13' => ':standing One guess left to make.',
+            'r' => ':standing One guess left. Make it.',
         ],
 
         'bowl.home.idle' => [

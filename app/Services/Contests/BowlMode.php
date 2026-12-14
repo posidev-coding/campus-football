@@ -25,8 +25,9 @@ use LogicException;
  *
  * Nothing about a weekly slate applies. There is no Saturday (the slate's
  * `saturday` is NULL, never a made-up date), no fixed size (games are added
- * as matchups are decided, over six weeks), no tiebreaker yet (asked of the
- * title game in January), no wager and no Bear.
+ * as matchups are decided, over six weeks), no designated tiebreaker (it is
+ * always the title game's total: GuessTitleTotal, BowlBoard), no wager and no
+ * Bear.
  */
 class BowlMode extends ModeEngine
 {
@@ -40,6 +41,9 @@ class BowlMode extends ModeEngine
      * @var array<int, int>
      */
     public const TIER_POINTS = [1 => 20, 2 => 12, 3 => 8, 4 => 5, 5 => 5, 6 => 2];
+
+    /** The national title game: one of it, and the tiebreaker is about it. */
+    public const TITLE_TIER = 1;
 
     /** The playoff tiers, top round first. */
     public const PLAYOFF_TIERS = [1, 2, 3, 4];

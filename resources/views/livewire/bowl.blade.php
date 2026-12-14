@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\SignInDestination;
+use App\Livewire\Concerns\GuessesTitleTotal;
 use App\Livewire\Concerns\OpensBowlDoor;
 use App\Livewire\Concerns\PlaysBowl;
 use App\Models\Group;
@@ -45,7 +46,7 @@ use Livewire\Component;
  */
 new class extends Component
 {
-    use OpensBowlDoor, PlaysBowl;
+    use GuessesTitleTotal, OpensBowlDoor, PlaysBowl;
 
     /** What `?view=` named while the standings and the groups were tabs here. */
     private const MOVED_VIEWS = ['standings', 'groups'];
@@ -387,6 +388,12 @@ new class extends Component
                             <a href="#bowl-on-now" class="focus-ring -me-2 flex min-h-11 items-center gap-1 rounded px-2 font-semibold text-red-300" data-bowl-jump>
                                 <x-live-dot />
                                 {{ $zones['live'] }} live
+                            </a>
+                        @elseif ($zones['made'] >= $zones['open'] && $this->owesGuess)
+                            {{-- Every pick in and one question left. --}}
+                            <a href="#bowl-guess" class="focus-ring -me-2 flex min-h-11 items-center gap-1 rounded px-2 font-semibold text-amber-300 hover:text-amber-200" data-bowl-jump>
+                                Tiebreaker left
+                                <flux:icon name="chevron-down" variant="micro" />
                             </a>
                         @elseif ($zones['playedCount'] > 0 && ($zones['made'] >= $zones['open'] || ! $this->counts))
                             <a

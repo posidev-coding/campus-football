@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\MakeBowlPick;
+use App\Livewire\Concerns\GuessesTitleTotal;
 use App\Livewire\Concerns\OpensBowlDoor;
 use App\Livewire\Concerns\PlaysBowl;
 use App\Livewire\Concerns\ReadsBowlStandings;
@@ -30,7 +31,7 @@ use Livewire\Component;
  */
 new class extends Component
 {
-    use OpensBowlDoor, ReadsBowlStandings, StartsBowlGroup;
+    use GuessesTitleTotal, OpensBowlDoor, ReadsBowlStandings, StartsBowlGroup;
     use PlaysBowl { pick as private savePick; }
 
     /** How many games Home offers, and how many rows of the standings. */
@@ -194,6 +195,8 @@ new class extends Component
 
         $state = match (true) {
             $live > 0 => 'live',
+            // Every pick in and one question left: the title game's total.
+            $lit >= $open && $this->owesGuess => 'guess',
             // Nothing to pick, or nothing left to: the record is the news.
             $open === 0, $this->record !== null && $lit >= $open => 'idle',
             $this->record !== null => 'results',
@@ -216,6 +219,7 @@ new class extends Component
             'all' => ['Invite your people', '#bowl-people'],
             'live' => ['Follow along', route('bowl')],
             'results' => ['Pick the next games', route('bowl').'#next'],
+            'guess' => ['Guess the tiebreaker', route('bowl').'#bowl-guess'],
             'idle' => ['See the standings', route('bowl.standings')],
         };
 
@@ -235,7 +239,7 @@ new class extends Component
         ['open' => $open, 'lit' => $lit, 'next' => $next, 'kicked' => $kicked, 'waiting' => $waiting] = $this->tally;
 
         $facts = array_filter([
-            in_array($state, ['live', 'results', 'idle'], true) && $open > 0 ? "{$lit} of {$open} picked" : null,
+            in_array($state, ['live', 'results', 'guess', 'idle'], true) && $open > 0 ? "{$lit} of {$open} picked" : null,
             $next === null ? null : ($kicked ? 'Next' : 'First').' kickoff '.$this->when($next),
             in_array($state, ['none', 'some', 'all'], true) && $waiting > 0 ? "{$waiting} more TBD" : null,
         ]);

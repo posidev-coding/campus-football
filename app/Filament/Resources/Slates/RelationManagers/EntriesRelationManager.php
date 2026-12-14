@@ -47,7 +47,10 @@ class EntriesRelationManager extends RelationManager
                     ->label('Tiebreaker')
                     // Null means they never entered one, and at settlement a
                     // null LOSES to any non-null. Never rendered as 0.
-                    ->placeholder('Not entered'),
+                    ->placeholder('Not entered')
+                    // Bowl only: the earliest guess is the last word on a tie.
+                    ->description(fn (SlateEntry $record): ?string => $record->tiebreaker_at
+                        ?->copy()->setTimezone(config('cfb.timezone'))->format('M j, g:i:sa').' ET'),
                 IconColumn::make('won')->boolean(),
                 IconColumn::make('beat_bear')->label('Beat the Bear')->boolean()
                     ->tooltip('Woodshed only — the Bear does not run in the other modes.'),

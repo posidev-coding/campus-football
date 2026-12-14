@@ -986,9 +986,10 @@ describe('nobody else\'s pick', function () {
         SlateEntry::query()->create(['slate_id' => $slate->id, 'user_id' => $them->id]);
 
         $state = [
-            'bowl' => ['arrivedCode', 'openedAt', 'playedIds', 'refusals', 'firstName', 'lastName', 'email', 'linkSent'],
+            // `guess` is what the reader typed in the tiebreaker box.
+            'bowl' => ['arrivedCode', 'openedAt', 'playedIds', 'refusals', 'firstName', 'lastName', 'email', 'linkSent', 'guess'],
             'bowl-standings' => ['scope', 'full', 'groupName', 'refusals'],
-            'bowl-challenge' => ['refusals'],
+            'bowl-challenge' => ['refusals', 'guess'],
         ];
 
         foreach ($state as $screen => $keys) {

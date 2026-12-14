@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Concerns\GuessesTitleTotal;
 use App\Livewire\Concerns\PlaysBowl;
 use App\Livewire\Concerns\ReadsBowlStandings;
 use App\Support\Bowl;
@@ -18,11 +19,12 @@ use Livewire\Component;
  * it. Who counts is BowlBoard's answer (ReadsBowlStandings), and nobody's pick
  * is here, only how many.
  *
- * The title game's total-points guess, which breaks a tie, will live here.
+ * The title game's total-points guess, which breaks a tie, is here too, once
+ * that game has its teams (partials/bowl-guess).
  */
 new class extends Component
 {
-    use PlaysBowl, ReadsBowlStandings;
+    use GuessesTitleTotal, PlaysBowl, ReadsBowlStandings;
 
     public function mount(): void
     {
@@ -77,7 +79,7 @@ new class extends Component
         <section class="flex flex-col gap-2.5 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900" data-bowl-challenge-rules>
             <h2 class="text-base leading-tight font-bold">How it works</h2>
             <ul class="flex list-disc flex-col gap-1.5 ps-4.5 text-sm leading-snug text-pretty text-zinc-600 marker:text-amber-600 dark:text-zinc-300 dark:marker:text-amber-400">
-                @foreach (['who', 'win', 'tie', 'delivery'] as $rule)
+                @foreach (['who', 'win', 'tie', 'still', 'delivery'] as $rule)
                     <li>{{ Voice::line('bowl.challenge.'.$rule) }}</li>
                 @endforeach
             </ul>
@@ -86,6 +88,8 @@ new class extends Component
         @auth
             @include('partials.bowl-confirm')
         @endauth
+
+        @include('partials.bowl-guess')
 
         @if (auth()->guest() || ($this->counts && $this->myPicks->isEmpty()))
             <flux:button :href="route('bowl')" wire:navigate variant="primary" class="min-h-12 w-full text-base" data-bowl-join>

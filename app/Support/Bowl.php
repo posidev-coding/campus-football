@@ -7,8 +7,10 @@ use App\Enums\SignInDestination;
 use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\Slate;
+use App\Models\SlateGame;
 use App\Models\User;
 use App\Services\CfbCalendar;
+use App\Services\Contests\BowlMode;
 use Carbon\CarbonInterface;
 
 /**
@@ -145,6 +147,47 @@ class Bowl
             ->whereHas('contest', fn ($contest) => $contest->where('group_id', $house->id)->where('mode', ContestMode::Bowl))
             ->orderBy('id')
             ->first();
+    }
+
+    /**
+     * The national title game's place on the slate, with its game, or null on
+     * a slate without one. It is there weeks before its teams are known.
+     */
+    public static function titleGame(?Slate $slate): ?SlateGame
+    {
+        if ($slate === null) {
+            return null;
+        }
+
+        return $slate->relationLoaded('games')
+            ? $slate->games->firstWhere('tier', BowlMode::TITLE_TIER)?->loadMissing('game')
+            : $slate->games()->where('tier', BowlMode::TITLE_TIER)->with('game')->first();
+    }
+
+    /** Can the title game's total be guessed right now? Both teams known, not kicked off. */
+    public static function takesTitleGuess(?Slate $slate): bool
+    {
+        $game = self::titleGame($slate)?->game;
+
+        return $game !== null
+            && $slate->isPublished()
+            && $game->home_team_id !== null
+            && $game->away_team_id !== null
+            && ! $game->hasKickedOff();
+    }
+
+    /**
+     * The total points both teams scored in the title game: what every guess
+     * is measured against. Null until it is FINAL, so a live score never
+     * breaks a tie.
+     */
+    public static function titleTotal(?Slate $slate): ?int
+    {
+        $game = self::titleGame($slate)?->game;
+
+        return $game === null || ! $game->completed || $game->home_score === null || $game->away_score === null
+            ? null
+            : $game->home_score + $game->away_score;
     }
 
     /**

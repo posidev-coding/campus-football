@@ -23,13 +23,21 @@
         <span @class(['tabular w-6 shrink-0 text-sm', 'text-zinc-500' => ! $row['mine'], 'text-zinc-600 dark:text-zinc-300' => $row['mine']])>{{ $row['rank'] }}</span>
     @endif
 
-    <span class="flex min-w-0 flex-1 items-center gap-2">
-        <span @class(['min-w-0 truncate text-sm', 'font-bold' => $row['mine'], 'font-medium' => ! $row['mine']])>{{ $row['name'] }}</span>
+    <span class="flex min-w-0 flex-1 flex-col">
+        <span class="flex min-w-0 items-center gap-2">
+            <span @class(['min-w-0 truncate text-sm', 'font-bold' => $row['mine'], 'font-medium' => ! $row['mine']])>{{ $row['name'] }}</span>
 
-        @unless ($row['confirmed'])
-            {{-- Inside its window: listed, and marked. --}}
-            <span class="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-micro font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-300" data-bowl-unconfirmed>Unconfirmed</span>
-        @endunless
+            @unless ($row['confirmed'])
+                {{-- Inside its window: listed, and marked. --}}
+                <span class="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-micro font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-300" data-bowl-unconfirmed>Unconfirmed</span>
+            @endunless
+        </span>
+
+        {{-- Level on points, and placed by the title game's total. Under the
+             name, so it never costs one its letters. --}}
+        @if ($row['broke'])
+            <span @class(['tabular text-micro', 'text-zinc-500' => ! $row['mine'], 'text-zinc-600 dark:text-zinc-300' => $row['mine']]) data-bowl-broke>{{ $row['guess'] === null ? 'No guess' : 'Guessed '.$row['guess'] }}</span>
+        @endif
     </span>
 
     @if ($started)
