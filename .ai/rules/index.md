@@ -31,6 +31,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | resources/views/components/image-file-input.blade.php,app/Support/ImageUpload.php,app/Livewire/Concerns/UploadsImages.php,resources/views/livewire/** | .ai/rules/concerns-views-livewire.md |
 | config/**, config/database.php | .ai/rules/config.md |
 | app/Actions/**,app/Support/**,app/Console/Commands/** | .ai/rules/console-commands.md |
+| app/Models/Pick.php,app/Services/Contests/PickGrader.php,app/Support/ActivityRollup.php | .ai/rules/contests-support.md |
 | app/Services/Contests/** | .ai/rules/contests.md |
 | resources/views/livewire/**, resources/views/mail/**, app/Support/Voice.php, app/Notifications/**, app/Enums/ContentRating.php, app/Enums/TiebreakerMetric.php, app/Support/Cadence.php, resources/views/livewire/bowl.blade.php | .ai/rules/copy-and-voice.md |
 | resources/css/skin.css,tests/Feature/SkinTest.php | .ai/rules/css-feature.md |

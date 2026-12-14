@@ -16,6 +16,11 @@ use App\Models\SlateGame;
  * values and a corrected score simply regrades correctly on the next
  * pass. Rows are written only when they actually changed — the sync
  * discipline, because Saturday fires this on every scoring drive.
+ *
+ * A GRADE NEVER MOVES `picks.updated_at`. That column is the player's clock:
+ * the activity rollup, the late-pick share and pick timing all read it as
+ * the moment somebody acted. While grading moved it, one touchdown counted
+ * everybody with a pick on the game as active that day (CFB-162).
  */
 class PickGrader
 {
@@ -55,7 +60,7 @@ class PickGrader
             ]);
 
             if ($pick->isDirty()) {
-                $pick->save();
+                Pick::withoutTimestamps(fn (): bool => $pick->save());
                 $changed++;
             }
         }

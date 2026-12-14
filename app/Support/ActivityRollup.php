@@ -75,7 +75,9 @@ class ActivityRollup
      */
     public const TRUTH_SOURCES = [
         // A CHANGED pick is playing too, so this reads updated_at — the
-        // one truth column here that is not a creation stamp.
+        // one truth column here that is not a creation stamp. It is the
+        // PLAYER'S clock only because PickGrader saves without timestamps;
+        // any other write to `picks` that is not a player must do the same.
         ['picks', 'user_id', 'updated_at', ActivityFeature::Picked],
         ['conversation_posts', 'user_id', 'created_at', ActivityFeature::Talked],
         ['team_follows', 'user_id', 'created_at', ActivityFeature::Followed],

@@ -34,6 +34,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * is a deliberate player choice, frozen by the same kickoff clock as the
  * pick itself, and priced in ModeEngine::pointsForPick(), the one seam live
  * grading and settlement share.
+ *
+ * `updated_at` IS THE PLAYER'S CLOCK: the last time they made or changed the
+ * pick or its wager. Activity counts read it that way, so a write that is not
+ * the player's (grading, a repair) goes through `Pick::withoutTimestamps()`.
  */
 #[Fillable(['slate_game_id', 'user_id', 'picked_team_id', 'locked', 'result', 'points'])]
 class Pick extends Model
