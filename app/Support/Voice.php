@@ -1418,6 +1418,30 @@ class Voice
         ],
 
         /*
+         * Under the pick list's quick filters, one line per filter. The tabs
+         * are plain (Playoff, Top 25, The rest) because a joke cannot say
+         * what a control does; this is where the joke lives. "Blue Ribbon" is
+         * the founder's: a prize in PG, a cold one in the other two.
+         */
+        'bowl.view.playoff' => [
+            'pg' => 'Win or go home. These pay the most.',
+            'pg13' => 'Win or go home. These pay the most, so pick like it.',
+            'r' => 'Win or go home. These pay the most, so sober up first.',
+        ],
+
+        'bowl.view.ranked' => [
+            'pg' => 'Blue ribbon bowls. Worth staying up for.',
+            'pg13' => 'Blue Ribbon bowls. Beverage-worthy in every sense.',
+            'r' => 'Blue Ribbon bowls. Pick first, pour second. The other order is how bad picks happen.',
+        ],
+
+        'bowl.view.rest' => [
+            'pg' => 'The quiet ones. They all count.',
+            'pg13' => 'Certified snoozers, until one of them decides your season.',
+            'r' => 'Certified snoozers. Sleep on them and lose the whole thing by two.',
+        ],
+
+        /*
          * THE STOCKING STUFFER BOWL CHALLENGE (Bowl::CHALLENGE): everybody who plays,
          * and the only standings with a prize. These lines and the ones
          * about a private group have to name which is which in every
