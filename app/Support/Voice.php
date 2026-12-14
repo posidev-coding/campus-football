@@ -1430,10 +1430,32 @@ class Voice
             'r' => 'First place wins a :prize. Everybody who plays is in it, and second place wins nothing.',
         ],
 
-        'bowl.challenge.rules' => [
-            'pg' => "Most points after the national title game wins. A tie goes to the closest guess at that game's total points, which we'll ask for before it kicks off. The gift card is digital and goes to the winner's email address, so confirm yours.",
-            'pg13' => "Most points after the national title game wins. A tie goes to the closest guess at that game's total points, which we'll ask for before it kicks off. The gift card is digital and goes to the winner's email address, so confirm yours.",
-            'r' => "Most points after the national title game wins. A tie goes to the closest guess at that game's total points, which we'll ask for before it kicks off. The gift card is digital and goes to the winner's email address, so confirm yours.",
+        /*
+         * HOW THE CHALLENGE IS WON, one fact a line on its own page. The same
+         * words in every register from `win` on: they decide who is paid.
+         */
+        'bowl.challenge.who' => [
+            'pg' => 'Everybody who plays is in it, and it is free.',
+            'pg13' => "Everybody who plays is in it, and it's free.",
+            'r' => "Everybody who plays is in it, it's free, and second place wins nothing.",
+        ],
+
+        'bowl.challenge.win' => [
+            'pg' => 'Most points after the national title game wins.',
+            'pg13' => 'Most points after the national title game wins.',
+            'r' => 'Most points after the national title game wins.',
+        ],
+
+        'bowl.challenge.tie' => [
+            'pg' => "A tie goes to the closest guess at that game's total points. We'll ask for yours before it kicks off.",
+            'pg13' => "A tie goes to the closest guess at that game's total points. We'll ask for yours before it kicks off.",
+            'r' => "A tie goes to the closest guess at that game's total points. We'll ask for yours before it kicks off.",
+        ],
+
+        'bowl.challenge.delivery' => [
+            'pg' => "The gift card is digital and goes to the winner's email address, so confirm yours.",
+            'pg13' => "The gift card is digital and goes to the winner's email address, so confirm yours.",
+            'r' => "The gift card is digital and goes to the winner's email address, so confirm yours.",
         ],
 
         'bowl.challenge.meta' => [
@@ -1455,15 +1477,15 @@ class Voice
         ],
 
         'bowl.groups.private' => [
-            'pg' => 'Just this group, using the same picks. There is no prize here: the :prize is for first place in the :challenge.',
-            'pg13' => 'Just your people, same picks. No prize here, only bragging rights. The :prize is for first place in the :challenge.',
-            'r' => 'Just your people, same picks. No prize here, only the right to be unbearable. The :prize is for first place in the :challenge.',
+            'pg' => 'Private group. No prize, just for fun.',
+            'pg13' => 'Private group. No prize, only bragging.',
+            'r' => 'Private group. No prize, only gloating.',
         ],
 
         'bowl.groups.start' => [
-            'pg' => 'Start a group and share the link. Everybody picks one slate, and your group gets its own standings. There is no prize for a group.',
-            'pg13' => 'Start a group, share the link. Same slate for everybody, your own standings to brag about. No prize, only bragging.',
-            'r' => 'Start a group, send the link, and find out which of your friends knows ball. No prize, only proof.',
+            'pg' => 'The same picks, with your own standings. There is no prize.',
+            'pg13' => 'Same picks, your own standings. No prize, only bragging.',
+            'r' => 'Find out which of your friends knows ball. No prize, only proof.',
         ],
 
         'bowl.groups.created' => [
@@ -2497,9 +2519,9 @@ class Voice
         ],
 
         'notify.bowl_group_invite.prize' => [
-            'pg' => 'First place wins it.',
-            'pg13' => 'First place wins it.',
-            'r' => 'First place or nothing.',
+            'pg' => 'First place wins a :prize.',
+            'pg13' => 'First place wins a :prize.',
+            'r' => 'First place wins a :prize. Second place wins nothing.',
         ],
 
         'notify.bowl_group_invite.inbox' => [
@@ -2526,9 +2548,9 @@ class Voice
          * like, to a reader and to a spam filter.
          */
         'notify.bowl_invite.prize' => [
-            'pg' => 'Everybody is in. First place wins it.',
-            'pg13' => "Everybody's in. First place wins it.",
-            'r' => "Everybody's in. First place or nothing.",
+            'pg' => 'Everybody is in. First place wins a :prize.',
+            'pg13' => "Everybody's in. First place wins a :prize.",
+            'r' => "Everybody's in. First place wins a :prize. Second place wins nothing.",
         ],
 
         'notify.bowl_invite.start' => [

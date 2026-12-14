@@ -54,6 +54,12 @@
     --skin-on-pine: #cfe5da;
     --skin-on-gold: #221600;
 
+    /* Gold foil, its light, its body and its shade, and the edge of the card. */
+    --skin-foil-1: #fdf1c4;
+    --skin-foil-2: #f0ca64;
+    --skin-foil-3: #dba638;
+    --skin-foil-edge: #c48f26;
+
     /* Where you are: a lit bulb on the chrome. */
     --skin-lit: #ffd166;
 
@@ -459,6 +465,12 @@
 :root[data-skin] [data-bowl-bar] {
     margin: -1.25rem calc(50% - 50vw) 0;
     padding: 0.875rem calc(50vw - 50%) max(82px, 5.695vw);
+
+    /* Installed on an iPhone, iOS blurs the page for a little way below the
+       status bar and nothing of ours can paint over it (WebKit 301994), so the
+       title starts under the blur. With no inset there is no blur, and this
+       adds nothing. */
+    padding-top: calc(0.875rem + min(env(safe-area-inset-top), 1.5rem));
     border-radius: 0;
 
     /* Its lower half is the snow it ends in: the scene covers both, and a
@@ -525,20 +537,122 @@
     box-shadow: inset 3px 0 0 var(--skin-gold);
 }
 
-/* PLAY YOUR OWN PEOPLE: the pine card and its gold button. Flux paints a
-   primary button with the accent, so the card re-points it for itself. */
-:root[data-skin] [data-bowl-start] {
+/* ── The Challenge's gold card ─────────────────────────────────────────────
+   THE PRIZE, DRAWN AS WHAT IT IS: a gift card in gold foil, engraved round its
+   edge and tied with the berry ribbon (founder, 2026-12-13). The small card
+   (x-bowl-challenge) and the big one (the Challenge's own page) are the same
+   foil; a private group never wears it. No retailer's mark on it, ever: the
+   prize is named in words, and a logo would say they run this.
+
+   Paint only. Every layer is behind the type, the ribbon runs where no word
+   is, and the bow lies over the icon the unskinned card shows. Gold is gold in
+   both modes, so its type is the dark one in both. */
+:root[data-skin] [data-bowl-challenge] {
+    position: relative;
+    isolation: isolate;
+    border-color: var(--skin-foil-edge);
+    background:
+        repeating-linear-gradient(115deg, rgb(255 255 255 / 0.13) 0 1px, transparent 1px 5px),
+        linear-gradient(112deg, var(--skin-foil-2) 0%, var(--skin-foil-1) 18%, var(--skin-foil-2) 36%, var(--skin-foil-3) 58%, var(--skin-foil-1) 78%, var(--skin-foil-2) 100%);
+    color: var(--skin-on-gold);
+}
+
+:root[data-skin] [data-bowl-challenge] svg {
+    color: var(--skin-on-gold);
+}
+
+:root[data-skin] [data-bowl-board='overall']:has([data-bowl-challenge]) {
+    border-color: var(--skin-foil-edge);
+}
+
+/* The engraved line, and the ribbon over it. */
+:root[data-skin] [data-bowl-challenge]::before {
+    position: absolute;
+    z-index: -1;
+    inset: 4px;
+    border: 1px solid rgb(92 58 0 / 0.34);
+    border-radius: 0.5rem;
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.6);
+    content: '';
+    pointer-events: none;
+}
+
+/* Under the middle of the 40px seal, which sits 14px in. */
+:root[data-skin] [data-bowl-challenge]::after {
+    position: absolute;
+    z-index: -1;
+    inset-block: 0;
+    left: 28px;
+    width: 12px;
+    background: linear-gradient(90deg, #8f1027, #c41c3b 22%, #dd3d58 50%, #c41c3b 78%, #8f1027);
+    box-shadow: 0 0 3px rgb(60 30 0 / 0.45);
+    content: '';
+    pointer-events: none;
+}
+
+:root[data-skin] [data-bowl-seal] {
+    position: relative;
+    background: none;
+}
+
+:root[data-skin] [data-bowl-seal] svg {
+    visibility: hidden;
+}
+
+:root[data-skin] [data-bowl-seal]::before {
+    position: absolute;
+    inset: -7px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 100'%3E%3Cdefs%3E%3ClinearGradient id='l' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%23ee5f76'/%3E%3Cstop offset='.45' stop-color='%23c41c3b'/%3E%3Cstop offset='1' stop-color='%238f1027'/%3E%3C/linearGradient%3E%3ClinearGradient id='r' x1='1' y1='0' x2='0' y2='1'%3E%3Cstop stop-color='%23ee5f76'/%3E%3Cstop offset='.45' stop-color='%23c41c3b'/%3E%3Cstop offset='1' stop-color='%238f1027'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M57 44 33 94l13-5 8 9 11-50z' fill='%23a5142f'/%3E%3Cpath d='M63 44l24 50-13-5-8 9-11-50z' fill='%238f1027'/%3E%3Cpath d='M60 43C49 13 15 1 7 19c-7 18 22 38 53 24z' fill='url(%23l)'/%3E%3Cpath d='M60 43c11-30 45-42 53-24 7 18-22 38-53 24z' fill='url(%23r)'/%3E%3Cpath d='M58 42C47 25 25 15 20 24c-4 10 16 21 38 18z' fill='%237a0c20'/%3E%3Cpath d='M62 42c11-17 33-27 38-18 4 10-16 21-38 18z' fill='%237a0c20'/%3E%3Crect x='49' y='31' width='22' height='22' rx='8' fill='%23d32c4a'/%3E%3Cpath d='M55 35c-2 4-2 10 0 14' fill='none' stroke='%23f08a9b' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+    filter: drop-shadow(0 2px 2px rgb(60 30 0 / 0.4));
+    content: '';
+}
+
+/* THE BIG ONE. Its ribbon is on the right, under a bow at full size, and the
+   foil catches the floodlights. */
+:root[data-skin] [data-bowl-gift] {
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='190' viewBox='0 0 200 190'%3E%3Cpath d='M22 17Q22 26 31 26Q22 26 22 35Q22 26 13 26Q22 26 22 17Z' fill='white' opacity='0.95'/%3E%3Cpath d='M50 47Q50 52 55 52Q50 52 50 57Q50 52 45 52Q50 52 50 47Z' fill='white' opacity='0.8'/%3E%3Cpath d='M8 66Q8 70 12 70Q8 70 8 74Q8 70 4 70Q8 70 8 66Z' fill='white' opacity='0.7'/%3E%3Cpath d='M62 143Q62 150 69 150Q62 150 62 157Q62 150 55 150Q62 150 62 143Z' fill='white' opacity='0.85'/%3E%3Cpath d='M180 162Q180 168 186 168Q180 168 180 174Q180 168 174 168Q180 168 180 162Z' fill='white' opacity='0.8'/%3E%3Cpath d='M186 19Q186 24 191 24Q186 24 186 29Q186 24 181 24Q186 24 186 19Z' fill='white' opacity='0.75'/%3E%3C/svg%3E") right top / 200px 190px no-repeat,
+        repeating-linear-gradient(115deg, rgb(255 255 255 / 0.13) 0 1px, transparent 1px 5px),
+        linear-gradient(112deg, var(--skin-foil-2) 0%, var(--skin-foil-1) 16%, var(--skin-foil-2) 32%, var(--skin-foil-3) 52%, var(--skin-foil-1) 70%, var(--skin-foil-3) 100%);
+    box-shadow: 0 14px 28px -14px rgb(92 58 0 / 0.6);
+}
+
+:root[data-skin] [data-bowl-gift]::before {
+    inset: 7px;
+    border-radius: 0.7rem;
+}
+
+:root[data-skin] [data-bowl-gift]::after {
+    right: 52px;
+    left: auto;
+    width: 24px;
+}
+
+:root[data-skin] [data-bowl-gift] [data-bowl-seal]::before {
+    inset: -20px -24px;
+}
+
+/* Struck into the foil. */
+:root[data-skin] [data-bowl-gift] p {
+    text-shadow: 0 1px 0 rgb(255 255 255 / 0.55);
+}
+
+/* START YOUR OWN GROUP, on Home: the pine card and its gold button. Flux
+   paints a primary button with the accent, so the card re-points it for
+   itself. The Standings tab's folded row is a plain card and takes none of
+   this. */
+:root[data-skin] [data-bowl-start='open'] {
     --color-accent: var(--skin-gold);
     --color-accent-foreground: var(--skin-on-gold);
     background-color: var(--skin-pine);
     box-shadow: none;
 }
 
-:root[data-skin] [data-bowl-start-pitch] {
+:root[data-skin] [data-bowl-start='open'] [data-bowl-start-pitch] {
     color: var(--skin-on-pine);
 }
 
-:root[data-skin].dark [data-bowl-start] input::placeholder {
+:root[data-skin].dark [data-bowl-start='open'] input::placeholder {
     color: var(--skin-on-pine);
 }
 

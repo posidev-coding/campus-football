@@ -42,7 +42,7 @@ final class BowlBoard
      * looking. Nothing here is about the reader — whose row is "You" is the
      * screen's to say — and nothing here is a model.
      *
-     * @return list<array{id: int, name: string, rank: int, points: int, correct: int, played: int, confirmed: bool}>
+     * @return list<array{id: int, name: string, rank: int, points: int, correct: int, played: int, picks: int, confirmed: bool}>
      */
     public static function listed(Slate $houseSlate, ?Group $bowlGroup = null): array
     {
@@ -57,9 +57,33 @@ final class BowlBoard
                     'points' => $row['points'],
                     'correct' => $row['correct'],
                     'played' => $row['played'],
+                    'picks' => $row['picks'],
                     'confirmed' => $row['confirmed'],
                 ])
                 ->values()
+                ->all(),
+        );
+    }
+
+    /**
+     * Who is in a Bowl Group and has not made a pick: they hold no entry, so
+     * no row above can name them, and a group that has just filled up would
+     * read as empty. Held as long as the table it sits under.
+     *
+     * @return list<array{id: int, name: string}>
+     */
+    public static function unpicked(Slate $houseSlate, Group $bowlGroup): array
+    {
+        return Remember::orSource(
+            self::unpickedKey($houseSlate, $bowlGroup),
+            self::TTL,
+            fn (): array => User::query()
+                ->whereIn('id', GroupMember::query()->where('group_id', $bowlGroup->id)->select('user_id'))
+                ->whereNotIn('id', SlateEntry::query()->where('slate_id', $houseSlate->id)->select('user_id'))
+                ->orderBy('last_name')
+                ->orderBy('id')
+                ->get()
+                ->map(fn (User $user): array => ['id' => $user->id, 'name' => self::shortName($user)])
                 ->all(),
         );
     }
@@ -77,15 +101,25 @@ final class BowlBoard
         }
 
         foreach ($bowlGroups as $bowlGroup) {
-            $key = self::key($houseSlate, $bowlGroup);
+            $keys = array_filter([
+                self::key($houseSlate, $bowlGroup),
+                $bowlGroup === null ? null : self::unpickedKey($houseSlate, $bowlGroup),
+            ]);
 
-            Remember::orSkip($key, fn () => Cache::forget($key));
+            foreach ($keys as $key) {
+                Remember::orSkip($key, fn () => Cache::forget($key));
+            }
         }
     }
 
     private static function key(Slate $houseSlate, ?Group $bowlGroup): string
     {
-        return 'bowl:standings:v1:'.$houseSlate->id.':'.($bowlGroup?->id ?? 'all');
+        return 'bowl:standings:v2:'.$houseSlate->id.':'.($bowlGroup?->id ?? 'all');
+    }
+
+    private static function unpickedKey(Slate $houseSlate, Group $bowlGroup): string
+    {
+        return 'bowl:unpicked:v1:'.$houseSlate->id.':'.$bowlGroup->id;
     }
 
     /** "Pat S." — first name and last initial. A handle is never required here. */
@@ -97,7 +131,10 @@ final class BowlBoard
     }
 
     /**
-     * @return Collection<int, array{user: User, points: int, correct: int, played: int, confirmed: bool, rank: int}>
+     * `picks` is how many a person has made and never which: it is all there
+     * is to say about anybody before the first final.
+     *
+     * @return Collection<int, array{user: User, points: int, correct: int, played: int, picks: int, confirmed: bool, rank: int}>
      */
     public static function rows(Slate $houseSlate, ?Group $bowlGroup = null, ?CarbonInterface $at = null): Collection
     {
@@ -133,6 +170,7 @@ final class BowlBoard
             ->selectRaw('picks.user_id, COALESCE(SUM(picks.points), 0) AS total_points')
             ->selectRaw('SUM(CASE WHEN picks.result = ? THEN 1 ELSE 0 END) AS correct_picks', [Pick::WIN])
             ->selectRaw('SUM(CASE WHEN picks.result IS NOT NULL THEN 1 ELSE 0 END) AS graded_picks')
+            ->selectRaw('COUNT(*) AS made_picks')
             ->get()
             ->keyBy('user_id');
 
@@ -147,6 +185,7 @@ final class BowlBoard
                     'points' => (int) ($tally->total_points ?? 0),
                     'correct' => (int) ($tally->correct_picks ?? 0),
                     'played' => (int) ($tally->graded_picks ?? 0),
+                    'picks' => (int) ($tally->made_picks ?? 0),
                     'confirmed' => $entry->user->hasVerifiedEmail(),
                 ];
             })

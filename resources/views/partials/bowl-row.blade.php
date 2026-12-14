@@ -1,11 +1,13 @@
 {{--
     One row of the bowl standings, on the Standings tab and in Home's top
-    three. The place and the numbers print only once something is decided.
+    three. The place and the points print only once something is decided; until
+    then the number is how many picks they have made.
 
-    Expects $row (ReadsBowlStandings::standings) and $started.
+    Expects $row (ReadsBowlStandings::standings) and $started; takes $board,
+    because one person is on several boards of a page.
 --}}
 <li
-    wire:key="bowl-row-{{ $row['id'] }}"
+    wire:key="bowl-row-{{ $board ?? 'top' }}-{{ $row['id'] }}"
     data-bowl-row="{{ $row['id'] }}"
     @if ($row['mine']) data-bowl-me @endif
     @class([
@@ -36,6 +38,10 @@
         </span>
         <span class="tabular w-10 shrink-0 text-right text-sm font-semibold">
             {{ $row['points'] }}<span class="sr-only"> points</span>
+        </span>
+    @else
+        <span class="tabular shrink-0 text-right text-sm font-semibold">
+            {{ $row['picks'] }}<span class="sr-only"> {{ Str::plural('pick', $row['picks']) }} made</span>
         </span>
     @endif
 </li>

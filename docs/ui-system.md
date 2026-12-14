@@ -776,6 +776,14 @@ positioned box and gives it room with bottom padding:
 | Under the pick list's sticky bar (`data-bowl-strip`), full-bleed | `strip`, pines at 0.75 | 98px, or 6.806vw |
 | The auth layout, behind Back | `strip` | its own 8rem, or 10.417vw |
 
+**The Challenge's gold card** (`[data-bowl-challenge]`, in skin.css) is foil, an
+engraved edge and a berry ribbon with a bow, small on Home, Picks and Standings and
+full size on `/bowls/challenge` (`data-bowl-gift`). With no skin it is the plain
+amber card. No retailer's logo goes on it. A mail client draws none of that, so both
+invite mails carry a PICTURE of the big one, `public/brand/skin/gift-card.png`
+(716x384, shown at 358): change `Bowl::PRIZE`, `Bowl::CHALLENGE` or the card and it
+has to be captured again from that page. `BowlChallengeTest` fails as the reminder.
+
 **Only the snowbank may touch the scene's bottom edge.** Anything else drawn
 down there shows as a hairline of sky between the bank and the page.
 

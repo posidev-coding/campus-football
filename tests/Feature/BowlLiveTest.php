@@ -19,7 +19,7 @@ use Livewire\Livewire;
  * The clock is bowlScreen()'s: Dec 13, with one game a day from Dec 15.
  */
 
-dataset('live bowl screens', ['bowl', 'bowl-standings', 'bowl-home']);
+dataset('live bowl screens', ['bowl', 'bowl-standings', 'bowl-challenge', 'bowl-home']);
 
 const BOWL_POLL = 'wire:poll.30s.visible';
 

@@ -8,13 +8,15 @@
     sit above the bowl cards: nothing on it comes, goes or changes height on a
     tap. The name and the prize are Bowl::CHALLENGE and Bowl::PRIZE.
 
-    `rules` adds how it is won and where the prize goes: the Standings screen,
-    where somebody is deciding whether it is worth it. `href` makes the whole
-    card the way to those standings.
+    `href` makes the whole card the way to the Challenge's own page. `brief` is
+    the Standings screen's, where the card is the top of the table it pays
+    (partials/bowl-board): its name is a heading and the prize is one line.
 --}}
 @props([
     'href' => null,
-    'rules' => false,
+    'brief' => false,
+    /** The name's own id, for whatever it labels. */
+    'id' => null,
 ])
 
 @php
@@ -29,20 +31,17 @@
     ]) }}
     data-bowl-challenge
 >
-    <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-400 text-amber-950" aria-hidden="true">
+    <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-400 text-amber-950" aria-hidden="true" data-bowl-seal>
         <flux:icon name="gift" variant="mini" />
     </span>
 
     <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span class="text-base leading-tight font-bold">{{ App\Support\Bowl::CHALLENGE }}</span>
-        <span class="text-sm leading-snug text-pretty">{{ App\Support\Voice::line('bowl.challenge.prize', App\Support\Bowl::challenge()) }}</span>
-
-        @if ($rules)
-            <span class="pt-1 text-xs leading-snug text-zinc-600 dark:text-zinc-300" data-bowl-challenge-rules>{{ App\Support\Voice::line('bowl.challenge.rules') }}</span>
-        @endif
+        <span class="text-base leading-tight font-bold" @if ($id !== null) id="{{ $id }}" @endif @if ($brief) role="heading" aria-level="2" @endif>{{ App\Support\Bowl::CHALLENGE }}</span>
+        <span class="text-sm leading-snug text-pretty">{{ $brief ? 'First place wins a '.App\Support\Bowl::PRIZE.'.' : App\Support\Voice::line('bowl.challenge.prize', App\Support\Bowl::challenge()) }}</span>
     </span>
 
-    @if ($href !== null)
+    {{-- The board under a brief card says where it goes in words. --}}
+    @if ($href !== null && ! $brief)
         <flux:icon name="chevron-right" variant="micro" class="mt-1 shrink-0 text-zinc-500 dark:text-zinc-400" />
     @endif
 </{{ $tag }}>

@@ -364,6 +364,14 @@ check and before any mail.
 - **The regular season's groups are archived** while the bowl is open: no screen
   offers one, and their addresses land on `/bowls`. Nothing is deleted, and they
   come back when the bowl closes. This replaces the season rows of checkpoint 2.
+- **Standings lost its menu and the Challenge got its own page**, after the first
+  live invite showed a page that was mostly prize card and form. Standings is a
+  gold summary, then Your groups; `/bowls/challenge` has the prize, the rules and
+  everybody. The summary stayed so that nobody lands
+  on one and never finds the other.
+- **The prize is drawn as a gold gift card**, in the app and in both invite mails.
+- **The founder invites from the admin Users list**: tick people, see who gets what,
+  send. It runs `pickem:group-invite`.
 - **The lights stick on Home**, as they do on Picks.
 - **No swearing in any bowl line**, in any register. `BowlChallengeTest` sweeps them.
 - **Bowl links preview as the bowl**: title, prize and, on a group's link, the

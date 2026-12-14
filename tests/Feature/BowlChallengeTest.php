@@ -45,7 +45,7 @@ describe('the prize', function () {
             ->assertSeeHtml('data-bowl-challenge')
             ->assertSee(Bowl::CHALLENGE)
             ->assertSee(Bowl::PRIZE);
-    })->with(['home', 'bowl', 'bowl.standings']);
+    })->with(['home', 'bowl', 'bowl.standings', 'bowl.challenge']);
 
     it('is on every one of them signed in', function (string $route) {
         bowlScreen([6, 6]);
@@ -54,20 +54,47 @@ describe('the prize', function () {
             ->assertSeeHtml('data-bowl-challenge')
             ->assertSee(Bowl::CHALLENGE)
             ->assertSee(Bowl::PRIZE);
-    })->with(['home', 'bowl', 'bowl.standings']);
+    })->with(['home', 'bowl', 'bowl.standings', 'bowl.challenge']);
 
-    it('says how it is won and where it goes, on the standings', function () {
-        bowlScreen([6]);
+    it('has a page of its own: the prize, how it is won and where it goes, and everybody', function () {
+        $slate = bowlScreen([6]);
+        $field = collect(range(1, 8))->map(fn (int $i) => bowlScreenEntrant($slate, 20 - $i));
+        $me = bowlScreenEntrant($slate, 1);
 
-        Livewire::actingAs($me = bowlScreenPlayer())->test('bowl-standings')
-            ->assertSeeHtml('data-bowl-challenge-rules')
-            ->assertSee(Voice::line('bowl.challenge.rules', for: $me));
+        $page = Livewire::actingAs($me)->test('bowl-challenge')->assertSeeHtml('data-bowl-gift');
+
+        foreach (['who', 'win', 'tie', 'delivery'] as $rule) {
+            $page->assertSee(Voice::line('bowl.challenge.'.$rule, for: $me));
+        }
+
+        preg_match_all('/data-bowl-row="(\d+)"/', $page->html(), $rows);
+
+        expect(array_map(intval(...), $rows[1]))->toBe([...$field->pluck('id')->all(), $me->id])
+            // The installed app has no back button.
+            ->and($page->html())->toContain('href="'.route('bowl.standings').'"')
+            ->not->toContain('data-bowl-private');
+    });
+
+    it('is opened by every card that names it', function () {
+        bowlScreen([6, 6]);
+        $me = bowlScreenPlayer();
+
+        foreach (['bowl-home', 'bowl', 'bowl-standings'] as $screen) {
+            expect(Livewire::actingAs($me)->test($screen)->html())
+                ->toMatch('/<a\b[^>]*href="[^"]*\/bowls\/challenge"[^>]*data-bowl-challenge\s*>/s', $screen);
+        }
+    });
+
+    it('is drawn into the mail\'s picture, so changing either means drawing it again', function () {
+        // public/brand/skin/gift-card.png has both words in it.
+        expect(Bowl::PRIZE)->toBe('$25 Amazon eGift card')
+            ->and(Bowl::CHALLENGE)->toBe('Stocking Stuffer Bowl Challenge');
     });
 
     it('is not promised while the bowl is closed', function () {
         bowlSlate([6]);
 
-        foreach (['home', 'bowl', 'bowl.standings'] as $route) {
+        foreach (['home', 'bowl', 'bowl.standings', 'bowl.challenge'] as $route) {
             $this->get(route($route))->assertOk()->assertDontSee(Bowl::PRIZE);
         }
     });
@@ -94,14 +121,22 @@ describe('a private group', function () {
 
         Livewire::actingAs($me)->test('bowl-standings')
             ->assertSeeHtml('data-bowl-challenge')
-            ->assertDontSeeHtml('data-bowl-private')
-            ->set('scope', $group->code)
-            ->assertSeeHtml('data-bowl-private')
-            ->assertDontSeeHtml('data-bowl-challenge')
-            ->assertSee(Voice::line('bowl.groups.private', Bowl::challenge(), $me));
+            ->assertSeeHtml('data-bowl-private');
+
+        // Both are on the one page now, so each board is read on its own.
+        $html = Livewire::actingAs($me)->test('bowl-standings')->html();
+        $private = bowlBoard($html, $group->code);
+        $challenge = bowlBoard($html, 'overall');
+
+        expect($private)->toContain(Voice::line('bowl.groups.private', for: $me))
+            ->not->toContain('data-bowl-challenge')
+            ->not->toContain(Bowl::PRIZE)
+            ->and($challenge)->toContain('data-bowl-challenge')
+            ->toContain(Bowl::PRIZE)
+            ->not->toContain('data-bowl-private');
     });
 
-    it('is named for what it is in the menu, beside the Challenge by its name', function () {
+    it('is named for what it is, beside the Challenge by its name', function () {
         bowlScreen([6]);
         $me = bowlScreenPlayer();
         challengeGroup($me);
@@ -141,6 +176,14 @@ describe('what a link unfurls as', function () {
             ->and($meta($html, 'description'))->toBe(Voice::line('bowl.challenge.meta', Bowl::challenge()));
     })->with(['home', 'bowl', 'bowl.standings']);
 
+    it('is the Challenge by name on its own page', function () use ($meta) {
+        bowlScreen([6]);
+        $html = $this->get(route('bowl.challenge'))->assertOk()->getContent();
+
+        expect($meta($html, 'title'))->toBe(Bowl::CHALLENGE)
+            ->and($meta($html, 'description'))->toContain(Bowl::PRIZE);
+    });
+
     it('is the group\'s own name on a group\'s link', function () use ($meta) {
         bowlScreen([6]);
         $group = challengeGroup(bowlScreenPlayer());
@@ -162,7 +205,7 @@ describe('the copy', function () {
     it('names the Challenge and the prize in every register that sells either', function (ContentRating $rating) {
         $me = User::factory()->make(['content_rating' => $rating]);
 
-        foreach (['bowl.challenge.meta', 'bowl.challenge.meta_group', 'bowl.groups.private'] as $key) {
+        foreach (['bowl.challenge.meta', 'bowl.challenge.meta_group'] as $key) {
             expect(Voice::line($key, ['group' => 'Rocky Top', ...Bowl::challenge()], $me))
                 ->toContain(Bowl::CHALLENGE)
                 ->toContain(Bowl::PRIZE)
@@ -171,7 +214,7 @@ describe('the copy', function () {
 
         expect(Voice::line('bowl.challenge.prize', Bowl::challenge(), $me))->toContain(Bowl::PRIZE)
             // The founder's tie rule decides who is paid, so every reader gets it whole.
-            ->and(Voice::line('bowl.challenge.rules', for: $me))->toContain("A tie goes to the closest guess at that game's total points")
+            ->and(Voice::line('bowl.challenge.tie', for: $me))->toContain("A tie goes to the closest guess at that game's total points")
             ->and(Voice::line('bowl.groups.same', Bowl::challenge(), $me))->toContain(Bowl::CHALLENGE);
     })->with(ContentRating::cases());
 
@@ -213,6 +256,29 @@ describe('the copy', function () {
             ->and($html)->toContain(e(Bowl::PRIZE))
             ->and($mail->subject)->not->toContain('gift')
             ->and($mail->subject)->not->toContain('$');
+    });
+});
+
+describe('the gold card in a mail', function () {
+    it('is the picture under the skin, and says the prize without it', function () {
+        config(['cfb.skin' => 'holiday']);
+        bowlScreen([6]);
+        $mail = (new BowlInvite(mail: true))->toMail(bowlScreenPlayer());
+        $html = (string) $mail->render();
+
+        expect($html)->toMatch('/<img src="[^"]*brand\/skin\/gift-card\.png"[^>]*alt="First place: '.preg_quote(e(Bowl::PRIZE), '/').'/')
+            // Blocked images leave the line under it, in words.
+            ->and(html_entity_decode(strip_tags($html)))->toContain('First place wins a '.Bowl::PRIZE)
+            // Twice the 358px it is shown at.
+            ->and(array_slice(getimagesize(public_path('brand/skin/gift-card.png')), 0, 2))->toBe([716, 384]);
+    });
+
+    it('is the plain gold panel with no skin', function () {
+        bowlScreen([6]);
+
+        expect((string) (new BowlInvite(mail: true))->toMail(bowlScreenPlayer())->render())
+            ->not->toContain('gift-card.png')
+            ->toContain('#f2b441');
     });
 });
 

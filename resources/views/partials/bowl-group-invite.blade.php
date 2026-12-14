@@ -1,6 +1,6 @@
-{{-- A Bowl Group's invite. Expects $group and $open. --}}
-{{-- The group's name IS the row over its link, open: a group
-     is only worth having with people in it.
+{{-- A Bowl Group's invite. Expects $group and $open; takes $heading and $class. --}}
+{{-- The group's name IS the row over its link, unless a board
+     already says the name above it ($heading).
 
      No templates: InviteTemplates is the weekly pitch (the
      spread, a weekly deadline) and says nothing true about
@@ -12,10 +12,11 @@
         :url="route('bowl.group', ['code' => $group->code])"
         :code="$group->code"
         :title="$group->name"
-        :heading="$group->name"
-        :hint="App\Support\Voice::line('bowl.groups.invite')"
+        :heading="$heading ?? $group->name"
+        :hint="isset($heading) ? null : App\Support\Voice::line('bowl.groups.invite')"
         :share-text="App\Support\Voice::line('bowl.pitch_group', ['group' => $group->name])"
         :open="$open"
         :templates="[]"
+        :class="$class ?? ''"
     />
 </div>
