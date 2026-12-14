@@ -52,12 +52,31 @@ new class extends Component
     private const MOVED_VIEWS = ['standings', 'groups'];
 
     /**
+     * The quick filters over Coming up, in the order they are offered: the
+     * name on the tab, and the stored tiers it keeps. "Snoozers" is the
+     * founder's call (2026-12-13): every bowl with no banner on its card.
+     */
+    private const VIEWS = [
+        'playoff' => ['Playoffs', BowlMode::PLAYOFF_TIERS],
+        'ranked' => ['Top 25', [BowlMode::MAIN_CARD_TIER]],
+        'rest' => ['Snoozers', [BowlMode::UNDERCARD_TIER]],
+    ];
+
+    /**
      * The /bowls/{code} code as it arrived, upper-cased; looked up, never
      * trusted. Named apart from My Picks' editable `code` field, because
      * SearchLockedPropertiesTest sweeps locked names across every view.
      */
     #[Locked]
     public ?string $arrivedCode = null;
+
+    /**
+     * Which games Coming up shows. NOT in the address, and back to 'all' on
+     * every visit: a filter somebody forgot would hide games they still have
+     * to pick. Read it through `viewing`, which answers for a value this
+     * screen does not offer.
+     */
+    public string $view = 'all';
 
     /**
      * When this screen was opened. A reader with no pick from before it is
@@ -178,6 +197,8 @@ new class extends Component
      *  - onNow: kicked off and being played, or ended since this screen opened.
      *  - ahead: not kicked off, picked or not. A TBD game sits here on its
      *    day, untappable, because it is a game the reader will have to pick.
+     *    It is the only zone the quick filter narrows: a game being played is
+     *    never hidden, and neither the counts nor the bar's links follow it.
      *
      * `open` is the games that can be picked right now (both teams known,
      * not kicked off) and `made` the reader's picks among them: a TBD game
@@ -205,7 +226,9 @@ new class extends Component
 
         return [
             'onNow' => $this->byDay($onNow),
-            'ahead' => $this->byDay($upcoming),
+            'ahead' => $this->byDay($this->viewing === 'all' ? $upcoming : $upcoming->filter(
+                fn (SlateGame $slateGame) => in_array($slateGame->tier, self::VIEWS[$this->viewing][1], true)
+            )),
             'played' => $this->byDay($played),
             'playedCount' => $played->count(),
             'playing' => $onNow->reject(fn (SlateGame $slateGame) => $slateGame->game->completed)->count(),
@@ -214,6 +237,40 @@ new class extends Component
             'open' => $pickable->count(),
             'fresh' => ! $picks->contains(fn (Pick $pick) => $pick->created_at !== null && $pick->created_at->lt($opened)),
         ];
+    }
+
+    /**
+     * The filters worth offering: the ones with a game still ahead. In late
+     * January only the playoff is left, and a filter that changes nothing is
+     * not offered.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    #[Computed]
+    public function views(): array
+    {
+        $tiers = ($this->slate?->games ?? collect())
+            ->reject(fn (SlateGame $slateGame) => $slateGame->game->hasKickedOff())
+            ->pluck('tier');
+
+        $offered = collect(self::VIEWS)->filter(fn (array $view) => $tiers->intersect($view[1])->isNotEmpty());
+
+        if ($offered->count() < 2) {
+            return [];
+        }
+
+        return $offered
+            ->map(fn (array $view, string $key) => ['value' => $key, 'label' => $view[0]])
+            ->prepend(['value' => 'all', 'label' => 'All'])
+            ->values()
+            ->all();
+    }
+
+    /** The filter in force: everything, unless one that is offered was asked for. */
+    #[Computed]
+    public function viewing(): string
+    {
+        return in_array($this->view, array_column($this->views, 'value'), true) ? $this->view : 'all';
     }
 
     /**
@@ -367,7 +424,12 @@ new class extends Component
                                             const atEnd = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
                                             const card = (atEnd ? null : open.find((card) => card.getBoundingClientRect().top > bar + 44)) ?? open[0];
 
-                                            if (! card) return;
+                                            // Nothing left in this filter, and a game left somewhere.
+                                            if (! card) {
+                                                if ($wire.view !== 'all') $wire.set('view', 'all').then(() => requestAnimationFrame(() => this.next(behavior)));
+
+                                                return;
+                                            }
 
                                             card.focus({ preventScroll: true });
                                             scrollTo({ top: scrollY + card.getBoundingClientRect().top - bar - 36, behavior });
@@ -392,7 +454,14 @@ new class extends Component
                             </a>
                         @elseif ($zones['made'] >= $zones['open'] && $this->owesGuess)
                             {{-- Every pick in and one question left. --}}
-                            <a href="#bowl-guess" class="focus-ring -me-2 flex min-h-11 items-center gap-1 rounded px-2 font-semibold text-amber-300 hover:text-amber-200" data-bowl-jump>
+                            <a
+                                href="#bowl-guess"
+                                @if (! in_array($this->viewing, ['all', 'playoff'], true))
+                                    {{-- It sits under the title game, which this filter has put away. --}}
+                                    x-data
+                                    x-on:click.prevent="$wire.set('view', 'all').then(() => requestAnimationFrame(() => document.getElementById('bowl-guess')?.scrollIntoView({ block: 'start' })))"
+                                @endif
+                                class="focus-ring -me-2 flex min-h-11 items-center gap-1 rounded px-2 font-semibold text-amber-300 hover:text-amber-200" data-bowl-jump>
                                 Tiebreaker left
                                 <flux:icon name="chevron-down" variant="micro" />
                             </a>

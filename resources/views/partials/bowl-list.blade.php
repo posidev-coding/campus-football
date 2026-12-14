@@ -6,7 +6,11 @@
     13). A pick never changes where a game is. The way to the next one without
     a pick is the bar's Next. The guest's read-only slate is this same list.
 
-    "Lines move until kickoff" is said here, once, and not on each card.
+    "Lines move until kickoff" is said here, once, and not on each card, and not
+    over the playoff alone, where an upset pays nothing extra.
+
+    THE QUICK FILTERS narrow Coming up and nothing else. Each has a line
+    of its own under the tabs (`bowl.view.*`).
 
     Expects $zones, $engine and $interactive from the including view.
 --}}
@@ -21,7 +25,7 @@
     </section>
 @endif
 
-@if ($this->linesMove)
+@if ($this->linesMove && $this->viewing !== 'playoff')
     <p class="text-xs text-zinc-500 dark:text-zinc-400" wire:key="bowl-lines-move" data-bowl-lines-move>
         {{ App\Support\Voice::line('bowl.lines.move', [
             'bonus' => '+'.App\Services\Contests\BowlMode::UPSET_BONUS,
@@ -32,7 +36,29 @@
 
 @if ($zones['ahead']->isNotEmpty())
     <section class="flex flex-col gap-3" wire:key="bowl-zone-ahead" data-bowl-zone="ahead">
-        <h2 class="text-base font-bold">Coming up</h2>
+        <div class="flex flex-col gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                <h2 class="text-base font-bold">Coming up</h2>
+
+                @if ($this->views !== [])
+                    <x-gutter-tabs
+                        :items="$this->views"
+                        :selected="$this->viewing"
+                        model="view"
+                        label="Games to show"
+                        key-prefix="bowl-view"
+                        data-bowl-views
+                    />
+                @endif
+            </div>
+
+            @if ($this->viewing !== 'all')
+                <p class="text-sm text-zinc-600 dark:text-zinc-300" wire:key="bowl-view-says" data-bowl-view-says>
+                    {{ App\Support\Voice::line('bowl.view.'.$this->viewing) }}
+                </p>
+            @endif
+        </div>
+
         @include('partials.bowl-days', ['days' => $zones['ahead'], 'zone' => 'ahead', 'interactive' => $interactive])
     </section>
 @endif

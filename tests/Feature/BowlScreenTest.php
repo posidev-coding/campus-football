@@ -53,6 +53,18 @@ function bowlCardOrder(string $html): array
     return array_map('intval', $matches[1]);
 }
 
+/**
+ * The quick filters over Coming up, as they read.
+ *
+ * @return list<string>
+ */
+function bowlFilters(string $html): array
+{
+    preg_match_all('/wire:key="bowl-view-(?!says)[^"]+".*?>([^<]+)<\/button>/s', $html, $matches);
+
+    return array_map('trim', $matches[1]);
+}
+
 /** How many sides of a card render as picked. */
 function bowlPickedSides(string $card): int
 {
@@ -1006,6 +1018,68 @@ describe('the list', function () {
             ->and(bowlPickedSides(bowlCardHtml($html, $first)))->toBe(1);
     });
 
+    it('narrows what is coming up to one kind of game, and nothing else', function (string $view, array $shown) {
+        $slate = bowlScreen([1, 4, 5, 6, 6]);
+        $ids = $slate->games->pluck('id');
+
+        $component = Livewire::actingAs(bowlScreenPlayer())->test('bowl')->set('view', $view);
+
+        expect(bowlCardOrder($component->html()))->toBe(collect($shown)->map(fn (int $at) => $ids[$at])->all())
+            // The count is every game there is to pick, whatever is on show.
+            ->and(strip_tags($component->html()))->toMatch('/0 of 5\s+picked/');
+    })->with([
+        'all' => ['all', [0, 1, 2, 3, 4]],
+        'the playoff' => ['playoff', [0, 1]],
+        'ranked bowls' => ['ranked', [2]],
+        'the rest' => ['rest', [3, 4]],
+        'a value nobody offers' => ['undercard', [0, 1, 2, 3, 4]],
+    ]);
+
+    it('names the filters, and gives each a line of its own', function () {
+        bowlScreen([4, 5, 6]);
+        $component = Livewire::actingAs($me = bowlScreenPlayer())->test('bowl');
+
+        expect(bowlFilters($component->html()))->toBe(['All', 'Playoffs', 'Top 25', 'Snoozers'])
+            ->and($component->html())->not->toContain('data-bowl-view-says');
+
+        foreach (['playoff', 'ranked', 'rest'] as $view) {
+            $component->set('view', $view);
+            $lines = collect(ContentRating::cases())
+                ->map(fn (ContentRating $rating) => Voice::line("bowl.view.{$view}", for: User::factory()->make(['content_rating' => $rating])));
+
+            expect(html_entity_decode(bowlWords($component->html(), 'data-bowl-view-says')))->toBe(Voice::line("bowl.view.{$view}", for: $me))
+                ->and($lines->filter()->unique()->count())->toBe(3);
+        }
+    });
+
+    it('offers only filters with a game still ahead, and none when one kind is left', function () {
+        $slate = bowlScreen([6, 5, 4]);
+        [$rest, $ranked] = $slate->games->all();
+        $me = bowlScreenPlayer();
+        $component = Livewire::actingAs($me)->test('bowl')->set('view', 'rest');
+
+        // The last of them kicks off while it is the filter: back to everything.
+        $rest->game->update(['status' => 'in', 'kickoff_at' => now()->subMinute()]);
+        $html = $component->call('$refresh')->html();
+
+        expect(bowlFilters($html))->toBe(['All', 'Playoffs', 'Top 25'])
+            ->and($html)->toContain('data-bowl-game="'.$ranked->id.'"')
+            // And a game being played is never filtered away.
+            ->and(bowlZoneHtml($component->set('view', 'playoff')->html(), 'on-now'))->toContain('data-bowl-game="'.$rest->id.'"');
+
+        $ranked->game->update(['status' => 'in', 'kickoff_at' => now()->subMinute()]);
+
+        expect(bowlFilters(Livewire::actingAs($me)->test('bowl')->html()))->toBe([]);
+    });
+
+    it('does not talk about upsets over the playoff alone, where one pays nothing extra', function () {
+        bowlScreen([4, 6]);
+        $component = Livewire::actingAs(bowlScreenPlayer())->test('bowl');
+
+        expect($component->html())->toContain('data-bowl-lines-move')
+            ->and($component->set('view', 'playoff')->html())->not->toContain('data-bowl-lines-move');
+    });
+
     it('walks to the next game without a pick, while there is one', function () {
         $slate = bowlScreen([6, 6, 6]);
         [$first, $second, $third] = $slate->games->all();
@@ -1106,7 +1180,7 @@ describe('nobody else\'s pick', function () {
 
         $state = [
             // `guess` is what the reader typed in the tiebreaker box.
-            'bowl' => ['arrivedCode', 'openedAt', 'playedIds', 'refusals', 'firstName', 'lastName', 'email', 'linkSent', 'guess'],
+            'bowl' => ['arrivedCode', 'openedAt', 'playedIds', 'view', 'refusals', 'firstName', 'lastName', 'email', 'linkSent', 'guess'],
             'bowl-standings' => ['scope', 'full', 'groupName', 'refusals'],
             'bowl-challenge' => ['refusals', 'guess'],
         ];

@@ -57,6 +57,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | resources/views/livewire/pickem-home.blade.php,resources/views/livewire/lobby.blade.php,app/Support/Lobby.php,routes/web.php | .ai/rules/livewire-support.md |
 | config/livewire.php,resources/views/livewire/home.blade.php,resources/views/livewire/onboarding.blade.php,resources/views/livewire/tour.blade.php | .ai/rules/livewire-views-livewire-views-livewire.md |
 | app/Support/SlateFeasibility.php,resources/views/livewire/group.blade.php,resources/views/livewire/slate-builder.blade.php,resources/views/livewire/pickem-home.blade.php | .ai/rules/livewire-views-livewire.md |
+| resources/views/livewire/bowl.blade.php,resources/views/partials/bowl-list.blade.php | .ai/rules/livewire-views-partials.md |
 | app/Actions/PostToConversation.php,app/Actions/DeleteConversationPost.php,resources/views/livewire/conversation.blade.php | .ai/rules/livewire.md |
 | resources/views/mail/**,resources/views/vendor/mail/**,app/Notifications/** | .ai/rules/mail-notifications.md |
 | resources/views/vendor/mail/**,resources/views/mail/** | .ai/rules/mail.md |
