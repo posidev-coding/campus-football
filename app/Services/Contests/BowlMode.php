@@ -33,14 +33,21 @@ class BowlMode extends ModeEngine
 {
     /**
      * What a won pick pays, by stored tier: national championship,
-     * semifinal, quarterfinal, first round, Main Card, Undercard. About 200
-     * points across the postseason, roughly half in the playoff on purpose —
-     * only seven games are played after Jan 2, and if they were cheap the
-     * contest would be decided three weeks before it ends.
+     * semifinal, quarterfinal, first round, Main Card, Undercard. 190 points
+     * across the postseason before any upset bonus, a little over half of it
+     * in the playoff on purpose — only seven games are played after Jan 2,
+     * and if they were cheap the contest would be decided three weeks before
+     * it ends.
+     *
+     * EVERY STEP UP PAYS MORE, and a playoff game pays more than any game
+     * outside the playoff, upset bonus and all. The first round and the Main
+     * Card both paid 5 until 2026-12-13, two days before the first kickoff:
+     * nobody should see their team's playoff game worth the same as the bowl
+     * of a rival who missed it (founder).
      *
      * @var array<int, int>
      */
-    public const TIER_POINTS = [1 => 20, 2 => 12, 3 => 8, 4 => 5, 5 => 5, 6 => 2];
+    public const TIER_POINTS = [1 => 20, 2 => 12, 3 => 8, 4 => 6, 5 => 4, 6 => 2];
 
     /** The national title game: one of it, and the tiebreaker is about it. */
     public const TITLE_TIER = 1;

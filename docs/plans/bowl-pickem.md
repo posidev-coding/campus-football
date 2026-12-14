@@ -183,14 +183,19 @@ payoff.
 | Playoff — National Championship | 1 | 1 | 20 |
 | Playoff — Semifinal | 2 | 2 | 12 |
 | Playoff — Quarterfinal | 3 | 4 | 8 |
-| Playoff — First Round | 4 | 4 | 5 |
-| Main Card — a bowl with a CFP-ranked team | 5 | ~10 | 5 |
+| Playoff — First Round | 4 | 4 | 6 |
+| Main Card — a bowl with a CFP-ranked team | 5 | ~10 | 4 |
 | Undercard — every other bowl | 6 | ~26 | 2, and **4 when the underdog wins** |
 
-About 200 points, roughly half in the playoff, on purpose. Only seven games are
-played after Jan 2; if they were cheap the contest would be decided three weeks
-before it ends and nobody would open the app in January. Late joiners miss only
-the early, 2-point games.
+Every step up pays more, and a playoff game pays more than any game outside the
+playoff, upset bonus and all. The first round and the Main Card both paid 5 until
+2026-12-13, changed before anything kicked off: a team's playoff game cannot be
+worth the same as the bowl of a rival who missed it (founder).
+
+190 points before upset bonuses, a little over half in the playoff, on purpose.
+Only seven games are played after Jan 2; if they were cheap the contest would be
+decided three weeks before it ends and nobody would open the app in January. Late
+joiners miss only the early, 2-point games.
 
 The three headings (Playoff, Main Card, Undercard) are screen vocabulary. The
 six stored tiers are what grades, so a round is decided once, at build, where a
@@ -398,7 +403,7 @@ nothing they cover is being removed.
   `BowlMode` answers win or loss by score. A tied score in a live game is not
   a loss and not a push: leave the pick ungraded until somebody leads. Never
   grade a game with a null score.
-- **Points.** `TIER_POINTS = [1 => 20, 2 => 12, 3 => 8, 4 => 5, 5 => 5, 6 => 2]`
+- **Points.** `TIER_POINTS = [1 => 20, 2 => 12, 3 => 8, 4 => 6, 5 => 4, 6 => 2]`
   and `UPSET_BONUS = 2` on tier 6 only, paid when the game is complete, its
   line has closed, the picked team won, and it is not the closing favorite.
   No closing favorite (a pick'em, or no line at all), no bonus. No Lock, no
