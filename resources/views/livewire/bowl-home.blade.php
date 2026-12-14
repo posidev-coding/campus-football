@@ -212,10 +212,10 @@ new class extends Component
 
         [$button, $href] = match ($state) {
             'none' => ['Make your picks', route('bowl')],
-            'some' => ['Keep picking', route('bowl')],
+            'some' => ['Keep picking', route('bowl').'#next'],
             'all' => ['Invite your people', '#bowl-people'],
             'live' => ['Follow along', route('bowl')],
-            'results' => ['Pick the next games', route('bowl')],
+            'results' => ['Pick the next games', route('bowl').'#next'],
             'idle' => ['See the standings', route('bowl.standings')],
         };
 

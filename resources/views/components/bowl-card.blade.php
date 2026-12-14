@@ -78,6 +78,9 @@
     $tbd = $game->home_team_id === null || $game->away_team_id === null;
     $graded = $pick?->result !== null;
 
+    // A tap here can still save: what the bar's Next walks through.
+    $open = $interactive && ! $kicked && ! $tbd;
+
     $ranks = App\Support\GameRanks::forGame($game);
 
     $sides = [
@@ -153,7 +156,9 @@
         },
     }"
     data-bowl-game="{{ $slateGame->id }}"
-    {{ $attributes->class(['flex min-w-0 flex-col rounded-xl border border-zinc-200 bg-white p-2.5 dark:border-zinc-800 dark:bg-zinc-900']) }}
+    {{-- Next puts the focus on the CARD: a ring on one side reads as a pick. --}}
+    @if ($open) data-bowl-open tabindex="-1" @endif
+    {{ $attributes->class(['flex min-w-0 flex-col rounded-xl border border-zinc-200 bg-white p-2.5 outline-none dark:border-zinc-800 dark:bg-zinc-900']) }}
 >
     <div class="flex items-start justify-between gap-2 px-0.5 pb-2">
         {{-- Wraps rather than truncates: the playoff names are the longest
@@ -206,7 +211,7 @@
                 // Both sides carry the palette, picked or not: the optimistic
                 // fill needs the custom properties on the button already.
                 $palette = $team?->palette();
-                $tappable = $interactive && ! $kicked && ! $tbd && $team !== null;
+                $tappable = $open && $team !== null;
                 $stored = $picked ? 'true' : 'false';
                 $upset = $upsetPays && $team !== null && $team->id !== $favorite->id;
 

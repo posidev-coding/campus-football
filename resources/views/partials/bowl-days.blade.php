@@ -5,7 +5,7 @@
 
     Expects from the including view:
       $days         byDay()'s list — key, label, games
-      $zone         a wire:key prefix; a day can appear in two zones
+      $zone         a wire:key prefix; today can be in all three zones
       $interactive  whether a tap may save
       $engine       the bowl contest's mode engine — what a win pays
       $headings     false drops the day's own line: On now is today
@@ -13,7 +13,7 @@
     The pick passed to a card is the READER'S OWN and nobody else's.
 --}}
 @foreach ($days as $day)
-    <section wire:key="bowl-day-{{ $zone }}-{{ $day['key'] }}" class="flex flex-col gap-2" data-bowl-day="{{ $day['key'] }}">
+    <section wire:key="bowl-day-{{ $zone }}-{{ $day['key'] }}" class="flex scroll-mt-[calc(var(--chrome-offset)+6rem)] flex-col gap-2" data-bowl-day="{{ $day['key'] }}">
         @if ($headings ?? true)
             <h3 class="text-sm font-semibold text-zinc-600 dark:text-zinc-300">{{ $day['label'] }}</h3>
         @endif

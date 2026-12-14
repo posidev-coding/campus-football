@@ -27,7 +27,7 @@ use Livewire\Livewire;
  * a needle can only be satisfied by the game it names.
  */
 
-/** One zone's own HTML: `on-now`, `to-pick`, `picked` or `played`. */
+/** One zone's own HTML: `played`, `on-now` or `ahead`. */
 function bowlZoneHtml(string $html, string $zone): string
 {
     $marker = 'data-bowl-zone="'.$zone.'"';
@@ -575,7 +575,7 @@ describe('the line', function () {
         expect(substr_count($html, 'data-bowl-lines-move'))->toBe(1)
             ->and(bowlWords($html, 'data-bowl-lines-move'))->toBe(Voice::line('bowl.lines.move', ['bonus' => '+2'], for: $me))
             // Over the cards that can be picked.
-            ->and(strpos($html, 'data-bowl-lines-move'))->toBeLessThan(strpos($html, 'data-bowl-zone="to-pick"'));
+            ->and(strpos($html, 'data-bowl-lines-move'))->toBeLessThan(strpos($html, 'data-bowl-zone="ahead"'));
 
         foreach ($slate->games as $slateGame) {
             expect(bowlCardHtml($html, $slateGame))->toContain('data-bowl-line="open"')
@@ -783,7 +783,7 @@ describe('a card', function () {
 });
 
 describe('the list', function () {
-    it('puts the next unpicked game first, by day, and folds played games away', function () {
+    it('is the whole schedule in the order it is played, picked or not, with the played games folded', function () {
         // Four games on four days, Dec 15 to Dec 18 at 5:30pm ET.
         $slate = bowlScreen([6, 6, 6, 6]);
         [$first, $second, $third, $fourth] = $slate->games->all();
@@ -798,17 +798,14 @@ describe('the list', function () {
 
         $html = Livewire::actingAs($user)->test('bowl')->html();
 
-        $toPick = bowlZoneHtml($html, 'to-pick');
-        $picked = bowlZoneHtml($html, 'picked');
+        $ahead = bowlZoneHtml($html, 'ahead');
         $played = bowlZoneHtml($html, 'played');
 
-        expect(bowlCardOrder($toPick))->toBe([$third->id, $fourth->id])
-            ->and(bowlCardOrder($picked))->toBe([$second->id])
-            ->and(bowlCardOrder($played))->toBe([$first->id])
-            // The zones come in that order, and the next unpicked game leads the page.
-            ->and(bowlCardOrder($html))->toBe([$third->id, $fourth->id, $second->id, $first->id])
+        expect(bowlCardOrder($played))->toBe([$first->id])
+            ->and(bowlCardOrder($ahead))->toBe([$second->id, $third->id, $fourth->id])
+            ->and(bowlCardOrder($html))->toBe([$first->id, $second->id, $third->id, $fourth->id])
             // By day, in Eastern time.
-            ->and($toPick)->toContain('data-bowl-day="2026-12-17"')->toContain('Thu, Dec 17')
+            ->and($ahead)->toContain('data-bowl-day="2026-12-17"')->toContain('Thu, Dec 17')
             ->toContain('data-bowl-day="2026-12-18"')->toContain('Fri, Dec 18')
             // Folded: closed until asked, and the cards are in the DOM behind it.
             ->and($played)->toContain('x-data="{ open: false }"')
@@ -817,7 +814,7 @@ describe('the list', function () {
             ->and(preg_replace('/\s+/', ' ', strip_tags($played)))->toContain('Played 1 game');
     });
 
-    it('puts the games being played first, with no day over them', function () {
+    it('puts the games being played between the played and the ones ahead, with no day over them', function () {
         $slate = bowlScreen([6, 6, 6]);
         [$first, $second, $third] = $slate->games->all();
 
@@ -828,7 +825,7 @@ describe('the list', function () {
         $html = Livewire::actingAs(bowlScreenPlayer())->test('bowl')->html();
         $onNow = bowlZoneHtml($html, 'on-now');
 
-        expect(bowlCardOrder($html))->toBe([$second->id, $third->id, $first->id])
+        expect(bowlCardOrder($html))->toBe([$first->id, $second->id, $third->id])
             ->and(bowlCardOrder($onNow))->toBe([$second->id])
             ->and(strip_tags($onNow))->toContain('On now')->not->toContain('Wed, Dec 16');
     });
@@ -855,7 +852,7 @@ describe('the list', function () {
 
         expect(bowlZoneHtml($html, 'on-now'))->toBe('')
             ->and(bowlCardOrder(bowlZoneHtml($html, 'played')))->toBe([$first->id])
-            ->and(bowlCardOrder(bowlZoneHtml($html, 'to-pick')))->toBe([$second->id]);
+            ->and(bowlCardOrder(bowlZoneHtml($html, 'ahead')))->toBe([$second->id]);
     });
 
     it('does not leave a game the feed forgot on for good', function () {
@@ -870,7 +867,7 @@ describe('the list', function () {
             ->and(bowlCardOrder(bowlZoneHtml($html, 'played')))->toBe([$first->id]);
     });
 
-    it('keeps a card where it was tapped until the screen is opened again', function () {
+    it('never moves a game because it was picked, on this visit or the next', function () {
         $slate = bowlScreen([6, 6]);
         [$first, $second] = $slate->games->all();
         $user = bowlScreenPlayer();
@@ -880,16 +877,40 @@ describe('the list', function () {
         $this->travel(30)->seconds();
         $component->call('pick', $first->id, $first->game->home_team_id);
 
-        // Picked on this visit: it stays in To pick, under the thumb that tapped it.
-        expect(bowlCardOrder(bowlZoneHtml($component->html(), 'to-pick')))->toBe([$first->id, $second->id])
-            ->and(bowlZoneHtml($component->html(), 'picked'))->toBe('');
+        expect(bowlCardOrder($component->html()))->toBe([$first->id, $second->id]);
 
-        // Away to another screen and back is a new visit: now it is filed.
+        // People pick in small batches, and come back to where they left off.
         $this->travel(30)->seconds();
+        $html = Livewire::actingAs($user)->test('bowl')->html();
+
+        expect(bowlCardOrder($html))->toBe([$first->id, $second->id])
+            ->and(bowlPickedSides(bowlCardHtml($html, $first)))->toBe(1);
+    });
+
+    it('walks to the next game without a pick, while there is one', function () {
+        $slate = bowlScreen([6, 6, 6]);
+        [$first, $second, $third] = $slate->games->all();
+        $user = bowlScreenPlayer();
+
+        // A game with a side still open cannot be picked, so Next skips it.
+        $third->game->update(['away_team_id' => null]);
+
         $component = Livewire::actingAs($user)->test('bowl');
 
-        expect(bowlCardOrder(bowlZoneHtml($component->html(), 'to-pick')))->toBe([$second->id])
-            ->and(bowlCardOrder(bowlZoneHtml($component->html(), 'picked')))->toBe([$first->id]);
+        expect(substr_count($component->html(), 'data-bowl-open'))->toBeGreaterThan(0)
+            ->and(bowlCardHtml($component->html(), $first))->toContain('data-bowl-open tabindex="-1"')
+            ->and(bowlCardHtml($component->html(), $third))->not->toContain('data-bowl-open')
+            ->and($component->html())->toContain('data-bowl-next');
+
+        // Every pick in: nothing to walk to.
+        $component->call('pick', $first->id, $first->game->home_team_id)
+            ->assertSeeHtml('data-bowl-next')
+            ->call('pick', $second->id, $second->game->home_team_id)
+            ->assertDontSeeHtml('data-bowl-next');
+
+        // And nothing for a guest, who cannot pick.
+        auth()->logout();
+        Livewire::test('bowl')->assertDontSeeHtml('data-bowl-next')->assertDontSeeHtml('data-bowl-open tabindex');
     });
 
     it('counts picks made out of the games that can be picked now', function () {
@@ -1337,9 +1358,9 @@ describe('the running count', function () {
             ->and($none)->toContain('min-h-11');
     });
 
-    it('leads to the game being played, and to the fold once none is', function () {
+    it('leads to the game being played, and to the fold once none is and every pick is in', function () {
         $slate = bowlScreen([6, 6]);
-        [$first] = $slate->games->all();
+        [$first, $second] = $slate->games->all();
         $user = bowlScreenPlayer();
 
         // Nothing has kicked: nothing to lead to.
@@ -1362,7 +1383,14 @@ describe('the running count', function () {
 
         $first->game->update(['status' => 'post', 'completed' => true, 'home_score' => 3, 'away_score' => 9]);
 
-        $html = Livewire::actingAs($user)->test('bowl')->html();
+        // With a game left to pick, the row's one link is Next: the fold is
+        // the first thing on the list.
+        $component = Livewire::actingAs($user)->test('bowl');
+
+        expect(bowlCountHtml($component->html()))->toContain('data-bowl-next')->not->toContain('data-bowl-jump');
+
+        $component->call('pick', $second->id, $second->game->home_team_id);
+        $html = $component->html();
         $row = bowlCountHtml($html);
 
         expect(preg_replace('/\s+/', ' ', strip_tags($row)))->toContain('Played 1')

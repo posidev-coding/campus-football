@@ -32,13 +32,13 @@ use Livewire\Component;
  *  - A DEAD CODE says so on the page and is never a 404; the reader can
  *    still play. The code is looked up as a Bowl Group and nothing else.
  *
- * THE LIST. Games by day in four zones: On now, To pick (the next unpicked
- * game is first), Picked, and Played, folded away. A tap saves through
- * MakeBowlPick (PlaysBowl) and nothing else; there is no submit. A pick never
- * changes a card's zone while the screen is open (`openedAt`), so the list
- * never moves under the thumb that made it — the next visit files it. The
- * same goes for a final (`playedIds`): whoever watched it end is still
- * looking at it.
+ * THE LIST is the schedule, in the order it is played: Played, folded away,
+ * then On now, then everything ahead. A tap saves through MakeBowlPick
+ * (PlaysBowl) and nothing else; there is no submit. A PICK NEVER MOVES A GAME,
+ * on this visit or the next: people pick in small batches and come back to
+ * where they left off. The bar's Next finds the next game without one. A
+ * final stays put until the next visit too (`playedIds`): whoever watched it
+ * end is still looking at it.
  *
  * SCORES KEEP THEMSELVES CURRENT: the screen polls itself while PlaysBowl
  * says there is something to catch up on, and not otherwise.
@@ -59,8 +59,8 @@ new class extends Component
     public ?string $arrivedCode = null;
 
     /**
-     * When this screen was opened. A pick made before it is filed under
-     * Picked; one made since stays where it was tapped.
+     * When this screen was opened. A reader with no pick from before it is
+     * new, and stays new for the visit.
      */
     #[Locked]
     public ?string $openedAt = null;
@@ -170,26 +170,22 @@ new class extends Component
     }
 
     /**
-     * The list's four zones, each by day, and the running count.
+     * The list's three zones, each by day, and the running count.
      *
+     *  - played: over when this screen opened. A game that should have ended
+     *    hours ago and never did is here too, not On now.
      *  - onNow: kicked off and being played, or ended since this screen opened.
-     *  - toPick: not kicked off, and not picked before this screen opened. A
-     *    TBD game sits here on its day, untappable, because it is a game
-     *    the reader will have to pick.
-     *  - picked: not kicked off, picked on an earlier visit. Still tappable.
-     *  - played: over when this screen opened, newest day first. A game that
-     *    should have ended hours ago and never did is here too, not On now.
+     *  - ahead: not kicked off, picked or not. A TBD game sits here on its
+     *    day, untappable, because it is a game the reader will have to pick.
      *
      * `open` is the games that can be picked right now (both teams known,
      * not kicked off) and `made` the reader's picks among them: a TBD game
      * joins the count when its teams land, a kicked one leaves it.
      *
      * `fresh` is a reader who had made no pick when this screen opened. It is
-     * what the welcome reads, and it holds for the whole visit for the same
-     * reason a card does not change zones: a line that left on the first
-     * tap would pull every card up from under the thumb that tapped it.
+     * what the welcome reads, and it holds for the whole visit: a line that left on the first tap would pull every card up from under the thumb that tapped it.
      *
-     * @return array{onNow: Collection, toPick: Collection, picked: Collection, played: Collection, playedCount: int, playing: int, live: int, made: int, open: int, fresh: bool}
+     * @return array{onNow: Collection, ahead: Collection, played: Collection, playedCount: int, playing: int, live: int, made: int, open: int, fresh: bool}
      */
     #[Computed]
     public function zones(): array
@@ -203,20 +199,13 @@ new class extends Component
         [$onNow, $played] = $kicked->partition(fn (SlateGame $slateGame) => $slateGame->game->isOnNow()
             || ($slateGame->game->completed && ! in_array($slateGame->id, $this->playedIds, true)));
 
-        [$picked, $toPick] = $upcoming->partition(function (SlateGame $slateGame) use ($picks, $opened) {
-            $made = $picks->get($slateGame->id)?->created_at;
-
-            return $made !== null && $made->lt($opened);
-        });
-
         $pickable = $upcoming->filter(fn (SlateGame $slateGame) => $slateGame->game->home_team_id !== null
             && $slateGame->game->away_team_id !== null);
 
         return [
             'onNow' => $this->byDay($onNow),
-            'toPick' => $this->byDay($toPick),
-            'picked' => $this->byDay($picked),
-            'played' => $this->byDay($played, newestFirst: true),
+            'ahead' => $this->byDay($upcoming),
+            'played' => $this->byDay($played),
             'playedCount' => $played->count(),
             'playing' => $onNow->reject(fn (SlateGame $slateGame) => $slateGame->game->completed)->count(),
             'live' => $onNow->filter(fn (SlateGame $slateGame) => $slateGame->game->isInProgress())->count(),
@@ -248,11 +237,11 @@ new class extends Component
      * @param  Collection<int, SlateGame>  $slateGames
      * @return Collection<int, array{key: string, label: string, games: Collection<int, SlateGame>}>
      */
-    private function byDay(Collection $slateGames, bool $newestFirst = false): Collection
+    private function byDay(Collection $slateGames): Collection
     {
         $timezone = config('cfb.timezone');
 
-        $days = $slateGames
+        return $slateGames
             ->sortBy(fn (SlateGame $slateGame) => [
                 $slateGame->game->kickoff_at === null ? 1 : 0,
                 $slateGame->game->kickoff_at?->getTimestamp() ?? 0,
@@ -267,8 +256,6 @@ new class extends Component
                 'games' => $games->values(),
             ])
             ->values();
-
-        return $newestFirst ? $days->reverse()->values() : $days;
     }
 
     protected function doorGroup(): ?Group
@@ -350,10 +337,15 @@ new class extends Component
         @else
             <div class="flex flex-col gap-4" data-bowl-seated>
                 {{-- THE RUNNING COUNT, on screen while the cards scroll under
-                     it: the string of lights, the same fact in words, and one
-                     way to the games being played, or to the ones that are
-                     over. Nothing here changes the row's height, so a tap
-                     moves nothing. --}}
+                     it: the string of lights, the same fact in words, and the
+                     ways around a long list. NEXT goes to the next game down
+                     the page with no pick, and back to the first one from the
+                     bottom, so nobody has to scroll past what they have done.
+                     It measures against the bar and stops 36px under it, with
+                     the day's heading in view; /bowls#next arrives there. The
+                     other link goes to the games being played or, with every
+                     pick in, to the ones that are over. Nothing here changes
+                     the row's height, so a tap moves nothing. --}}
                 <x-bowl-bar title="Picks" :lights="$this->lights">
                     <div class="flex min-h-11 items-center gap-3 text-sm whitespace-nowrap" data-bowl-count>
                         @if ($zones['open'] === 0)
@@ -361,7 +353,34 @@ new class extends Component
                         @elseif ($zones['made'] >= $zones['open'])
                             <span class="font-semibold">All {{ $zones['open'] }} picked</span>
                         @else
-                            <span class="tabular font-semibold">{{ $zones['made'] }} of {{ $zones['open'] }} picked</span>
+                            <span class="tabular font-semibold">{{ $zones['made'] }} of {{ $zones['open'] }} <span class="max-[389px]:sr-only">picked</span></span>
+
+                            @if ($this->counts)
+                                <button
+                                    type="button"
+                                    x-data="{
+                                        next(behavior = 'smooth') {
+                                            const bar = $root.closest('[data-bowl-bar]').getBoundingClientRect().bottom;
+                                            const open = [...document.querySelectorAll('[data-bowl-open]')].filter((card) => ! card.querySelector('[data-picked=true]'));
+                                            const atEnd = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+                                            const card = (atEnd ? null : open.find((card) => card.getBoundingClientRect().top > bar + 44)) ?? open[0];
+
+                                            if (! card) return;
+
+                                            card.focus({ preventScroll: true });
+                                            scrollTo({ top: scrollY + card.getBoundingClientRect().top - bar - 36, behavior });
+                                        },
+                                    }"
+                                    x-init="if (location.hash === '#next') setTimeout(() => next('instant'), 80)"
+                                    x-on:click="next()"
+                                    class="focus-ring relative flex h-8 items-center gap-1 rounded-full bg-white/15 ps-3 pe-2 font-semibold after:absolute after:-inset-x-1 after:-inset-y-1.5 hover:bg-white/25"
+                                    aria-label="Next game to pick"
+                                    data-bowl-next
+                                >
+                                    Next
+                                    <flux:icon name="chevron-down" variant="micro" />
+                                </button>
+                            @endif
                         @endif
 
                         @if ($zones['live'] > 0)
@@ -369,7 +388,7 @@ new class extends Component
                                 <x-live-dot />
                                 {{ $zones['live'] }} live
                             </a>
-                        @elseif ($zones['playedCount'] > 0)
+                        @elseif ($zones['playedCount'] > 0 && ($zones['made'] >= $zones['open'] || ! $this->counts))
                             <a
                                 href="#bowl-played"
                                 x-data
