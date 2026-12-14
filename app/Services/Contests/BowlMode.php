@@ -20,8 +20,8 @@ use LogicException;
  * Six stored tiers, decided once by `pickem:bowl-slate` where a person can
  * read them, never re-parsed from `games.note` while grading: the four
  * playoff rounds, the Main Card (a bowl with a CFP-ranked team) and the
- * Undercard (every other bowl). The screen speaks three headings — Playoff,
- * Main Card, Undercard — and the stored six are what pays.
+ * Undercard (every other bowl). Those two names are ours: a card shows its
+ * tier as a gold, a silver or no banner, and the stored six are what pays.
  *
  * Nothing about a weekly slate applies. There is no Saturday (the slate's
  * `saturday` is NULL, never a made-up date), no fixed size (games are added

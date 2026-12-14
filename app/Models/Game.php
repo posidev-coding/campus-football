@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Number;
+use Illuminate\Support\Str;
 use Laravel\Scout\Searchable;
 
 /**
@@ -217,6 +218,34 @@ class Game extends Model
         $kickoff = $this->kickoff_at->timezone(config('cfb.timezone'));
 
         return $kickoff->isSaturday() && $kickoff->hour >= 12;
+    }
+
+    /**
+     * The bowl's name as a pick card says it: "CFP First Round", "CFP
+     * Quarterfinal - Goodyear Cotton Bowl". ESPN spells the playoff out, calls
+     * the first round a "Game", and carries the bowl's whole legal name with a
+     * second sponsor on the end; nobody picking one needs any of it (founder,
+     * 2026-12-13). Every other bowl keeps its own name untouched: the Frisco
+     * Football Classic is called that.
+     *
+     * Display only: `note` is what the feed said, and the tiers are read from
+     * it (BuildBowlSlate). Null when the game has no note; callers fall back
+     * to `name`.
+     */
+    public function bowlName(): ?string
+    {
+        if ($this->note === null || ! Str::startsWith($this->note, 'College Football Playoff')) {
+            return $this->note;
+        }
+
+        return Str::of($this->note)
+            ->replaceFirst('College Football Playoff', 'CFP')
+            ->replaceMatches('/ Game\b/', '')
+            ->replaceMatches('/ Presented by .*$/i', '')
+            ->replaceMatches('/ Bowl Classic$/', ' Bowl')
+            ->replaceFirst(' at the ', ' - ')
+            ->trim()
+            ->value();
     }
 
     /**

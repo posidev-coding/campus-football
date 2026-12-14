@@ -62,6 +62,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | resources/views/vendor/mail/**,resources/views/mail/** | .ai/rules/mail.md |
 | app/Http/Middleware/**,bootstrap/app.php,app/Actions/RecordActivity.php | .ai/rules/middleware-actions.md |
 | app/Models/**, database/migrations/**, resources/views/** | .ai/rules/migrations-views.md |
+| resources/views/components/bowl-card.blade.php,app/Models/Game.php,resources/css/app.css | .ai/rules/models-css.md |
 | app/Support/SignInLink.php,app/Http/Controllers/Auth/SignInLinkController.php,app/Models/User.php,app/Notifications/** | .ai/rules/models-notifications.md |
 | app/Support/Bowl.php,app/Models/Group.php,app/Models/Contest.php,app/Support/Seats.php,tests/PickemFixtures.php | .ai/rules/models-support.md |
 | app/Services/Contests/ModeEngine.php,app/Actions/CrushTallboy.php,app/Actions/LockPick.php,app/Models/Pick.php | .ai/rules/models.md |

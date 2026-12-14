@@ -424,7 +424,7 @@ describe('the stylesheet', function () {
             if (str_starts_with((string) $rule['at'], '@keyframes')) {
                 // A keyframe step is not a selector; the animation is only
                 // ever named by a gated rule, and its name is the skin's own.
-                expect($rule['at'])->toBeIn(['@keyframes skin-snowfall', '@keyframes skin-bulb-on']);
+                expect($rule['at'])->toBeIn(['@keyframes skin-snowfall', '@keyframes skin-flurry', '@keyframes skin-bulb-on']);
 
                 continue;
             }
@@ -565,20 +565,23 @@ describe('the stylesheet', function () {
         }
     });
 
-    it('runs one animation on a page and one on the launch curtain, and none under reduced motion', function () {
+    it('animates the falling snow and the launch curtain, and nothing under reduced motion', function () {
         $rules = collect(skinRules());
 
         $animated = $rules->filter(fn (array $rule): bool => (bool) preg_match('/\banimation:\s*+(?!none)/', $rule['body']));
+        // A list of selectors is indented deeper inside the media query.
+        $flat = fn (string $selector): string => preg_replace('/\s+/', ' ', $selector);
         $stilled = $rules->filter(fn (array $rule): bool => str_contains($rule['body'], 'animation: none'));
 
-        expect($animated)->toHaveCount(2)
-            ->and($animated->first()['body'])->toContain('skin-snowfall')
+        expect($animated)->toHaveCount(3)
+            ->and($animated->values()[0]['body'])->toContain('skin-snowfall')
+            ->and($animated->values()[1]['body'])->toContain('skin-flurry')
             ->and($animated->last()['body'])->toContain('skin-bulb-on')
             ->and($animated->last()['selector'])->toBe(':root[data-skin] [data-boot-bulb]')
             ->and($rules->filter(fn (array $rule): bool => str_starts_with((string) $rule['at'], '@keyframes'))->pluck('at')->unique()->all())
-            ->toBe(['@keyframes skin-snowfall', '@keyframes skin-bulb-on'])
+            ->toBe(['@keyframes skin-snowfall', '@keyframes skin-flurry', '@keyframes skin-bulb-on'])
             ->and($stilled->pluck('at')->unique()->all())->toBe(['@media (prefers-reduced-motion: reduce)'])
-            ->and($stilled->pluck('selector')->values()->all())->toBe($animated->pluck('selector')->values()->all());
+            ->and($stilled->pluck('selector')->map($flat)->values()->all())->toBe($animated->pluck('selector')->map($flat)->values()->all());
     });
 
     it('lets snow fall only between the words and the snowbank', function () {
@@ -622,25 +625,39 @@ describe('the stylesheet', function () {
         }
     });
 
-    it('puts still snow on a picked bowl tile, keyed to the pick and never on its words', function () {
-        $rules = collect(skinRules())->filter(fn (array $rule): bool => str_contains($rule['selector'], 'data-picked'));
+    it('lets snow fall on a picked bowl tile, keyed to the pick and never on its words', function () {
+        $rules = collect(skinRules())->whereNull('at')->filter(fn (array $rule): bool => str_contains($rule['selector'], 'data-picked'));
+        $room = ':root[data-skin] [data-picked=\'true\'] > [data-bowl-flakes]';
 
         // `data-picked` is the one owner of the picked look: no class, and
         // nothing on a tile that is not picked.
         expect($rules->pluck('selector')->all())->toBe([
             ':root[data-skin] [data-bowl-side][data-picked=\'true\']::after',
-            ':root[data-skin] [data-picked=\'true\'] > [data-bowl-flakes]',
+            $room,
+            "{$room}::before,\n{$room}::after",
+            "{$room}::after",
         ]);
 
-        [$drift, $flakes] = $rules->pluck('body')->all();
+        [$drift, $flakes, $sheets] = $rules->pluck('body')->all();
 
         // The drift is paint behind the words, out of flow and out of the
-        // tap's way; the flakes are the background of the room words leave.
+        // tap's way. The flakes fall in the room the words leave, cut to it
+        // and behind the drift, so none can reach a word on its way down.
         expect($drift)->toContain('position: absolute;')
             ->toContain('z-index: -1;')
             ->toContain('pointer-events: none;')
-            ->and($flakes)->toStartWith('background:')
-            ->and($drift.$flakes)->not->toContain('animation');
+            ->not->toContain('animation')
+            ->and($flakes)->toContain('overflow: hidden;')
+            ->toContain('z-index: -1;')
+            ->toContain('mask-image:');
+
+        // Each sheet starts one copy of itself above the tile and travels
+        // exactly that copy. Any other distance and the snow jumps.
+        $fall = collect(skinRules())->firstWhere('at', '@keyframes skin-flurry')['body'];
+
+        expect(preg_match('/inset: -(\d+)px 0 0;/', $sheets, $start))->toBe(1)
+            ->and($fall)->toBe("transform: translateY({$start[1]}px);")
+            ->and($rules->pluck('body')->implode(' '))->toMatch("/100% 0 \\/ \d+px {$start[1]}px;.*100% 0 \\/ \d+px {$start[1]}px;/s");
     });
 
     it('takes the scene and the snowbank out of flow and out of reach', function () {

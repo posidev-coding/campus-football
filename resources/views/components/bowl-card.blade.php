@@ -5,18 +5,26 @@
     of that is true of a straight-up pick.
 
     What it says, top down: the bowl's own name (games.note) and what a win
-    pays, the two teams side by side, then when it kicks or how it stands, the
-    heading it sits under (Playoff, Main Card, Undercard) and the line. About
-    120px tall, because there are 44 of them (bowl-season-refresh.md,
-    checkpoint 4).
+    pays, the two teams side by side, then when it kicks or how it stands, and
+    the line. About 120px tall, because there are 44 of them
+    (bowl-season-refresh.md, checkpoint 4).
+
+    THE BANNER SAYS WHAT KIND OF GAME IT IS (founder, 2026-12-13). Its title
+    row is gold for the playoff, with the CFP's football at the head of it,
+    and silver for a bowl with a Top 25 team, which says so in those words;
+    every other bowl is the plain card and says nothing, because there is
+    nothing to say. "Main Card" and "Undercard" are our names for two stored
+    tiers and never reach a reader. Under the banner all three are one card.
+    The metal is `bowl-banner` in app.css, not the seasonal skin's: it is a
+    fact about the game, and it is there with no skin on.
 
     A TAP MOVES NOTHING. Everything a pick changes is paint: the logo keeps
     one seat, a name keeps one weight, the ring is inset. A name that does not
     fit wraps to a second line and is never clipped, picked or not.
 
     A PICKED TEAM IS A SMALL SNOWY NIGHT, under the seasonal skin only: the
-    team's color is the sky, and skin.css hangs a few flakes in
-    `data-bowl-flakes`, the room the words leave, and lays a drift along the
+    team's color is the sky, and skin.css lets snow fall in
+    `data-bowl-flakes`, the room the words leave, behind a drift along the
     bottom. Snow never touches type, so the flakes are not there once there is
     a score: one beside "20" reads as a decimal point.
 
@@ -88,13 +96,17 @@
         ['team' => $game->homeTeam, 'score' => $game->home_score, 'rank' => $ranks['home'], 'record' => $game->home_record],
     ];
 
-    // Screen vocabulary: three headings over the six stored tiers.
-    $heading = match (true) {
-        in_array($slateGame->tier, App\Services\Contests\BowlMode::PLAYOFF_TIERS, true) => 'Playoff',
-        $slateGame->tier === App\Services\Contests\BowlMode::MAIN_CARD_TIER => 'Main Card',
-        $slateGame->tier === App\Services\Contests\BowlMode::UNDERCARD_TIER => 'Undercard',
+    // What the six stored tiers look like: two metals, and the plain card.
+    $metal = match (true) {
+        in_array($slateGame->tier, App\Services\Contests\BowlMode::PLAYOFF_TIERS, true) => 'gold',
+        $slateGame->tier === App\Services\Contests\BowlMode::MAIN_CARD_TIER => 'silver',
         default => null,
     };
+
+    // Deeper on metal, and lighter in dark mode: the card's own green and red
+    // fall under 4.5:1 there as the light goes by.
+    $won = $metal === null ? 'text-emerald-700 dark:text-emerald-400' : 'text-emerald-900 dark:text-emerald-300';
+    $lost = $metal === null ? 'text-red-700 dark:text-red-400' : 'text-red-800 dark:text-red-200';
 
     /*
      * The frozen favorite, found among the two teams on the card. A stored
@@ -156,24 +168,52 @@
         },
     }"
     data-bowl-game="{{ $slateGame->id }}"
+    @if ($metal !== null) data-bowl-metal="{{ $metal }}" @endif
     {{-- Next puts the focus on the CARD: a ring on one side reads as a pick. --}}
     @if ($open) data-bowl-open tabindex="-1" @endif
-    {{ $attributes->class(['flex min-w-0 flex-col rounded-xl border border-zinc-200 bg-white p-2.5 outline-none dark:border-zinc-800 dark:bg-zinc-900']) }}
+    {{ $attributes->class([
+        'flex min-w-0 flex-col rounded-xl border bg-white p-2.5 outline-none dark:bg-zinc-900',
+        match ($metal) {
+            'gold' => 'bowl-gold border-(--metal-edge)',
+            'silver' => 'bowl-silver border-(--metal-edge)',
+            default => 'border-zinc-200 dark:border-zinc-800',
+        },
+    ]) }}
 >
-    <div class="flex items-start justify-between gap-2 px-0.5 pb-2">
+    <div @class([
+        'flex justify-between gap-2',
+        'items-start px-0.5 pb-2' => $metal === null,
+        // Out to the card's edges, its corners struck inside the border's.
+        'bowl-banner -mx-2.5 -mt-2.5 mb-2.5 min-h-8.5 items-center rounded-t-[calc(var(--radius-xl)-1px)] px-3 py-1.5' => $metal !== null,
+    ]) @if ($metal !== null) data-bowl-banner @endif>
+        @if ($metal !== null)
+            <span class="bowl-sheen" aria-hidden="true"></span>
+        @endif
+
+        @if ($metal === 'gold')
+            {{-- The CFP's football, straight on the banner: the metal starts
+                 out white there (near-black in dark mode, where the laces are
+                 white), so its gold is not lost and it needs no box. The name
+                 beside it says the letters, so it is silent. --}}
+            <span class="-my-1 shrink-0" aria-hidden="true" data-bowl-cfp>
+                <img src="{{ asset('brand/cfp-mark.svg') }}" alt="" width="19" height="24" class="h-6 w-auto dark:hidden">
+                <img src="{{ asset('brand/cfp-mark-dark.svg') }}" alt="" width="19" height="24" class="hidden h-6 w-auto dark:block">
+            </span>
+        @endif
+
         {{-- Wraps rather than truncates: the playoff names are the longest
              strings in the app, and a clipped bowl is a bowl nobody can name. --}}
-        <p class="min-w-0 text-xs leading-snug font-bold break-words">{{ $game->note ?? $game->name }}</p>
+        <p class="min-w-0 flex-1 text-xs leading-snug font-bold text-balance break-words">{{ $game->bowlName() ?? $game->name }}</p>
 
         <span class="flex shrink-0 items-center gap-1.5 text-xs leading-snug">
             @if ($graded)
                 @if ($pick->result === App\Models\Pick::WIN)
-                    <span class="flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-400" data-bowl-result="win">
+                    <span class="{{ $won }} flex items-center gap-1 font-bold" data-bowl-result="win">
                         <flux:icon.check-circle-fill variant="micro" class="size-3.5" />
                         +{{ $pick->points ?? 0 }}
                     </span>
                 @else
-                    <span class="flex items-center gap-1 font-bold text-red-700 dark:text-red-400" data-bowl-result="loss">
+                    <span class="{{ $lost }} flex items-center gap-1 font-bold" data-bowl-result="loss">
                         <flux:icon.x-circle-fill variant="micro" class="size-3.5" />
                         {{ $pick->points ?? 0 }}
                     </span>
@@ -181,7 +221,7 @@
             @elseif ($interactive && $kicked && $pick === null)
                 {{-- An absent pick is an absent row worth zero, said plainly.
                      Quiet, and still type: zinc-400 on a light card is 2.5:1. --}}
-                <span class="font-medium text-zinc-500 dark:text-zinc-400" data-bowl-result="none">No pick · 0</span>
+                <span @class(['font-medium', 'text-zinc-500 dark:text-zinc-400' => $metal === null]) data-bowl-result="none">No pick · 0</span>
             @elseif ($points !== null)
                 <span class="font-bold" data-bowl-points>{{ $points }} {{ Str::plural('pt', $points) }}</span>
             @endif
@@ -195,7 +235,10 @@
             <a
                 href="{{ route('game', $game) }}"
                 wire:navigate
-                class="relative -my-1 -me-1.5 rounded p-1 text-zinc-500 transition-colors after:absolute after:-inset-2.5 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-300"
+                @class([
+                    'relative -my-1 -me-1.5 rounded p-1 transition-colors after:absolute after:-inset-2.5',
+                    'text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-300' => $metal === null,
+                ])
                 aria-label="{{ $game->short_name ?? $game->name }}"
             >
                 <flux:icon name="chevron-right" variant="micro" />
@@ -316,8 +359,8 @@
                 <span class="font-semibold">{{ $game->kickoffLabel($when) }}</span>
             @endif
 
-            @if ($heading !== null)
-                <span data-bowl-tier>{{ $heading }}</span>
+            @if ($metal === 'silver')
+                <span data-bowl-ranked>Top 25 team</span>
             @endif
         </p>
 

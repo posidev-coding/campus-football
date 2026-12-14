@@ -1,11 +1,13 @@
 <?php
 
 use App\Enums\ContentRating;
+use App\Models\Game;
 use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\Pick;
 use App\Models\Slate;
 use App\Models\SlateEntry;
+use App\Models\SlateGame;
 use App\Models\Team;
 use App\Models\User;
 use App\Services\Contests\BowlLine;
@@ -516,7 +518,6 @@ describe('the line', function () {
             ->not->toContain('−0')
             // Still a game that can be picked, and still worth its tier.
             ->toContain('2 pts')
-            ->toContain('Undercard')
             ->and($card)->toContain('x-on:click="tap(');
     });
 
@@ -535,7 +536,6 @@ describe('the line', function () {
             ->not->toContain('pending')
             // Still a game that can be picked, and still worth its tier.
             ->toContain('2 pts')
-            ->toContain('Undercard')
             ->and($card)->toContain('x-on:click="tap(');
     });
 
@@ -683,7 +683,7 @@ describe('the line', function () {
 });
 
 describe('a card', function () {
-    it('names the bowl, its heading and what it pays', function (int $tier, string $heading, string $pays) {
+    it('names the bowl and what it pays, and its banner says what kind of game it is', function (int $tier, ?string $metal, string $pays) {
         $slate = bowlScreen([$tier]);
         $slateGame = $slate->games->first();
         $slateGame->game->update(['note' => 'Snoop Dogg Arizona Bowl']);
@@ -691,16 +691,130 @@ describe('a card', function () {
         $card = bowlCardHtml(Livewire::actingAs(bowlScreenPlayer())->test('bowl')->html(), $slateGame);
 
         expect(strip_tags($card))->toContain('Snoop Dogg Arizona Bowl')
+            // Our names for two stored tiers mean nothing to a reader.
+            ->not->toContain('Main Card')
+            ->not->toContain('Undercard')
             ->and(bowlWords($card, 'data-bowl-points'))->toBe($pays)
-            ->and(bowlWords($card, 'data-bowl-tier'))->toBe($heading);
+            ->and(substr_count($card, 'data-bowl-banner'))->toBe($metal === null ? 0 : 1)
+            ->and(substr_count($card, 'data-bowl-metal="'.$metal.'"'))->toBe($metal === null ? 0 : 1)
+            ->and(str_contains($card, 'data-bowl-metal'))->toBe($metal !== null)
+            // The CFP's mark is the playoff's alone, and the words are silver's.
+            ->and(str_contains($card, 'data-bowl-cfp'))->toBe($metal === 'gold')
+            ->and(str_contains($card, 'Top 25 team'))->toBe($metal === 'silver');
     })->with([
-        'the title game' => [1, 'Playoff', '20 pts'],
-        'a semifinal' => [2, 'Playoff', '12 pts'],
-        'a quarterfinal' => [3, 'Playoff', '8 pts'],
-        'the first round' => [4, 'Playoff', '6 pts'],
-        'the Main Card' => [5, 'Main Card', '4 pts'],
-        'the Undercard' => [6, 'Undercard', '2 pts'],
+        'the title game' => [1, 'gold', '20 pts'],
+        'a semifinal' => [2, 'gold', '12 pts'],
+        'a quarterfinal' => [3, 'gold', '8 pts'],
+        'the first round' => [4, 'gold', '6 pts'],
+        'a bowl with a Top 25 team' => [5, 'silver', '4 pts'],
+        'every other bowl' => [6, null, '2 pts'],
     ]);
+
+    it('says CFP, and never calls a football game a game', function (?string $note, ?string $reads) {
+        expect((new Game(['note' => $note]))->bowlName())->toBe($reads);
+    })->with([
+        'the first round' => ['College Football Playoff First Round Game', 'CFP First Round'],
+        'a quarterfinal' => ['College Football Playoff Quarterfinal at the Vrbo Fiesta Bowl', 'CFP Quarterfinal - Vrbo Fiesta Bowl'],
+        'a quarterfinal with a longer name' => ['College Football Playoff Quarterfinal at the Goodyear Cotton Bowl Classic', 'CFP Quarterfinal - Goodyear Cotton Bowl'],
+        'a quarterfinal with a second sponsor' => ['College Football Playoff Quarterfinal at the Rose Bowl Presented by Prudential', 'CFP Quarterfinal - Rose Bowl'],
+        'a semifinal' => ['College Football Playoff Semifinal at the Capital One Orange Bowl', 'CFP Semifinal - Capital One Orange Bowl'],
+        'the title game' => ['College Football Playoff National Championship Presented by AT&T', 'CFP National Championship'],
+        // Only the playoff is shortened; a bowl's name is its own.
+        'another bowl' => ['Famous Idaho Potato Bowl', 'Famous Idaho Potato Bowl'],
+        'a bowl that is a classic' => ['Frisco Football Classic', 'Frisco Football Classic'],
+        'a bowl with the word in it' => ['Big Game Bowl', 'Big Game Bowl'],
+        'no note' => [null, null],
+    ]);
+
+    it('prints the short playoff name on the card', function () {
+        $slate = bowlScreen([4]);
+        $slateGame = $slate->games->first();
+        $slateGame->game->update(['note' => 'College Football Playoff First Round Game']);
+
+        $card = strip_tags(bowlCardHtml(Livewire::actingAs(bowlScreenPlayer())->test('bowl')->html(), $slateGame));
+
+        expect($card)->toContain('CFP First Round')
+            ->not->toContain('College Football Playoff')
+            ->not->toContain('First Round Game');
+    });
+
+    it('keeps a banner\'s type at 4.5:1 along the whole of its metal, under the light and out of it', function () {
+        $css = file_get_contents(resource_path('css/app.css'));
+
+        $luminance = function (array $rgb): float {
+            [$red, $green, $blue] = array_map(
+                fn (float $channel): float => ($value = $channel / 255) <= 0.03928 ? $value / 12.92 : (($value + 0.055) / 1.055) ** 2.4,
+                $rgb,
+            );
+
+            return 0.2126 * $red + 0.7152 * $green + 0.0722 * $blue;
+        };
+        $hex = fn (string $color): array => array_map(floatval(...), array_map(hexdec(...), str_split(ltrim($color, '#'), 2)));
+
+        // `rgb(r g b / a)` laid over a color.
+        $over = function (string $layer, array $under): array {
+            [$red, $green, $blue, $alpha] = array_map(floatval(...), preg_split('#[ /]+#', substr($layer, 4, -1)));
+
+            return array_map(fn (float $top, float $bottom): float => $top * $alpha + $bottom * (1 - $alpha), [$red, $green, $blue], $under);
+        };
+
+        foreach (['gold', 'silver'] as $metal) {
+            expect(preg_match('/@utility bowl-'.$metal.' \{(.*?)\n\}/s', $css, $block))->toBe(1);
+
+            // Light first, then the .dark block. Tailwind's emerald and red,
+            // which a graded pick is printed in, stand at the deep end.
+            foreach ([['#004f3b', '#9f0712'], ['#5ee9b5', '#ffc9c9']] as $mode => $results) {
+                $value = fn (string $name): string => preg_match_all("/--metal-{$name}: ([^;]+);/", $block[1], $found) === 2
+                    ? $found[1][$mode]
+                    : throw new RuntimeException("--metal-{$name} is not set once per mode.");
+
+                foreach (['lit' => [], 'body' => [], 'deep' => $results] as $stop => $extra) {
+                    $plain = $hex($value($stop));
+                    $surfaces = [
+                        'at rest' => $plain,
+                        'under its gloss' => $over($value('gloss'), $plain),
+                        'under the light' => $over($value('sheen'), $plain),
+                        'beside the light' => $over($value('shade'), $plain),
+                    ];
+
+                    foreach ([$value('ink'), ...$extra] as $ink) {
+                        foreach ($surfaces as $where => $surface) {
+                            $pair = [$luminance($hex($ink)), $luminance($surface)];
+
+                            expect((max($pair) + 0.05) / (min($pair) + 0.05))
+                                ->toBeGreaterThanOrEqual(4.5, "{$ink} on the {$metal} {$stop} {$where}, mode {$mode}");
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    it('moves the light on a banner without moving or covering anything else', function () {
+        $slate = bowlScreen([4, 5, 6]);
+        $html = Livewire::actingAs(bowlScreenPlayer())->test('bowl')->html();
+        $css = file_get_contents(resource_path('css/app.css'));
+
+        // Silent, and only where there is metal.
+        expect($slate->games->map(fn (SlateGame $slateGame): int => substr_count(
+            bowlCardHtml($html, $slateGame), '<span class="bowl-sheen" aria-hidden="true">',
+        ))->all())->toBe([1, 1, 0]);
+
+        preg_match('/@utility bowl-banner \{(.*?)\n\}/s', $css, $banner);
+        preg_match('/@utility bowl-sheen \{(.*?)\n\}/s', $css, $sheen);
+        preg_match('/@keyframes bowl-glint \{(.*?)\n\}/s', $css, $glint);
+
+        // The light clips itself, behind the words and out of a tap's way.
+        // The banner never clips: the chevron's 44px target reaches past it.
+        expect($sheen[1])->toContain('overflow: hidden;')
+            ->toContain('z-index: -1;')
+            ->toContain('pointer-events: none;')
+            ->and($banner[1])->toContain('isolation: isolate;')
+            ->not->toContain('overflow')
+            // A transform and nothing else: 21 of these are on the page.
+            ->and(preg_match_all('/^\s+([a-z-]+):/m', $glint[1], $moved))->toBeGreaterThan(0)
+            ->and(array_unique($moved[1]))->toBe(['transform']);
+    });
 
     it('keeps one weight on a name, picked or not, so a tap cannot wrap it', function () {
         $slate = bowlScreen([6]);
