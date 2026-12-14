@@ -15,8 +15,9 @@ use Livewire\Livewire;
 
 /*
  * THE STANDINGS SCREEN, /bowls/standings (bowl-season-refresh.md, checkpoint
- * 2). EVERY CONTEST THE READER IS IN IS A BOARD ON THE PAGE: the Challenge,
- * their private groups, and one row to start another. No menu (founder,
+ * 2). EVERYTHING THE READER IS IN IS ON THE PAGE: a summary of the Challenge,
+ * whose own page is BowlChallengeTest's, then their private groups as a
+ * section, and one row to start another. No menu (founder,
  * 2026-12-13): nobody could be expected to find it.
  */
 
@@ -180,40 +181,57 @@ describe('whose standings', function () {
         // The Challenge, then their groups by name.
         expect(bowlBoardKeys($html))->toBe(['overall', $groups[1], $groups[0]]);
 
-        // A group's own address puts that group first and drops nothing.
+        // A group's own address puts the groups first, that one on top, and
+        // drops nothing.
         $html = Livewire::withQueryParams(['group' => $groups[0]])->actingAs($me)->test('bowl-standings')->html();
 
-        expect(bowlBoardKeys($html))->toBe([$groups[0], 'overall', $groups[1]]);
+        expect(bowlBoardKeys($html))->toBe([$groups[0], $groups[1], 'overall']);
     });
 
-    it('opens a full board on its top five and the reader, and the rest on a tap', function () {
+    it('sums the Challenge up in its top three and the reader, and links to the rest', function () {
+        $slate = bowlScreen([6]);
+        $field = collect(range(1, 8))->map(fn (int $i) => bowlScreenEntrant($slate, 20 - $i));
+        $me = bowlScreenEntrant($slate, 1);
+
+        $page = Livewire::actingAs($me)->test('bowl-standings')->assertDontSeeHtml('data-bowl-show-all');
+        preg_match_all('/data-bowl-row="(\d+)"/', $page->html(), $rows);
+
+        expect(array_map(intval(...), $rows[1]))->toBe([...$field->take(3)->pluck('id')->all(), $me->id])
+            ->and($page->html())->toMatch('/<a\b[^>]*href="[^"]*\/bowls\/challenge"[^>]*data-bowl-challenge-link/s');
+    });
+
+    it('opens a full group on its top five and the reader, and the rest on a tap', function () {
         $slate = bowlScreen([6]);
 
         // Nobody shares a score, so the order is the order they are made in.
         $field = collect(range(1, 8))->map(fn (int $i) => bowlScreenEntrant($slate, 20 - $i));
         $me = bowlScreenEntrant($slate, 1);
-        $ids = fn (string $html) => preg_match_all('/data-bowl-row="(\d+)"/', $html, $found) ? array_map('intval', $found[1]) : [];
+        $group = Group::factory()->bowlGroup('Griswold Bowl')->create();
+        $field->concat([$me])->each(fn (User $user) => GroupMember::factory()->create(['group_id' => $group->id, 'user_id' => $user->id]));
+        $ids = fn (string $html) => preg_match_all('/data-bowl-row="(\d+)"/', bowlBoard($html, $group->code), $found) ? array_map('intval', $found[1]) : [];
 
         $page = Livewire::actingAs($me)->test('bowl-standings')->assertSee('See all 9');
 
         expect($ids($page->html()))->toBe([...$field->take(5)->pluck('id')->all(), $me->id])
-            ->and(bowlRowText($page->html(), $me))->toStartWith('9 You');
+            ->and(bowlRowText(bowlBoard($page->html(), $group->code), $me))->toStartWith('9 You');
 
-        $page->call('showAll', 'overall')->assertDontSeeHtml('data-bowl-show-all');
+        $page->call('showAll', $group->code)->assertDontSeeHtml('data-bowl-show-all');
 
         expect($ids($page->html()))->toBe([...$field->pluck('id')->all(), $me->id]);
 
         // A board that is not on the page opens nothing.
-        $page->call('showAll', 'NOSUCH1')->assertSet('full', ['overall']);
+        $page->call('showAll', 'NOSUCH1')->assertSet('full', [$group->code]);
     });
 
     it('hides no single row behind a button as tall as it is', function () {
         $slate = bowlScreen([6]);
         $field = collect(range(1, 6))->map(fn (int $i) => bowlScreenEntrant($slate, 20 - $i));
+        $group = Group::factory()->bowlGroup('Griswold Bowl')->create();
+        $field->each(fn (User $user) => GroupMember::factory()->create(['group_id' => $group->id, 'user_id' => $user->id]));
 
         $html = Livewire::actingAs($field->first())->test('bowl-standings')->assertDontSeeHtml('data-bowl-show-all')->html();
 
-        expect(substr_count($html, 'data-bowl-row='))->toBe(6);
+        expect(substr_count(bowlBoard($html, $group->code), 'data-bowl-row='))->toBe(6);
     });
 
     it('names who is in a group and has not picked, the reader first', function () {
@@ -252,16 +270,6 @@ describe('whose standings', function () {
 });
 
 describe('the table', function () {
-    /** One board's markup, by its key. */
-    function bowlBoard(string $html, string $key): string
-    {
-        $marker = 'data-bowl-board="'.$key.'"';
-
-        expect($html)->toContain($marker);
-
-        return Str::before(substr($html, strpos($html, $marker)), '</section>');
-    }
-
     /** @return list<string> the boards on the page, top to bottom */
     function bowlBoardKeys(string $html): array
     {

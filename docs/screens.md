@@ -121,7 +121,7 @@ Signed in, top to bottom:
    next is "See every game" with no number, so the page never shows two totals.
 
 3. **The Stocking Stuffer Bowl Challenge** (`x-bowl-challenge`), with its prize, linking to
-   the standings. Then the "you're confirmed" row or the confirm band, when either applies.
+   its own page. Then the "you're confirmed" row or the confirm band, when either applies.
 4. **Up next**: three games, live first, then unpicked, then picked. The ids are
    chosen in `mount()` and locked for the visit (`upNextIds`), so neither a pick
    nor a kickoff moves a card.
@@ -1288,30 +1288,41 @@ for 30 seconds (`BowlBoard::listed()`), and a first pick or a group join drops
 them early. A page opened more than an hour before a kickoff and left untouched
 starts polling on its next request, the same as the scoreboard.
 
-**Standings open with where the reader stands**: `x-you-strip` in its `line`
-variant ("T-2nd of 9 · 11 of 14 · 36 pts", the place from `Placing::label`) in
-the bar, and the reader's own row named "You" and tinted with an inset bar, so
-nobody hunts for their name. There is no line off the table or in a field of
-one: "1st of 1" is not a standing.
+**Everything a reader is in is on the Standings tab, with no menu.** It had one,
+naming one contest at a time, and nobody could be expected to find it (founder,
+Dec 13). Now, top to bottom: a gold summary of the Stocking Stuffer Bowl
+Challenge (its prize, the top three and the reader's own row), **Your groups**,
+each one whole with its invite under it, and one row that opens into "Start your
+own group". `?group=CODE` puts the groups first with that one on top and its invite
+open; a code the reader is not in changes nothing. A group opens with five rows and
+the reader's own, and "See all" shows the rest in place.
+
+**The Challenge has its own page**, `/bowls/challenge` (`livewire/bowl-challenge`):
+the prize as a gold gift card, how it is won, and everybody in it. Every gold card
+in the app opens it. The title game's tiebreaker guess will live there. It never
+mentions a private group.
+
+**Two kinds of standings, never mistaken for each other.** The Challenge is
+everybody who plays, and it alone pays (`Bowl::CHALLENGE`, `Bowl::PRIZE`): only it
+wears the gold card. A private group wears its own name and "No prize". Say neither
+name nor prize by hand.
+
+**Where the reader stands heads each table** ("T-2nd of 9", from `Placing::label`),
+and their own row is named "You" and tinted. There is no place in a field of one:
+"1st of 1" is not a standing.
 
 **Before the first final there is no order to print.** Everybody is level on
-nothing, so the table lists who is in with no places and no points, under how
-many that is and when the first game kicks off. Both facts are read off the
-slate.
+nothing, so a table lists who is in and how many picks each has made, the reader
+first, and the bar says when the first game kicks off. Only ever how many: never
+which.
 
-**Two kinds of standings, never mistaken for each other.** The Stocking Stuffer Bowl
-Challenge is everybody who plays, and it alone pays (`Bowl::CHALLENGE`,
-`Bowl::PRIZE`): it wears `x-bowl-challenge`, with how it is won. A private group
-wears its own name and one line saying the prize is not here. Say neither name
-nor prize by hand: every line takes them from `Bowl::challenge()`.
+**A row starts with a pick**, so a group names the people in it who have not made
+one ("No picks yet: You and Al W."). Without that line a group that had just filled
+up read as empty. A reader with no picks also gets the button to make some.
 
-**Whose standings is one menu** (`x-filter-menu`, `?group=CODE`): the Challenge, or
-one of the reader's own groups. A code they are not in reads as the Challenge. With
-a group chosen its `x-invite-panel` is under the table, open: a group is only
-worth having with people in it. With everybody, "Start a group" is there
-instead. The regular season's groups are archived while the bowl is open and are
-offered nowhere; their addresses redirect to `/bowls`. A guest reads
-the same table and gets one button, to the door.
+The regular season's groups are archived while the bowl is open and are offered
+nowhere; their addresses redirect to `/bowls`. A guest reads the Challenge and gets
+one button, to the door.
 
 **The page a confirmation lands on says so.** A browser reader's confirming
 click redirects to `Bowl::confirmationLanding()` carrying the `verify.moment`

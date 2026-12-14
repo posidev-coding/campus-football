@@ -498,6 +498,7 @@ describe('the stylesheet', function () {
         [$meLight, $meNight] = skinValues('--skin-me');
         [$onPine] = skinValues('--skin-on-pine');
         [$onGold] = skinValues('--skin-on-gold');
+        [$foilDeep] = skinValues('--skin-foil-3');
         [$blue50] = skinValues('--color-blue-50');
         [$blue400] = skinValues('--color-blue-400');
         [$blue700] = skinValues('--color-blue-700');
@@ -540,6 +541,8 @@ describe('the stylesheet', function () {
             'quiet type on the pine card' => [$onPine, $pine],
             'the group name\'s placeholder on the pine card, night' => [$onPine, skinBlend('#ffffff', $pine, 0.1)],
             'the gold button on the pine card' => [$onGold, $gold],
+            // The darkest the Challenge's foil gets, in either mode.
+            'the gold card\'s type on its shaded foil' => [$onGold, $foilDeep],
             'the reader\'s row, light' => [$night, $meLight],
             'the reader\'s quiet type, light' => [$cold600, $meLight],
             'the reader\'s row, night' => [$snow, $meNight],

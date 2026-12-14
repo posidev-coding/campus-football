@@ -97,6 +97,7 @@ class Rail
         'pickem.join' => [],
         // One table each; the width belongs to the names.
         'bowl.standings' => [],
+        'bowl.challenge' => [],
         'pickem.leaderboard' => [],
         'pickem.history' => [],
     ];

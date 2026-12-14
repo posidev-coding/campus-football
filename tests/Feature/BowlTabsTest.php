@@ -79,7 +79,8 @@ describe('while the bowl pick\'em is open', function () {
         $this->actingAs(bowlScreenPlayer());
 
         expect(bowlTabs($this->get(route('bowl'))->getContent())['lit'])->toBe(['picks', 'picks'])
-            ->and(bowlTabs($this->get(route('bowl.standings'))->getContent())['lit'])->toBe(['board', 'board']);
+            ->and(bowlTabs($this->get(route('bowl.standings'))->getContent())['lit'])->toBe(['board', 'board'])
+            ->and(bowlTabs($this->get(route('bowl.challenge'))->getContent())['lit'])->toBe(['board', 'board']);
     });
 
     it('keeps League\'s pages at their addresses, under their own strip', function () {
@@ -99,6 +100,7 @@ describe('while the bowl pick\'em is open', function () {
         bowlScreen([6]);
 
         expect(ActivityArea::forRoute('bowl.standings'))->toBe(ActivityArea::Picks)
+            ->and(ActivityArea::forRoute('bowl.challenge'))->toBe(ActivityArea::Picks)
             ->and(ActivityArea::forRoute('bowl'))->toBe(ActivityArea::Picks)
             ->and(ActivityArea::forRoute('standings'))->toBe(ActivityArea::League);
     });

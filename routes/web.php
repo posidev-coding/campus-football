@@ -73,9 +73,11 @@ Route::livewire('join/{code?}', 'join')->name('pickem.join');
  * /bowls/standings is the Standings tab while the bowl is open, and has to be
  * declared BEFORE the code route or that route swallows it. A code is 8
  * characters and "standings" is 9, so no group can ever be shadowed by it.
+ * /bowls/challenge, the Stocking Stuffer Bowl Challenge's own page, is 9 too.
  */
 Route::livewire('bowls', 'bowl')->name('bowl');
 Route::livewire('bowls/standings', 'bowl-standings')->name('bowl.standings');
+Route::livewire('bowls/challenge', 'bowl-challenge')->name('bowl.challenge');
 Route::livewire('bowls/{code}', 'bowl')->name('bowl.group');
 
 /*

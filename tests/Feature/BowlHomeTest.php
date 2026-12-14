@@ -324,7 +324,7 @@ describe('the standings and the groups', function () {
 
         expect(array_map(intval(...), $rows[1]))->toBe([...$rivals->take(3)->pluck('id')->all(), $me->id])
             ->and($html)->toContain('data-bowl-me')
-            ->and($html)->toContain('href="'.route('bowl.standings').'"');
+            ->and($html)->toContain('href="'.route('bowl.challenge').'"');
     });
 
     it('starts a group and lands on its standings', function () {

@@ -15,19 +15,16 @@ use Livewire\Component;
 
 /**
  * THE STANDINGS TAB while the bowl pick'em is open — /bowls/standings
- * (bowl-season-refresh.md). EVERY CONTEST THE READER IS IN IS A BOARD ON THE
- * PAGE, one under the other: the Stocking Stuffer Bowl Challenge, then each of
- * their private groups, then one row to start another. There is nothing to
- * switch between. It had a menu naming one at a time, and nobody could be
+ * (bowl-season-refresh.md). EVERYTHING THE READER IS IN IS ON THE PAGE, with
+ * no menu: it had one naming one contest at a time, and nobody could be
  * expected to find it (founder, 2026-12-13).
  *
- * TWO KINDS, NEVER MISTAKEN FOR EACH OTHER. The Challenge's board is gold,
- * with the prize on it; a private group's wears its own name and "no prize".
+ * TWO KINDS, KEPT APART. The Stocking Stuffer Bowl Challenge is a gold SUMMARY,
+ * its prize, the top three and the reader, which opens its own page
+ * (bowl-challenge). The reader's private groups are a section of their own
+ * under it, each one whole with its invite, and the way to start another last.
  * The regular season's groups are archived while the bowl is open and are
  * offered nowhere.
- *
- * A BOARD IS SHORT until it is asked to be long: the top five and the reader's
- * own row, so a full Challenge never pushes a group off the phone.
  *
  * WHO COUNTS is BowlBoard's and Bowl::entryCounts()'s answer. This screen
  * decides nothing: ReadsBowlStandings shapes the rows, for these boards and
@@ -38,7 +35,7 @@ use Livewire\Component;
  * nothing, and "1st of 24" is not a place — so a board lists who is in and how
  * many picks each has made, and the bar says when the first game kicks off.
  *
- * A GUEST reads the Challenge's board and gets one button, to the door.
+ * A GUEST reads the Challenge's summary and gets one button, to the door.
  * Nobody's pick is here for anybody (PlaysBowl), only how many.
  */
 new class extends Component
@@ -48,15 +45,18 @@ new class extends Component
     /** Everybody in the house, rather than one Bowl Group. */
     public const OVERALL = 'overall';
 
-    /** How many rows a board opens with, before the reader's own. */
+    /** How many rows a group's board opens with, before the reader's own. */
     public const SHOWN = 5;
 
-    /** Whose board comes first: everybody's, or the code of one of the reader's own Bowl Groups. */
+    /** And the Challenge's summary, which has a page for the rest. */
+    public const SUMMARY = 3;
+
+    /** The Bowl Group this address is about, which comes first; everybody's when it names none. */
     #[Url(as: 'group', except: self::OVERALL)]
     public string $scope = self::OVERALL;
 
     /**
-     * The boards asked to show every row, by code. Only showAll() writes it.
+     * The groups asked to show every row, by code. Only showAll() writes it.
      *
      * @var list<string>
      */
@@ -82,10 +82,10 @@ new class extends Component
 
     public function showAll(string $board): void
     {
-        if ($this->boards->contains('key', $board)) {
+        if ($this->groupBoards->contains('key', $board)) {
             $this->full = array_values(array_unique([...$this->full, $board]));
 
-            unset($this->boards);
+            unset($this->groupBoards);
         }
     }
 
@@ -97,17 +97,23 @@ new class extends Component
         return $this->myGroups->contains('code', $code) ? $code : self::OVERALL;
     }
 
+    /** Everybody's, as a summary of the Challenge's own page. */
+    #[Computed]
+    public function challengeBoard(): array
+    {
+        return $this->board(null);
+    }
+
     /**
-     * Everything on the page, in order: the Challenge and then the reader's
-     * groups by name, with the one the address names moved to the top.
+     * The reader's groups by name, with the one the address is about first.
      *
      * @return Collection<int, array{key: string, group: ?Group, rows: Collection, total: int, more: int, place: ?string, unpicked: Collection}>
      */
     #[Computed]
-    public function boards(): Collection
+    public function groupBoards(): Collection
     {
-        return collect([null, ...$this->myGroups])
-            ->map(fn (?Group $group) => $this->board($group))
+        return $this->myGroups
+            ->map(fn (Group $group) => $this->board($group))
             ->sortBy(fn (array $board) => $board['key'] === $this->scope ? 0 : 1)
             ->values();
     }
@@ -115,18 +121,14 @@ new class extends Component
     private function board(?Group $group): array
     {
         $key = $group === null ? self::OVERALL : $group->code;
-        $rows = $group === null ? $this->standings : $this->standingsFor($group);
-        $place = $this->placeOn($rows);
-        $total = $rows->count();
-
-        // Nobody is in any order yet, so the reader is the easiest to find.
-        if (! $this->started) {
-            $rows = $rows->sortByDesc('mine')->values();
-        }
+        $shown = $group === null ? self::SUMMARY : self::SHOWN;
+        $all = $group === null ? $this->standings : $this->standingsFor($group);
+        $total = $all->count();
+        $rows = $this->inOrder($all);
 
         // One row is never hidden behind a button as tall as it is.
-        if ($total > self::SHOWN + 1 && ! in_array($key, $this->full, true)) {
-            $rows = $rows->filter(fn (array $row, int $index) => $index < self::SHOWN || $row['mine']);
+        if ($total > $shown + 1 && ! in_array($key, $this->full, true)) {
+            $rows = $rows->filter(fn (array $row, int $index) => $index < $shown || $row['mine']);
         }
 
         return [
@@ -135,7 +137,7 @@ new class extends Component
             'rows' => $rows,
             'total' => $total,
             'more' => $total - $rows->count(),
-            'place' => $place,
+            'place' => $this->placeOn($all),
             'unpicked' => collect($group === null || $this->slate === null ? [] : BowlBoard::unpicked($this->slate, $group))
                 ->map(fn (array $member) => $member['id'] === auth()->id() ? 'You' : $member['name'])
                 ->sortByDesc(fn (string $name) => $name === 'You')
@@ -180,14 +182,27 @@ new class extends Component
             <p class="text-sm text-zinc-500 dark:text-zinc-400" data-bowl-standings-waiting>{{ Voice::line('bowl.standings.waiting') }}</p>
         @endunless
 
-        @foreach ($this->boards as $board)
-            @include('partials.bowl-board', [...$board, 'started' => $this->started, 'lead' => $board['key'] === $this->scope])
-        @endforeach
+        @foreach ($this->scope === self::OVERALL ? ['challenge', 'groups'] : ['groups', 'challenge'] as $part)
+            @if ($part === 'challenge')
+                @include('partials.bowl-board', [...$this->challengeBoard, 'started' => $this->started, 'lead' => false])
+            @elseif (auth()->check())
+                <section wire:key="bowl-groups" aria-label="Your groups" @class(['flex flex-col gap-3', 'pt-2' => ! $loop->first]) data-bowl-groups>
+                    @if ($this->groupBoards->isNotEmpty())
+                        <div class="flex flex-col gap-0.5">
+                            <h2 class="text-base font-bold">Your groups</h2>
+                            <p class="text-sm text-zinc-500 dark:text-zinc-400">One set of picks counts in every group and the Challenge.</p>
+                        </div>
 
-        @auth
-            <div id="bowl-start" class="scroll-mt-[calc(var(--chrome-offset)+1rem)]">
-                @include('partials.bowl-start', ['pitch' => Voice::line('bowl.groups.start'), 'folded' => true])
-            </div>
-        @endauth
+                        @foreach ($this->groupBoards as $board)
+                            @include('partials.bowl-board', [...$board, 'started' => $this->started, 'lead' => $board['key'] === $this->scope])
+                        @endforeach
+                    @endif
+
+                    <div id="bowl-start" class="scroll-mt-[calc(var(--chrome-offset)+1rem)]">
+                        @include('partials.bowl-start', ['pitch' => Voice::line('bowl.groups.start'), 'folded' => true])
+                    </div>
+                </section>
+            @endif
+        @endforeach
     @endif
 </div>

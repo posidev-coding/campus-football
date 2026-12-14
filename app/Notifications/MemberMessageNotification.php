@@ -193,8 +193,9 @@ abstract class MemberMessageNotification extends Notification
     }
 
     /**
-     * The bowl prize in its gold panel: the contest that pays it, what it
-     * pays, and one SHORT line under it. Anything longer goes in the mail.
+     * The bowl prize on its gold card: the contest that pays it, what it
+     * pays, and one SHORT line under it that names the prize in words, for a
+     * reader whose mail blocks the picture. Anything longer goes in the mail.
      * `named: false` where a heading right above has already said the name.
      *
      * @return list<array{type: 'prize', label: ?string, prize: string, text: string}>
@@ -205,7 +206,7 @@ abstract class MemberMessageNotification extends Notification
             'type' => 'prize',
             'label' => $named ? Bowl::CHALLENGE : null,
             'prize' => Bowl::PRIZE,
-            'text' => Voice::line($key, for: $notifiable),
+            'text' => Voice::line($key, Bowl::challenge(), $notifiable),
         ]];
     }
 

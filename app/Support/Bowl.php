@@ -57,7 +57,8 @@ class Bowl
     /**
      * What first place in it wins (the founder's call, 2026-12-13), sent by
      * the founder to the winner's email address. A private group's standings
-     * win nothing, and say so.
+     * win nothing, and say so. It is also DRAWN, with CHALLENGE, into the
+     * mail's public/brand/skin/gift-card.png.
      */
     public const PRIZE = '$25 Amazon eGift card';
 

@@ -286,7 +286,7 @@ class Navigation
             'label' => 'Standings',
             'icon' => 'chart-bar',
             'route' => 'bowl.standings',
-            'routes' => ['bowl.standings'],
+            'routes' => ['bowl.standings', 'bowl.challenge'],
             'sections' => [],
             'guest' => true,
         ]);

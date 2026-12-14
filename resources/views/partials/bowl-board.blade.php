@@ -1,10 +1,11 @@
 {{--
-    ONE CONTEST'S STANDINGS, as one card: what it is, who is on it, and for a
-    private group the way to bring somebody in. The Standings tab stacks one of
-    these for everything the reader is in.
+    ONE CONTEST'S STANDINGS, as one card: what it is and who is on it. The
+    Standings tab draws one for everything the reader is in.
 
-    The Challenge's top IS x-bowl-challenge, so the prize and the table that
-    wins it are one thing. A private group is never drawn with it.
+    The Challenge's is a SUMMARY that opens its own page (bowl-challenge): its
+    top is x-bowl-challenge, over the first few rows. A private group is never
+    drawn with that card; its board is the whole of it, with the way to bring
+    somebody in.
 
     Expects what bowl-standings' board() returns, plus $started and $lead (this
     is the board the address asked for).
@@ -21,7 +22,7 @@
     ])
 >
     @if ($group === null)
-        <x-bowl-challenge rules id="bowl-board-{{ $key }}" class="rounded-none! border-0!" />
+        <x-bowl-challenge brief :href="route('bowl.challenge')" id="bowl-board-{{ $key }}" class="rounded-none! border-0!" />
     @else
         <div class="flex items-center gap-3 p-3.5">
             <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-white dark:bg-zinc-700" aria-hidden="true">
@@ -29,53 +30,35 @@
             </span>
 
             <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-                <h2 id="bowl-board-{{ $key }}" class="text-base leading-tight font-bold break-words">{{ $group->name }}</h2>
+                <h3 id="bowl-board-{{ $key }}" class="text-base leading-tight font-bold break-words">{{ $group->name }}</h3>
                 <p class="text-sm leading-snug text-pretty text-zinc-600 dark:text-zinc-300">{{ App\Support\Voice::line('bowl.groups.private') }}</p>
             </div>
         </div>
     @endif
 
-    @if ($total > 0)
-        {{-- Where the reader stands, or how many are in, over what the numbers are. --}}
-        <div class="flex items-center gap-3 border-y border-zinc-100 px-3 py-1.5 text-xs text-zinc-600 dark:border-zinc-800/60 dark:text-zinc-300">
-            <div class="min-w-0 flex-1">
-                @if ($place !== null)
-                    <x-you-strip variant="line" :stats="[['label' => 'Place', 'value' => $place]]" data-bowl-you />
-                @else
-                    <p class="tabular font-semibold" data-bowl-in>{{ $total }} {{ Str::plural('player', $total) }}</p>
-                @endif
-            </div>
+    @include('partials.bowl-table')
 
-            @if ($started)
-                <span class="w-16 shrink-0 text-right" aria-hidden="true">Correct</span>
-                <span class="w-10 shrink-0 text-right" aria-hidden="true">Pts</span>
-            @else
-                <span class="shrink-0 text-right" aria-hidden="true">Picks made</span>
-            @endif
-        </div>
-
-        <ol class="flex flex-col divide-y divide-zinc-100 dark:divide-zinc-800/60">
-            @foreach ($rows as $row)
-                @include('partials.bowl-row', ['row' => $row, 'started' => $started, 'board' => $key])
-            @endforeach
-        </ol>
-
-        @if ($more > 0)
-            <button
-                type="button"
-                wire:click="showAll('{{ $key }}')"
-                wire:loading.attr="disabled"
-                wire:target="showAll"
-                class="focus-ring flex min-h-11 w-full items-center justify-center border-t border-zinc-100 text-sm font-semibold hover:bg-zinc-50 dark:border-zinc-800/60 dark:hover:bg-zinc-800/50"
-                data-bowl-show-all
-            >
-                See all {{ $total }}
-            </button>
-        @endif
-    @else
-        <p class="border-t border-zinc-100 px-3.5 py-4 text-sm text-zinc-600 dark:border-zinc-800/60 dark:text-zinc-300" data-bowl-standings-empty>
-            {{ App\Support\Voice::line('bowl.standings.empty') }}
-        </p>
+    @if ($group === null)
+        <a
+            href="{{ route('bowl.challenge') }}"
+            wire:navigate
+            class="focus-ring flex min-h-11 items-center justify-center gap-1 border-t border-zinc-100 px-3 text-sm font-semibold hover:bg-zinc-50 dark:border-zinc-800/60 dark:hover:bg-zinc-800/50"
+            data-bowl-challenge-link
+        >
+            Full standings and how it works
+            <flux:icon name="chevron-right" variant="micro" />
+        </a>
+    @elseif ($more > 0)
+        <button
+            type="button"
+            wire:click="showAll('{{ $key }}')"
+            wire:loading.attr="disabled"
+            wire:target="showAll"
+            class="focus-ring flex min-h-11 w-full items-center justify-center border-t border-zinc-100 text-sm font-semibold hover:bg-zinc-50 dark:border-zinc-800/60 dark:hover:bg-zinc-800/50"
+            data-bowl-show-all
+        >
+            See all {{ $total }}
+        </button>
     @endif
 
     @if ($group !== null)

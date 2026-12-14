@@ -57,6 +57,18 @@ trait ReadsBowlStandings
         ]);
     }
 
+    /**
+     * Rows as a page lists them. Until something is decided nobody is in any
+     * order, so the reader goes where they are easiest to find.
+     *
+     * @param  Collection<int, array<string, mixed>>  $rows
+     * @return Collection<int, array<string, mixed>>
+     */
+    protected function inOrder(Collection $rows): Collection
+    {
+        return $this->started ? $rows : $rows->sortByDesc('mine')->values();
+    }
+
     /** Has anything been decided yet? A final on the slate, or a graded pick on the table. */
     #[Computed]
     public function started(): bool

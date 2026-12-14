@@ -3,7 +3,8 @@
 
     Expects $pitch. `folded` is the Standings tab's: one row under the boards
     that opens into the form, so it never outweighs the standings. An address
-    ending in #bowl-start arrives with it open.
+    ending in #bowl-start arrives with it open. The focus waits a moment because
+    x-show reveals the field on a timer, and a hidden field takes no focus.
 --}}
 @php $folded ??= false; @endphp
 
@@ -20,7 +21,7 @@
     @if ($folded)
         <button
             type="button"
-            x-on:click="open = ! open; if (open) $nextTick(() => $root.querySelector('input').focus())"
+            x-on:click="open = ! open; if (open) setTimeout(() => $root.querySelector('input').focus(), 50)"
             aria-expanded="false"
             x-bind:aria-expanded="open"
             aria-controls="bowl-start-form"

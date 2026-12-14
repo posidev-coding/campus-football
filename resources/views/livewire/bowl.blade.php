@@ -410,7 +410,7 @@ new class extends Component
                                 </flux:subheading>
                             </div>
 
-                            <x-bowl-challenge :href="route('bowl.standings')" />
+                            <x-bowl-challenge :href="route('bowl.challenge')" />
 
                             @if ($this->counts)
                                 {{-- HOW A PICK IS MADE. There is no

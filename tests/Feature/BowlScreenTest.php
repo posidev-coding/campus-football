@@ -967,6 +967,7 @@ describe('nobody else\'s pick', function () {
         $state = [
             'bowl' => ['arrivedCode', 'openedAt', 'playedIds', 'refusals', 'firstName', 'lastName', 'email', 'linkSent'],
             'bowl-standings' => ['scope', 'full', 'groupName', 'refusals'],
+            'bowl-challenge' => ['refusals'],
         ];
 
         foreach ($state as $screen => $keys) {
@@ -986,7 +987,7 @@ describe('nobody else\'s pick', function () {
         }
 
         // The same holds for the full page a browser is sent.
-        foreach (['bowl', 'bowl.standings'] as $route) {
+        foreach (['bowl', 'bowl.standings', 'bowl.challenge'] as $route) {
             $page = $this->actingAs($me)->get(route($route))->assertOk()->getContent();
 
             expect($page)->not->toContain('data-picked="true"')

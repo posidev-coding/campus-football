@@ -393,6 +393,18 @@ function bowlWords(string $html, string $marker): string
     return trim(preg_replace('/\s+/', ' ', strip_tags(substr($from, 0, strpos($from, '</')))));
 }
 
+/** One contest's board on the bowl Standings screen, by its key: "overall" or a group's code. */
+function bowlBoard(string $html, string $key): string
+{
+    $marker = 'data-bowl-board="'.$key.'"';
+
+    expect($html)->toContain($marker);
+
+    $from = substr($html, strpos($html, $marker));
+
+    return substr($from, 0, strpos($from, '</section>'));
+}
+
 /** @return list<string> the state of every bulb in the bar, in order */
 function bowlBulbs(string $html): array
 {
