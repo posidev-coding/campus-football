@@ -1,7 +1,8 @@
 {{--
     THE STRING OF LIGHTS: one bulb per slate game, in kickoff order
     (bowl-season-refresh.md). Hollow is not picked, gold is picked, green won,
-    red with no glow lost. App\Support\BowlLights decides every bulb.
+    red with no glow lost, and any of them flashes while its game is being
+    played. App\Support\BowlLights decides every bulb.
 
     It is INFORMATION, so it renders with no skin too and takes nothing from
     skin.css. It belongs on a dark band. Hidden from assistive tech, so the
@@ -11,7 +12,7 @@
     fit any width: the string never scrolls and never wraps.
 --}}
 @props([
-    /** @var list<array{id: int, state: string, tbd: bool}> from BowlLights::for() */
+    /** @var list<array{id: int, state: string, tbd: bool, live: bool}> from BowlLights::for() */
     'lights',
     /** How far the wire hangs, in pixels. */
     'sag' => 13,
@@ -50,6 +51,7 @@
                             'block shrink-0 rounded-full transition-[background-color,box-shadow] duration-300',
                             'h-2 w-[5.5px]' => ! $light['tbd'],
                             'h-[5.5px] w-1 opacity-60' => $light['tbd'],
+                            'animate-bulb-flash' => $light['live'],
                             $bulbs[$light['state']] ?? 'bg-[#94b2d62e] shadow-[inset_0_0_0_1px_#7f9cc2]',
                         ])
                     ></i>

@@ -186,7 +186,7 @@ trait PlaysBowl
     /**
      * The string of lights: the reader's slate as one bulb a game.
      *
-     * @return list<array{id: int, state: string, tbd: bool}>
+     * @return list<array{id: int, state: string, tbd: bool, live: bool}>
      */
     #[Computed]
     public function lights(): array

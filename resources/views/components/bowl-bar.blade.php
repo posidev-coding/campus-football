@@ -19,7 +19,7 @@
 --}}
 @props([
     'title',
-    /** @var list<array{id: int, state: string, tbd: bool}>|null from BowlLights::for() */
+    /** @var list<array{id: int, state: string, tbd: bool, live: bool}>|null from BowlLights::for() */
     'lights' => null,
 ])
 

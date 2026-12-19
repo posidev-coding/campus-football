@@ -23,7 +23,7 @@
 @props([
     /** `hero` or `strip`, x-skin.scene's two. */
     'size' => 'hero',
-    /** @var list<array{id: int, state: string, tbd: bool}> */
+    /** @var list<array{id: int, state: string, tbd: bool, live: bool}> */
     'lights' => [],
     'sticky' => false,
 ])

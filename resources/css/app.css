@@ -426,6 +426,28 @@
     }
 }
 
+/* A GAME BEING PLAYED, on the string of lights (x-bowl-lights): its bulb goes
+   dark and comes back. Here and not in skin.css, because it is a fact about
+   the game. Opacity and nothing else, so it costs no paint, and on at both
+   ends, so reduced motion leaves the bulb lit. Once every 1.4 seconds: three
+   flashes in a second is the line nothing may cross (WCAG 2.3.1). */
+@keyframes bowl-bulb-flash {
+    0%,
+    50%,
+    100% {
+        opacity: 1;
+    }
+
+    65%,
+    85% {
+        opacity: 0.15;
+    }
+}
+
+@utility animate-bulb-flash {
+    animation: bowl-bulb-flash 1.4s ease-in-out infinite;
+}
+
 /* A control ON the accent draws its colors FROM it, inverted — the fill is
    the header's text color, the label is the surface — so it reuses the one
    pairing the header already proved readable. Lives in CSS rather than an
