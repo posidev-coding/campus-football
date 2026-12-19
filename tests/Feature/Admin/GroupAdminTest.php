@@ -13,15 +13,18 @@ use App\Models\Contest;
 use App\Models\Group;
 use App\Models\GroupMember;
 use App\Models\User;
+use App\Support\BowlBoard;
 use Filament\Actions\Testing\TestAction;
+use Filament\Forms\Components\Select;
 use Livewire\Livewire;
 
 /*
  * Groups and rooms — the same table wearing a different `kind`.
  *
- * The one WRITE this surface has is removing a member, and it rides
- * RemoveGroupMember rather than the pivot, because that Action owns the rule
- * that only a commissioner may do it.
+ * Two WRITES, and neither touches the pivot. Removing a member rides
+ * RemoveGroupMember, which owns the rule that only a commissioner may do it.
+ * Adding one is for a private Bowl Group only and rides JoinBowl, which seats
+ * them in the bowl house as well.
  */
 
 beforeEach(function () {
@@ -151,6 +154,105 @@ describe('removing a member', function () {
             ->assertNotified();
 
         expect(GroupMember::where('group_id', $group->id)->where('user_id', $member->id)->count())->toBe(1);
+    });
+});
+
+describe('adding people to a Bowl Group', function () {
+    /** The Members table on this group's page, as the admin. */
+    function bowlMembers(User $admin, Group $group)
+    {
+        return Livewire::actingAs($admin)->test(MembersRelationManager::class, [
+            'ownerRecord' => $group,
+            'pageClass' => ViewGroup::class,
+        ]);
+    }
+
+    beforeEach(function () {
+        $this->slate = bowlScreen();
+        [$this->house] = bowlHouse();
+        $this->group = Group::factory()->bowlGroup('Griswold Bowl')->create();
+    });
+
+    it('seats them in the group and in the bowl house', function () {
+        $clark = User::factory()->create();
+        $eddie = User::factory()->create();
+
+        bowlMembers($this->admin, $this->group)
+            ->callAction(TestAction::make('add')->table(), ['people' => [$clark->id, $eddie->id]])
+            ->assertHasNoFormErrors()
+            ->assertNotified('Added 2 to Griswold Bowl')
+            ->assertCanSeeTableRecords([$clark, $eddie]);
+
+        foreach ([$this->group, $this->house] as $group) {
+            expect(GroupMember::where('group_id', $group->id)->orderBy('user_id')->pluck('role', 'user_id')->all())
+                ->toBe([$clark->id => GroupMember::MEMBER, $eddie->id => GroupMember::MEMBER]);
+        }
+    });
+
+    it('leaves the confirmation window of somebody already in the Challenge alone', function () {
+        $player = bowlScreenPlayer(['email_verified_at' => null], joined: '2026-12-10 12:00:00');
+
+        bowlMembers($this->admin, $this->group)
+            ->callAction(TestAction::make('add')->table(), ['people' => [$player->id]])
+            ->assertHasNoFormErrors();
+
+        expect($this->group->memberships()->where('user_id', $player->id)->count())->toBe(1)
+            ->and(GroupMember::where('group_id', $this->house->id)->where('user_id', $player->id)->sole()->created_at->toDateTimeString())
+            ->toBe('2026-12-10 12:00:00');
+    });
+
+    it('puts them on the group\'s standings at once', function () {
+        $names = fn (): array => array_column(BowlBoard::unpicked($this->slate, $this->group), 'name');
+        $player = User::factory()->create(['first_name' => 'Ellen', 'last_name' => 'Griswold']);
+
+        // Read first, so the empty answer is the one being held.
+        expect($names())->toBe([]);
+
+        bowlMembers($this->admin, $this->group)
+            ->callAction(TestAction::make('add')->table(), ['people' => [$player->id]]);
+
+        expect($names())->toHaveCount(1);
+    });
+
+    it('finds somebody by full name or address, and never a person already in', function () {
+        $clark = User::factory()->create(['first_name' => 'Clark', 'last_name' => 'Griswold', 'email' => 'sparky@example.com']);
+        $audrey = User::factory()->unverified()->create(['first_name' => 'Audrey', 'last_name' => 'Griswold', 'email' => 'audrey@example.com']);
+        $rusty = User::factory()->create(['first_name' => 'Rusty', 'last_name' => 'Griswold', 'email' => 'rusty@example.com']);
+        $this->group->members()->attach($rusty->id, ['role' => GroupMember::MEMBER]);
+
+        $found = fn (string $search, array $people) => fn (Select $field): bool => $field->getSearchResults($search) === $people;
+
+        bowlMembers($this->admin, $this->group)
+            ->mountAction(TestAction::make('add')->table())
+            ->assertFormFieldExists('people', $found('clark griswold', [$clark->id => 'Clark Griswold (sparky@example.com)']))
+            ->assertFormFieldExists('people', $found('sparky@', [$clark->id => 'Clark Griswold (sparky@example.com)']))
+            ->assertFormFieldExists('people', $found('audrey', [$audrey->id => 'Audrey Griswold (audrey@example.com), unconfirmed']))
+            ->assertFormFieldExists('people', $found('rusty', []));
+    });
+
+    it('adds nobody, and says so, before the bowl pick\'em opens', function () {
+        config(['cfb.bowl_open' => false]);
+
+        // An admin may join early and a member may not, so the admin goes
+        // first: a seat kept from a refused list is what this is for.
+        $early = pickemAdmin();
+        $member = User::factory()->create();
+
+        bowlMembers($this->admin, $this->group)
+            ->callAction(TestAction::make('add')->table(), ['people' => [$early->id, $member->id]])
+            ->assertNotified('Nobody was added');
+
+        expect(GroupMember::count())->toBe(0);
+    });
+
+    it('is not offered on the house, a weekly group or a room', function () {
+        $add = TestAction::make('add')->table();
+
+        bowlMembers($this->admin, $this->group)->assertActionVisible($add);
+
+        foreach ([$this->house, Group::factory()->create(), Group::factory()->lobby()->create()] as $group) {
+            bowlMembers($this->admin, $group)->assertActionHidden($add);
+        }
     });
 });
 

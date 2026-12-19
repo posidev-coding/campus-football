@@ -822,6 +822,10 @@ many confirmed, players with one pick and with ten, picks per game day, Bowl
 Groups and their sizes. CFB-162 has to be merged before the first graded game
 on Dec 18 or the existing activity numbers will overstate all of it.
 
+To put somebody in a private Bowl Group without waiting on their tap: **Groups**,
+open the group, **Add people**. It seats them through `JoinBowl`, the house
+included, and tells nobody.
+
 ## Open questions for the user
 
 1. **Success, in numbers, written down before launch.** A suggestion to argue
