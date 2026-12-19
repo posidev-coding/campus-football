@@ -20,6 +20,11 @@ use Illuminate\Support\Collection;
  * A MISSING RESULT IS NEVER A LOSS. Only the stored grade decides a bulb. A
  * final that nobody has graded yet, and a push, stay lit the way they were:
  * the score alone is not read here, and neither is a guess made from it.
+ *
+ * `live` is beside the state and not one of them: a game being played has no
+ * grade yet, so its bulb keeps what it says about the pick and flashes. The
+ * feed has to say so, as it does for the "1 game on right now" that Home
+ * prints next to the string. A kickoff time that has passed is not enough.
  */
 final class BowlLights
 {
@@ -36,7 +41,7 @@ final class BowlLights
     /**
      * @param  Collection<int, SlateGame>  $slateGames  with `game` loaded
      * @param  Collection<int, Pick>  $picks  the reader's own, keyed by slate game id
-     * @return list<array{id: int, state: string, tbd: bool}> tbd: a team is not known yet, and the bulb is smaller
+     * @return list<array{id: int, state: string, tbd: bool, live: bool}> tbd: a team is not known yet, and the bulb is smaller
      */
     public static function for(Collection $slateGames, Collection $picks): array
     {
@@ -51,6 +56,7 @@ final class BowlLights
                 'id' => $slateGame->id,
                 'state' => self::state($slateGame, $picks->get($slateGame->id)),
                 'tbd' => $slateGame->game->home_team_id === null || $slateGame->game->away_team_id === null,
+                'live' => $slateGame->game->isInProgress(),
             ])
             ->values()
             ->all();

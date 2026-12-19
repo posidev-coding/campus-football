@@ -143,7 +143,9 @@ never moves the cards. Keep every `bowl.home.*` line short enough for two.
 
 **The lights are the scorecard.** `App\Support\BowlLights` turns the slate and
 the reader's own picks into `open | picked | won | lost | missed`, and only a
-stored grade decides a bulb: an ungraded final stays lit. `x-bowl-lights` draws
+stored grade decides a bulb: an ungraded final stays lit. A bulb flashes while
+the feed says its game is being played, whatever its color, so the flashing
+bulbs are the games the headline counts as on right now. `x-bowl-lights` draws
 it with no skin too, hidden from a screen reader, so the same fact is always in
 words beside it.
 

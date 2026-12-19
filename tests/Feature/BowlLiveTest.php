@@ -84,7 +84,8 @@ describe('the poll', function () {
 
         $screen = Livewire::actingAs($user)->test('bowl');
         expect(bowlWords(bowlCardHtml($screen->html(), $slateGame), 'data-bowl-score'))->toBe('3')
-            ->and(bowlBulbs($screen->html()))->toBe(['picked', 'open']);
+            ->and(bowlBulbs($screen->html()))->toBe(['picked', 'open'])
+            ->and(substr_count($screen->html(), 'animate-bulb-flash'))->toBe(1);
 
         $game->update(['home_score' => 14, 'away_score' => 10]);
         $screen->call('$refresh');
@@ -100,6 +101,7 @@ describe('the poll', function () {
         expect($card)->toContain('data-bowl-result="win"')
             ->and(strip_tags($card))->toContain('+2')->toContain('Final')
             ->and(bowlBulbs($screen->html()))->toBe(['won', 'open'])
+            ->and($screen->html())->not->toContain('animate-bulb-flash')
             ->and($screen->html())->not->toContain(BOWL_POLL);
     });
 });
